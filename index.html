@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>רדיו</title>
 <meta name="description" content="אפליקציית רדיו אינטרנטי בעברית: תחנות ישראליות, חיפוש תחנות מכל העולם, מועדפים ועוצמת שמע.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d2530">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -196,6 +202,7 @@ if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',t
 const last=store.get('radio.last',null);
 if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
