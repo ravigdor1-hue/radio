@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>רדיו</title>
+<meta name="description" content="אפליקציית רדיו אינטרנטי בעברית: תחנות ישראליות, חיפוש תחנות מכל העולם, מועדפים ועוצמת שמע.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, late-night, a real object in the hand
+   IDEA: an old FM tuner face, a glowing dial band with a needle that slides to the station
+   PICTURE: the tuner dial across the top, frequency marks and station names on it
+   COLOUR and TYPE: deep petrol ground, cream ink, coral needle; Rubik for Hebrew
+   LAYOUT: dial, now-playing bar, tabs (stations / favourites / search), card grid */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efe6,#0d2530);--panel:light-dark(#fffdf8,#123240);--ink:light-dark(#14262e,#f3ecdf);
+--mute:light-dark(#5b6b70,#9fb3b8);--line:light-dark(#d9d2c3,#24495a);--acc:#ff5a4e;--glow:light-dark(#0f4c5c,#7fe0d0);
+--dial:light-dark(#163b48,#081a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 120px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
+h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10px}
+/* dial */
+.dial{position:relative;background:var(--dial);border-radius:18px;height:150px;overflow:hidden;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.06),inset 0 -30px 60px rgba(0,0,0,.35),0 10px 30px rgba(0,0,0,.18)}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.needle{position:absolute;top:10px;bottom:10px;width:3px;background:var(--acc);border-radius:2px;
+ box-shadow:0 0 12px var(--acc);transition:left .7s cubic-bezier(.3,1.3,.5,1);left:50%}
+.dial .lbl{position:absolute;bottom:10px;inset-inline-start:16px;color:#9fd8cf;font-size:13px}
+/* player */
+.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin:16px 0 22px;
+ background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;
+ box-shadow:0 6px 18px rgba(255,90,78,.35)}
+.play svg{width:28px;height:28px}
+.play:disabled{opacity:.45;box-shadow:none;cursor:default}
+.now b{display:block;font-size:22px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now small{color:var(--mute);font-size:14px}
+.now small.err{color:var(--acc)}
+.vol{display:flex;align-items:center;gap:8px}
+.vol input{width:130px;accent-color:var(--acc);height:44px}
+.eq{display:inline-flex;gap:2px;height:12px;align-items:end;margin-inline-start:6px;vertical-align:middle}
+.eq i{width:3px;background:var(--glow);animation:eq .9s infinite ease-in-out alternate}
+.eq i:nth-child(2){animation-delay:.3s}.eq i:nth-child(3){animation-delay:.6s}
+@keyframes eq{from{height:3px}to{height:12px}}
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 18px;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search input{flex:1 1 220px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.search button{min-height:46px;border-radius:12px;border:0;background:var(--glow);color:var(--bg);padding:0 20px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{position:relative;display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+ padding:12px 12px;text-align:start;min-height:72px;width:100%}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card .fq{flex:none;width:52px;height:52px;border-radius:12px;background:var(--dial);color:#9fe8dc;display:grid;place-items:center;
+ font-weight:700;font-size:15px;overflow:hidden}
+.card .fq img{width:100%;height:100%;object-fit:cover;background:#fff}
+.card .t{flex:1}
+.card .t b{display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .t small{color:var(--mute);font-size:13px}
+.fav{flex:none;width:44px;height:44px;border:0;background:transparent;border-radius:50%;color:var(--mute);display:grid;place-items:center}
+.fav svg{width:22px;height:22px}
+.fav[aria-pressed=true]{color:var(--acc)}
+.empty{color:var(--mute);padding:28px 4px}
+.note{color:var(--mute);font-size:13px;margin-top:26px}
+@media(max-width:600px){.player{grid-template-columns:auto minmax(0,1fr)}.vol{grid-column:1/-1}.vol input{flex:1;width:auto}.dial{height:120px}}
+@media(prefers-reduced-motion:reduce){.needle{transition:none}.eq i{animation:none;height:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>רדיו<span>שידור חי מהאינטרנט</span></h1>
+<div class="dial" id="dial"><svg id="band" aria-hidden="true"></svg><div class="needle" id="needle"></div><div class="lbl">FM&nbsp;MHz</div></div>
+
+<div class="player">
+ <button class="play" id="play" aria-label="נגן" disabled></button>
+ <div class="now"><b id="title">בחרו תחנה</b><small id="status">לחצו על תחנה כדי להתחיל להאזין</small></div>
+ <label class="vol"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+ <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="עוצמת שמע"></label>
+</div>
+
+<div class="tabs" role="tablist">
+ <button role="tab" data-tab="il" aria-selected="true">תחנות ישראליות</button>
+ <button role="tab" data-tab="fav" aria-selected="false">מועדפים</button>
+ <button role="tab" data-tab="find" aria-selected="false">חיפוש תחנות</button>
+</div>
+<form class="search" id="sform" hidden>
+ <input id="q" type="search" placeholder="שם תחנה, ז'אנר או עיר (למשל: jazz, מזרחית, BBC)" autocomplete="off">
+ <button>חיפוש</button>
+</form>
+<div class="grid" id="grid"></div>
+<p class="note">החיפוש והגיבוי האוטומטי לכתובות שידור מגיעים ממאגר התחנות הפתוח Radio Browser. אם תחנה לא עולה, האפליקציה מחפשת לה כתובת חלופית לבד.</p>
+</div>
+<audio id="au" preload="none"></audio>
+<script>
+{
+const IL=[
+ {id:'glglz',name:'גלגלצ',fq:'91.8',q:'Galgalatz',urls:['https://glzicylive.bynetcdn.com/glglz_mp3']},
+ {id:'moreshet',name:'כאן מורשת',fq:'92.5',q:'Reshet Moreshet',urls:['https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_MORESHET.mp3']},
+ {id:'kanbet',name:'כאן ב',fq:'95.5',q:'Kan Bet',urls:['https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_BET.mp3']},
+ {id:'glz',name:'גלי צה"ל',fq:'96.6',q:'Galei Zahal',urls:['https://glzicylive.bynetcdn.com/glz_mp3']},
+ {id:'kan88',name:'כאן 88',fq:'97.2',q:'Kan 88',urls:['https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3']},
+ {id:'gimel',name:'כאן גימל',fq:'97.8',q:'Kan Gimel',urls:['https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3']},
+ {id:'eco99',name:'אקו 99',fq:'99.0',q:'Eco 99',urls:['https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio']},
+ {id:'radios',name:'רדיוס 100FM',fq:'100',q:'Radios 100FM',urls:[]},
+ {id:'tlv102',name:'רדיו תל אביב',fq:'102',q:'102FM',urls:[]},
+ {id:'fm103',name:'103FM',fq:'103',q:'103FM',urls:['https://cdn.cybercdn.live/103FM/Live/icecast.audio']},
+ {id:'kolchai',name:'קול חי',fq:'93',q:'Kol Chai',urls:[]},
+ {id:'kolplay',name:'קול פליי',fq:'',q:'kol play',urls:[]}
+];
+const API=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://de2.api.radio-browser.info'];
+const $=s=>document.querySelector(s);
+const au=$('#au'),play=$('#play'),titleEl=$('#title'),statusEl=$('#status'),grid=$('#grid'),vol=$('#vol');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let favs=store.get('radio.favs',[]);   // array of station objects
+let tab='il',results=[],cur=null,tries=[],tryIdx=0,stallT=null;
+const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+ load:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3a9 9 0 1 0 9 9"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.6 1.1 4.4 2.6h2C13.8 6.1 15.4 5 17.4 5 20.7 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>',
+ heartO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.3-8.8-8.6C2 8.4 4 5.5 6.8 5.5c1.9 0 3.4 1 4.2 2.5h2c.8-1.5 2.3-2.5 4.2-2.5 2.8 0 4.8 2.9 3.6 5.9C19 15.7 12 20 12 20z"/></svg>'};
+play.innerHTML=ICON.play;
+
+/* dial band */
+const band=$('#band'),needle=$('#needle');
+function drawBand(){const W=band.clientWidth,H=band.clientHeight,x=f=>W-((f-87.5)/(108-87.5))*(W-40)-20;let s='';
+ for(let f=88;f<=108;f+=.5){const big=f%2===0;s+=`<line x1="${x(f)}" x2="${x(f)}" y1="${H*.18}" y2="${H*.18+(big?18:9)}" stroke="#7fe0d0" stroke-opacity="${big?.8:.4}"/>`;
+  if(big)s+=`<text x="${x(f)}" y="${H*.18+34}" fill="#cfeee8" font-size="13" text-anchor="middle">${f}</text>`}
+ if(W>520)IL.filter(st=>st.fq).forEach((st,i)=>{s+=`<text x="${x(+st.fq)}" y="${H*.78+(i%2?14:0)}" fill="#ffd9d4" fill-opacity=".85" font-size="12" text-anchor="middle">${esc(st.name)}</text>`});
+ band.innerHTML=s;moveNeedle()}
+function moveNeedle(){const W=band.clientWidth,f=cur&&+cur.fq;needle.style.left=(f?W-((f-87.5)/20.5)*(W-40)-20:W/2)-1+'px';needle.style.opacity=f?1:.35}
+const ro=new ResizeObserver(drawBand);ro.observe(band);
+
+/* rendering */
+const isFav=st=>favs.some(f=>f.id===st.id);
+function card(st,i){const on=cur&&cur.id===st.id;
+ const face=st.logo?`<img src="${esc(st.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${st.fq?esc(st.fq):'♪'}'))">`:esc(st.fq||'♪');
+ const sub=st.fq?`FM ${esc(st.fq)}`:esc([st.country,st.tags].filter(Boolean).join(' · ').slice(0,60));
+ return `<div class="card${on?' on':''}"><button class="fq" data-i="${i}" aria-label="נגן ${esc(st.name)}" style="border:0;padding:0">${face}</button>
+ <button class="t" data-i="${i}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(st.name)}${on&&!au.paused?'<span class="eq"><i></i><i></i><i></i></span>':''}</b><small>${sub}</small></button>
+ <button class="fav" data-f="${i}" aria-pressed="${isFav(st)}" aria-label="מועדף">${isFav(st)?ICON.heart:ICON.heartO}</button></div>`}
+function list(){return tab==='il'?IL:tab==='fav'?favs:results}
+function render(msg){const L=list();$('#sform').hidden=tab!=='find';
+ if(msg){grid.innerHTML=`<p class="empty">${esc(msg)}</p>`;return}
+ if(!L.length){grid.innerHTML=`<p class="empty">${tab==='fav'?'עוד אין מועדפים. לחצו על הלב ליד תחנה כדי לשמור אותה כאן.':'חפשו תחנה מכל העולם לפי שם, סגנון או מדינה.'}</p>`;return}
+ grid.innerHTML=L.map(card).join('')}
+grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=list();
+ if(b.dataset.f!==undefined){const st=L[+b.dataset.f];favs=isFav(st)?favs.filter(f=>f.id!==st.id):[...favs,st];store.set('radio.favs',favs);render();return}
+ const st=L[+b.dataset.i];if(cur&&cur.id===st.id)toggle();else tune(st)});
+document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;
+ document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));render();if(tab==='find')$('#q').focus()}));
+
+/* radio browser */
+async function rb(path){for(const h of API){try{const r=await fetch(h+path);if(r.ok)return await r.json()}catch{}}throw new Error('net')}
+const fromRB=s=>({id:'rb:'+s.stationuuid,name:s.name.trim(),fq:'',logo:s.favicon||'',country:s.country,tags:(s.tags||'').split(',').slice(0,2).join(', '),urls:[s.url_resolved||s.url],uuid:s.stationuuid});
+$('#sform').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;render('מחפש…');
+ try{const r=await rb(`/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=40`);
+  let t=[];if(r.length<5)t=await rb(`/json/stations/search?tag=${encodeURIComponent(q.toLowerCase())}&hidebroken=true&order=clickcount&reverse=true&limit=30`).catch(()=>[]);
+  const seen=new Set();results=[...r,...t].filter(s=>!seen.has(s.stationuuid)&&seen.add(s.stationuuid)).map(fromRB);render(results.length?'':'לא נמצאו תחנות. נסו מילה אחרת.')}
+ catch{render('אין חיבור למאגר התחנות כרגע. בדקו את החיבור לאינטרנט ונסו שוב.')}});
+
+/* playback with automatic fallback */
+function setStatus(t,err){statusEl.textContent=t;statusEl.className=err?'err':''}
+async function tune(st){cur=st;cur.looked=false;tries=[...st.urls];tryIdx=0;titleEl.textContent=st.name;play.disabled=false;store.set('radio.last',st);moveNeedle();
+ document.title=st.name+' · רדיו';if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'רדיו'});
+ render();next()}
+async function next(){clearTimeout(stallT);
+ if(tryIdx>=tries.length&&!cur.looked){cur.looked=true;setStatus('מחפש כתובת שידור חלופית…');play.innerHTML=ICON.load;
+  try{const q=cur.q||cur.name;const r=await rb(`/json/stations/search?name=${encodeURIComponent(q)}${cur.q?'&countrycode=IL':''}&hidebroken=true&order=clickcount&reverse=true&limit=6`);
+   r.forEach(s=>{const u=s.url_resolved||s.url;if(u&&!tries.includes(u))tries.push(u)})}catch{}}
+ if(tryIdx>=tries.length){cur.looked=false;au.removeAttribute('src');play.innerHTML=ICON.play;setStatus('התחנה לא זמינה כרגע. נסו שוב בעוד רגע או בחרו תחנה אחרת.',true);render();return}
+ const u=tries[tryIdx++];setStatus('מתחבר…');play.innerHTML=ICON.load;au.src=u;
+ stallT=setTimeout(()=>{if(au.paused||au.readyState<3)next()},9000);
+ try{await au.play()}catch(e){if(e.name==='NotAllowedError'){clearTimeout(stallT);play.innerHTML=ICON.play;setStatus('לחצו על כפתור הניגון כדי להתחיל')}}}
+function toggle(){if(!cur)return;if(au.paused){if(!au.src){tune(cur);return}play.innerHTML=ICON.load;au.src=au.src;au.play().catch(()=>next())}else{au.pause()}}
+play.addEventListener('click',toggle);
+au.addEventListener('playing',()=>{clearTimeout(stallT);cur.looked=false;play.innerHTML=ICON.pause;play.setAttribute('aria-label','השהה');setStatus('משדר עכשיו');render();
+ if(cur.uuid)fetch(API[0]+'/json/url/'+cur.uuid).catch(()=>{})});
+au.addEventListener('pause',()=>{play.innerHTML=ICON.play;play.setAttribute('aria-label','נגן');setStatus('מושהה');render()});
+au.addEventListener('waiting',()=>setStatus('טוען…'));
+au.addEventListener('error',()=>{if(cur&&au.getAttribute('src'))next()});
+vol.value=store.get('radio.vol',0.8);au.volume=+vol.value;
+vol.addEventListener('input',()=>{au.volume=+vol.value;store.set('radio.vol',+vol.value)});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
+if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle)}
+const last=store.get('radio.last',null);
+if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
+render();
+}
+</script>
+</body>
+</html>
