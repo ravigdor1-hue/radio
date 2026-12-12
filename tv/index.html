@@ -99,6 +99,9 @@ footer a{color:var(--ink)}
 .tile:fullscreen video{object-fit:contain}
 .tile{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;border:2px solid transparent;cursor:pointer}
 .tile.snd{border-color:var(--acc)}
+.tile[data-t]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tile.drag{opacity:.55;transform:scale(.95);transition:transform .15s}
+.tile.over{outline:3px dashed var(--acc);outline-offset:-3px}
 .tile:fullscreen{border:0;border-radius:0}
 .tile video:fullscreen{object-fit:contain;background:#000}
 .tile .pp{position:absolute;bottom:26px;inset-inline-start:6px;width:34px;height:34px;border-radius:50%;border:0;background:#000a;color:#fff;display:grid;place-items:center;padding:0}
@@ -166,7 +169,7 @@ footer a{color:var(--ink)}
     </div>
   </section>
   <section class="multi" id="multi" hidden>
-    <div class="mbar"><span id="minfo">בחרו עד 6 ערוצים מהרשימה למטה. הקישו על משבצת כדי לשמוע אותה. כפתור ההגדלה בפינה מגדיל אותה, ובמשבצת המוגדלת יש השתקה ומסך מלא.</span><span class="btns"><button class="btn" id="mdone">יציאה ממסך מפוצל</button><button class="btn" id="mmute" aria-pressed="false">🔊 קול</button><button class="btn" id="mpause">⏸ עצירת הכול</button></span></div>
+    <div class="mbar"><span id="minfo">בחרו עד 6 ערוצים מהרשימה למטה. הקישו על משבצת כדי לשמוע אותה. לחיצה ארוכה וגרירה מזיזה משבצת למקום אחר. כפתור ההגדלה בפינה מגדיל אותה, ובמשבצת המוגדלת יש השתקה ומסך מלא.</span><span class="btns"><button class="btn" id="mdone">יציאה ממסך מפוצל</button><button class="btn" id="mmute" aria-pressed="false">🔊 קול</button><button class="btn" id="mpause">⏸ עצירת הכול</button></span></div>
     <div class="mgrid" id="mgrid"></div>
   </section>
 
@@ -517,7 +520,23 @@ function addMulti(c){
 function setMuted(on){mMuted=on;$('mmute').textContent=on?'🔇 מושתק':'🔊 קול';$('mmute').setAttribute('aria-pressed',on);
   [...$('mgrid').querySelectorAll('.tile[data-t]')].forEach((t,k)=>{t.querySelector('video').muted=on||k!==mActive;const b=t.querySelector('[data-bm]');if(b){b.innerHTML=on?MUT:SPK;b.setAttribute('aria-label',on?'הפעלת קול':'השתקה')}})}
 $('mmute').onclick=()=>setMuted(!mMuted);
-$('mgrid').onclick=e=>{if(e.target.closest('[data-bm]'))return setMuted(!mMuted);
+// Long-press a tile, then drag onto another tile to swap them
+let dg=null,dgSup=false;
+function moveTile(a,b){if(a===b)return;const fol=k=>mlist[k];const act=fol(mActive),big=mBig>=0?fol(mBig):null;
+  [mlist[a],mlist[b]]=[mlist[b],mlist[a]];mActive=mlist.indexOf(act);mBig=big?mlist.indexOf(big):-1;drawMulti()}
+$('mgrid').addEventListener('contextmenu',e=>{if(e.target.closest('.tile[data-t]'))e.preventDefault()});
+$('mgrid').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile[data-t]');if(!t||e.target.closest('button')||document.fullscreenElement)return;
+  const st={t,i:+t.dataset.t,x:e.clientX,y:e.clientY,on:false,over:null};
+  st.tm=setTimeout(()=>{st.on=true;t.classList.add('drag');navigator.vibrate?.(30)},450);dg=st});
+addEventListener('pointermove',e=>{if(!dg)return;
+  if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>10){clearTimeout(dg.tm);dg=null}return}
+  const o=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile[data-t]');
+  if(dg.over&&dg.over!==o)dg.over.classList.remove('over');if(o&&o!==dg.t){o.classList.add('over');dg.over=o}else dg.over=null});
+document.addEventListener('touchmove',e=>{if(dg&&dg.on)e.preventDefault()},{passive:false});
+function endDrag(ok){if(!dg)return;clearTimeout(dg.tm);const d=dg;dg=null;if(!d.on)return;dgSup=true;setTimeout(()=>dgSup=false,50);
+  d.t.classList.remove('drag');d.over?.classList.remove('over');if(ok&&d.over)moveTile(d.i,+d.over.dataset.t)}
+addEventListener('pointerup',()=>endDrag(true));addEventListener('pointercancel',()=>endDrag(false));
+$('mgrid').onclick=e=>{if(dgSup)return;if(e.target.closest('[data-bm]'))return setMuted(!mMuted);
   const pb=e.target.closest('[data-p]');if(pb){const i=+pb.dataset.p;setPaused(i,!mPaused.has(mlist[i].url));return}
   const bf=e.target.closest('[data-bf]');if(bf){fsTile(bf.closest('.tile'));return}const z=e.target.closest('[data-z]');if(z){const i=+z.dataset.z;mBig=mBig===i?-1:i;mActive=i;drawMulti();return}const x=e.target.closest('[data-x]');if(x){const i=+x.dataset.x;mlist.splice(i,1);if(mBig===i)mBig=-1;else if(mBig>i)mBig--;if(mActive>=mlist.length)mActive=0;drawMulti();return}const t=e.target.closest('[data-t]');if(t)setActive(+t.dataset.t)};
 $('mgrid').ondblclick=e=>{const t=e.target.closest('[data-t]');if(t)exitMulti(mlist[+t.dataset.t])};
