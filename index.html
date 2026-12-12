@@ -81,6 +81,9 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 .fav svg{width:22px;height:22px}
 .fav[aria-pressed=true]{color:var(--acc)}
 .empty{color:var(--mute);padding:28px 4px}
+.inst{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--glow);color:var(--bg);border-radius:14px;padding:12px 16px;margin:-6px 0 18px}
+.inst p{margin:0;flex:1 1 200px;font-weight:500}
+.inst button{min-height:44px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);padding:0 18px;font-weight:700}
 .note{color:var(--mute);font-size:13px;margin-top:26px}
 @media(max-width:600px){.player{grid-template-columns:auto minmax(0,1fr)}.vol{grid-column:1/-1}.vol input{flex:1;width:auto}.dial{height:120px}}
 @media(prefers-reduced-motion:reduce){.needle{transition:none}.eq i{animation:none;height:8px}}
@@ -98,6 +101,7 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
  <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="עוצמת שמע"></div>
 </div>
 
+<div class="inst" id="inst" hidden><p id="instT">התקינו את הרדיו כאפליקציה בטלפון</p><button id="instB">התקנה</button><button id="instX" aria-label="סגור" style="background:transparent;color:inherit;padding:0 10px">✕</button></div>
 <div class="tabs" role="tablist">
  <button role="tab" data-tab="il" aria-selected="true">ישראל</button>
  <button role="tab" data-tab="us" aria-selected="false">אמריקה</button>
@@ -252,6 +256,15 @@ const last=store.get('radio.last',null);
 if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* install prompt */
+const inst=$('#inst'),instB=$('#instB'),instT=$('#instT');let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const dismissed=store.get('radio.instX',0)>Date.now();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את הרדיו כאפליקציה בטלפון';instB.hidden=false;inst.hidden=false}});
+instB.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')inst.hidden=true});
+addEventListener('appinstalled',()=>{inst.hidden=true});
+$('#instX').addEventListener('click',()=>{inst.hidden=true;store.set('radio.instX',Date.now()+7*864e5)});
+if(!standalone&&!dismissed&&/Android/i.test(navigator.userAgent))setTimeout(()=>{if(!deferred&&inst.hidden&&location.protocol==='https:'){instT.textContent='כדי להתקין כאפליקציה: פתחו את הקישור בכרום, לחצו על ⋮ ובחרו "התקנת אפליקציה".';instB.hidden=true;inst.hidden=false}},4000);
 }
 </script>
 </body>
