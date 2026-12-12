@@ -21,6 +21,7 @@ jobs:
       - name: Publish unsigned APK to apk-out branch
         run: |
           mkdir /tmp/out && cp android/app/build/outputs/apk/release/*.apk /tmp/out/
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); cp $BT/lib/apksigner.jar /tmp/out/; echo "$BT" > /tmp/out/build-tools.txt
           ls -la /tmp/out
           cd /tmp/out && git init -q -b apk-out && git add . \
             && git -c user.name=ci -c user.email=ci@localhost commit -qm "unsigned apk ${GITHUB_SHA}" \
