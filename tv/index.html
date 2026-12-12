@@ -79,6 +79,13 @@ footer a{color:var(--ink)}
 .sw{display:inline-flex;gap:4px;padding:4px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
 .sw a,.sw b{min-height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-weight:500}
 .sw b{background:var(--acc);color:#fff}
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.quick button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.quick button small{font-size:12px;font-weight:400;color:var(--mute)}
+.quick button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.quick button.on small{color:inherit}
+.pipf{position:absolute;top:10px;inset-inline-end:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(0,0,0,.6);color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.pipf:hover{background:rgba(0,0,0,.8)}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
 </style>
 </head>
@@ -88,8 +95,10 @@ footer a{color:var(--ink)}
   <input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" autocomplete="off">
 </header>
 <main>
+  <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
   <section class="stage">
     <div class="screen">
+      <button class="pipf" id="pipf" hidden aria-label="חלון צף" title="חלון צף"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="7" rx="1" fill="currentColor"/></svg><span>חלון צף</span></button>
       <video id="v" controls playsinline autopictureinpicture></video>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
@@ -135,6 +144,12 @@ const catHe=c=>CAT[c]||c;
 
 // Hebrew names and order for the main Israeli channels
 const IL=[['Kan 11','כאן 11'],['Keshet 12','קשת 12'],['Channel 13','רשת 13'],['Now 14','עכשיו 14'],['i24NEWS Hebrew','i24NEWS עברית'],['Knesset Channel','ערוץ הכנסת'],['Kan Educational','כאן חינוכית'],['Makan 33','מכאן 33'],['Channel 9','ערוץ 9'],['Arutz HaYeladim','ערוץ הילדים'],['Hidabroot','הידברות'],['5Sport','ספורט 5'],['5Plus','ספורט 5+'],['5Live','ספורט 5 לייב'],['5Gold','ספורט 5 גולד'],['5Stars','ספורט 5 סטארס'],['5Max','ספורט 5 מקס'],['5Sport 4K','ספורט 5 4K'],['One (Israel)','ONE'],['One 2','ONE 2'],['Junior','ג׳וניור'],['Foody','פודי'],['Music IL','מיוזיק']];
+const QUICK=[['11','Kan 11','כאן'],['12','Keshet 12','קשת'],['13','Channel 13','רשת'],['14','Now 14','עכשיו'],['15','i24NEWS Hebrew','i24NEWS']];
+let quickCh=[];
+function drawQuick(){
+  quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
+  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${current&&q.c&&current.url===q.c.url?'on':''}">${q.n}<small>${q.lbl}</small></button>`).join('');
+}
 const ilKey=n=>n.replace(/\s*\(Israel\)\s*/,' ').trim();
 
 let dn;try{dn=new Intl.DisplayNames(['he'],{type:'region'})}catch{}
@@ -247,6 +262,7 @@ function nowBox(){
   $('nmeta').textContent=[flag(c.cc)+' '+cname(c.cc),c.cats.map(catHe).join(', '),c.q].filter(Boolean).join(' · ');
   $('nlogo').outerHTML=c.logo?`<img id="nlogo" src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',id:'nlogo',textContent:'TV'}))">`:`<div class="ph" id="nlogo">TV</div>`;
   const f=isFav(c);$('fav').textContent=f?'★ במועדפים':'☆ למועדפים';$('fav').classList.toggle('on',f);
+  if($('quick').children.length)drawQuick();
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('play',list[+el.dataset.i]?.url===c.url));
 }
 function fail(why){
@@ -286,12 +302,17 @@ const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.
 $('fs').onclick=full;
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
-if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture){$('pip').hidden=false;$('pip').onclick=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע.'))}}
-else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture')){$('pip').hidden=false;$('pip').onclick=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture')}
+let togglePip=null;
+if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture)togglePip=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע. התחילו לנגן ערוץ ונסו שוב.'))};
+else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture'))togglePip=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
+if(togglePip){$('pip').hidden=false;$('pipf').hidden=false;$('pip').onclick=togglePip;$('pipf').onclick=togglePip}
+$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)play(quickCh[+b.dataset.q].c)};
+// In the floating window, next/previous cycle through channels 11-15 when one of them is playing
+const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
 const ms=navigator.mediaSession;
 function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
 if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
- h('play',()=>v0.play());h('pause',()=>v0.pause());h('nexttrack',()=>step(1));h('previoustrack',()=>step(-1));
+ h('play',()=>v0.play());h('pause',()=>v0.pause());h('nexttrack',()=>zap(1));h('previoustrack',()=>zap(-1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})});
 addEventListener('keydown',e=>{
@@ -318,6 +339,7 @@ async function init(){
   $('load').hidden=false;
   try{israel=sortIL(parse(await fetchText('countries/il.m3u'),'il'))}catch{ $('info').textContent='לא הצלחנו לטעון את רשימת הערוצים. בדקו את החיבור לאינטרנט.'}
   refresh();
+  drawQuick();
   // Open on Keshet 12 by default
   if(!current){const k12=israel.find(c=>c.he==='קשת 12');if(k12)play(k12)}
   try{
