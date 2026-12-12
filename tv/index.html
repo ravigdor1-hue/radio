@@ -309,7 +309,8 @@ const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.
 const ms=navigator.mediaSession;
 function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
 if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
- h('play',()=>v0.play());h('pause',()=>v0.pause());h('nexttrack',()=>zap(1));h('previoustrack',()=>zap(-1));
+ h('play',()=>v0.play());h('pause',()=>v0.pause());// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
+ h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})});
 addEventListener('keydown',e=>{
