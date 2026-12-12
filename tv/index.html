@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" style="background:#0c0e13">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#0c0e13;--panel:#161a22;--line:#262b36;--ink:#f1f2f5;--mute:#9aa1b0;--acc:#ff3b5c;--acc2:#2fd3a0}
 *{box-sizing:border-box;min-width:0}
@@ -88,6 +88,8 @@ footer a{color:var(--ink)}
 .quick .sep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
 .quick button.lg{background:#fff;overflow:hidden;padding:5px}
+.quick button.b14{background:#fff;color:#0b2a5b;font-size:19px;font-weight:800;letter-spacing:-.5px}
+.quick button.b14.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc);background:#fff;color:#0b2a5b}
 .quick button.lg img{width:100%;height:100%;object-fit:contain}
 .quick button.lg.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc)}
 .multi{margin-bottom:8px}
@@ -189,7 +191,8 @@ let quickCh=[],togglePip=null,audioOnly=false,autoMuted=false;
 addEventListener('pointerdown',()=>{if(!autoMuted)return;autoMuted=false;const m=audioOnly?$('a'):$('v');m.muted=false;m.play().then(()=>status('בשידור חי.')).catch(()=>{})},true);
 function drawQuick(){
   quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
-  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${q.c&&q.c.logo?'lg ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${q.c&&q.c.logo?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+`<span class="sep"></span><button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
+  const useLogo=q=>q.c&&q.c.logo&&q.n!=='14';
+  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+`<span class="sep"></span><button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
 }
 const ilKey=n=>n.replace(/\s*\(Israel\)\s*/,' ').trim();
 
@@ -356,7 +359,7 @@ function play(c){
   timer=setTimeout(()=>{if(v.paused||v.readyState<2)fail()},20000);
   const native=v.canPlayType('application/vnd.apple.mpegurl');
   if(window.Hls&&Hls.isSupported()&&!/\.(mp4|webm)(\?|$)/i.test(c.url)){
-    hls=new Hls({maxBufferLength:30,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});
+    hls=new Hls({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});
     hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!d.retried){d.retried=1;hls.recoverMediaError()}else{hls.destroy();hls=null;fail()}}});
     hls.loadSource(c.url);hls.attachMedia(v);
   }else if(native||/\.(mp4|webm)/i.test(c.url)){v.src=c.url}
@@ -455,6 +458,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)closeGuid
 let multi=false,mlist=store.get('multi',[]),mActive=0,mh=[];
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
+document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
 function killTiles(){mh.forEach(h=>h&&h.destroy());mh=[]}
 function enterMulti(){
   multi=true;stopMain();
@@ -468,7 +472,7 @@ function drawMulti(){
     (mlist.length<6?`<div class="tile add">אפשר להוסיף ${6-mlist.length===1?'עוד ערוץ אחד':'עוד '+(6-mlist.length)+' ערוצים'}: בחרו מהרשימה למטה או מהכפתורים למעלה</div>`:'');
   [...$('mgrid').querySelectorAll('.tile video')].forEach((v,i)=>{
     const c=mlist[i];v.muted=i!==mActive;
-    if(window.Hls&&Hls.isSupported()){const h=new Hls({maxBufferLength:10,capLevelToPlayerSize:true});h.loadSource(c.url);h.attachMedia(v);mh[i]=h}else v.src=c.url;
+    if(window.Hls&&Hls.isSupported()){const h=new Hls({maxBufferLength:8,backBufferLength:5,capLevelToPlayerSize:true});h.loadSource(c.url);h.attachMedia(v);mh[i]=h}else v.src=c.url;
     v.play().catch(()=>{v.muted=true;if(i===mActive)autoMuted=true;v.play().catch(()=>{})});
   });
   store.set('multi',mlist);
@@ -507,6 +511,7 @@ init();
 
 // One app with the radio: drop the old TV-only worker so the radio's worker serves both pages.
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/tv\/$/.test(r.scope))r.unregister()})).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 /* install prompt */
 const inst=$('inst'),instB=$('instB'),instT=$('instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
