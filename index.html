@@ -2,7 +2,6 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script>if(/\/radio\/$/.test(location.pathname))location.replace('index.html'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>רדיו</title>
 <meta name="description" content="אפליקציית רדיו אינטרנטי בעברית: תחנות ישראליות, חיפוש תחנות מכל העולם, מועדפים ועוצמת שמע.">
@@ -32,6 +31,9 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 120px}
+.sw{display:inline-flex;gap:4px;padding:4px;border-radius:24px;background:var(--panel);border:1px solid var(--line);margin-bottom:14px}
+.sw a,.sw b{min-height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-weight:500}
+.sw b{background:var(--acc);color:#fff}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
 h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10px}
 /* dial */
@@ -92,6 +94,7 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 </head>
 <body>
 <div class="wrap">
+<nav class="sw" aria-label="מעבר"><b aria-current="page">רדיו</b><a href="tv/">טלוויזיה</a></nav>
 <h1>רדיו<span>שידור חי מהאינטרנט</span></h1>
 <div class="dial" id="dial"><svg id="band" aria-hidden="true"></svg><div class="needle" id="needle"></div><div class="lbl">FM&nbsp;MHz</div></div>
 
@@ -256,13 +259,12 @@ if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',t
 const last=store.get('radio.last',null);
 if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
-// The radio owns only /radio/index.html so it never overlaps the TV app at /radio/tv/ (two installed apps side by side).
-if('serviceWorker' in navigator&&location.protocol==='https:'){const base=new URL('./',location.href).href;navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===base).map(r=>r.unregister()))).catch(()=>{}).then(()=>navigator.serviceWorker.register('sw.js',{scope:'./index.html'})).catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* install prompt */
 const inst=$('#inst'),instB=$('#instB'),instT=$('#instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const dismissed=store.get('radio.instX',0)>Date.now();
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את הרדיו כאפליקציה בטלפון';instB.hidden=false;inst.hidden=false}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את הרדיו והטלוויזיה כאפליקציה אחת בטלפון';instB.hidden=false;inst.hidden=false}});
 instB.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')inst.hidden=true});
 addEventListener('appinstalled',()=>{inst.hidden=true});
 $('#instX').addEventListener('click',()=>{inst.hidden=true;store.set('radio.instX',Date.now()+7*864e5)});
