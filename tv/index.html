@@ -90,7 +90,7 @@ footer a{color:var(--ink)}
 <main>
   <section class="stage">
     <div class="screen">
-      <video id="v" controls playsinline></video>
+      <video id="v" controls playsinline autopictureinpicture></video>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
     <div class="now">
@@ -100,6 +100,7 @@ footer a{color:var(--ink)}
         <button class="btn" id="next" title="ערוץ הבא (חץ למטה)">הבא ›</button>
         <button class="btn" id="fav">☆ למועדפים</button>
         <button class="btn" id="fs">מסך מלא</button>
+        <button class="btn" id="pip" hidden>חלון צף</button>
       </div>
       <div class="sub" id="nstatus">טיפ: חיצים למעלה/למטה מחליפים ערוץ, F למסך מלא.</div>
     </div>
@@ -271,7 +272,9 @@ function play(c){
     hls.loadSource(c.url);hls.attachMedia(v);
   }else if(native||/\.(mp4|webm)/i.test(c.url)){v.src=c.url}
   else{fail('הדפדפן הזה לא תומך בסוג השידור.');return}
-  v.play().catch(()=>{status('לחצו על נגן כדי להתחיל.')});
+  v.muted=false;
+  v.play().catch(()=>{v.muted=true;v.play().then(()=>status('הערוץ מושתק. הקישו על סמל הרמקול בנגן כדי לשמוע.')).catch(()=>status('לחצו על נגן כדי להתחיל.'))});
+  setMedia(c);
   if(innerWidth<860)scrollTo({top:0,behavior:'smooth'});
 }
 $('v').addEventListener('playing',()=>{clearTimeout(timer);showMsg('');$('nlive').hidden=false;status('בשידור חי.')});
@@ -281,6 +284,16 @@ $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('fav').onclick=()=>toggleFav(current);
 const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.webkitRequestFullscreen)?.call(s)?.catch?.(()=>{})};
 $('fs').onclick=full;
+// Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
+const v0=$('v');
+if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture){$('pip').hidden=false;$('pip').onclick=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע.'))}}
+else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture')){$('pip').hidden=false;$('pip').onclick=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture')}
+const ms=navigator.mediaSession;
+function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
+if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
+ h('play',()=>v0.play());h('pause',()=>v0.pause());h('nexttrack',()=>step(1));h('previoustrack',()=>step(-1));
+ h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,select'))return;
   if(e.key==='ArrowDown'){e.preventDefault();step(1)}
@@ -305,6 +318,8 @@ async function init(){
   $('load').hidden=false;
   try{israel=sortIL(parse(await fetchText('countries/il.m3u'),'il'))}catch{ $('info').textContent='לא הצלחנו לטעון את רשימת הערוצים. בדקו את החיבור לאינטרנט.'}
   refresh();
+  // Open on Keshet 12 by default
+  if(!current){const k12=israel.find(c=>c.he==='קשת 12');if(k12)play(k12)}
   try{
     const txt=await fetchText('index.m3u',got=>{if(tab==='world'||query)$('info').textContent=`טוען ערוצים מכל העולם… ${(got/1048576).toFixed(1)} MB`});
     const ilUrls=new Map(israel.map(c=>[c.url,c]));
