@@ -100,6 +100,11 @@ footer a{color:var(--ink)}
 .tile.snd{border-color:var(--acc)}
 .tile video{width:100%;height:100%;object-fit:contain;display:block}
 .tile .tl{position:absolute;bottom:0;inset-inline:0;padding:4px 8px;background:linear-gradient(transparent,#000c);color:#fff;font-size:13px;pointer-events:none}
+.mgrid.big{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:860px){.mgrid.big{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.mgrid.big .tile.bigt{grid-column:1/-1;order:-1}
+.mgrid.big .tile.add{display:none}
+.tile .z{position:absolute;top:4px;inset-inline-end:4px;width:36px;height:36px;border-radius:50%;border:0;background:#0009;color:#fff;display:grid;place-items:center;padding:0}
 .tile .x{position:absolute;top:4px;inset-inline-start:4px;width:32px;height:32px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:16px}
 .tile.add{display:grid;place-items:center;background:var(--panel);border:2px dashed var(--line);color:var(--mute);font-size:14px;text-align:center;padding:8px;cursor:default}
 .sheet{position:fixed;inset:0;z-index:30;background:#0009;display:flex;align-items:flex-end;justify-content:center}
@@ -149,7 +154,7 @@ footer a{color:var(--ink)}
     </div>
   </section>
   <section class="multi" id="multi" hidden>
-    <div class="mbar"><span id="minfo">בחרו עד 6 ערוצים מהרשימה למטה. הקישו על משבצת כדי לשמוע אותה, ולחיצה כפולה פותחת אותה במסך מלא.</span><button class="btn" id="mdone">יציאה ממסך מפוצל</button></div>
+    <div class="mbar"><span id="minfo">בחרו עד 6 ערוצים מהרשימה למטה. הקישו על משבצת כדי לשמוע אותה. כפתור ההגדלה בפינה מגדיל אותה, ולחיצה כפולה פותחת אותה לבד.</span><button class="btn" id="mdone">יציאה ממסך מפוצל</button></div>
     <div class="mgrid" id="mgrid"></div>
   </section>
 
@@ -455,7 +460,7 @@ $('guide').onclick=e=>{if(e.target===$('guide'))closeGuide()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)closeGuide()});
 
 // --- Split screen: up to 6 channels at once, sound from one tile
-let multi=false,mlist=store.get('multi',[]),mActive=0,mh=[];
+let multi=false,mlist=store.get('multi',[]),mActive=0,mh=[],mBig=-1;
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
@@ -468,7 +473,9 @@ function enterMulti(){
 function exitMulti(c){killTiles();multi=false;$('multi').hidden=true;document.querySelector('.stage').hidden=false;play(c||current||mlist[mActive])}
 function drawMulti(){
   killTiles();
-  $('mgrid').innerHTML=mlist.map((c,i)=>`<div class="tile${i===mActive?' snd':''}" data-t="${i}"><video playsinline muted></video><button class="x" data-x="${i}" aria-label="הסרה">✕</button><div class="tl">${i===mActive?'🔊 ':''}${esc(c.he||c.name)}</div></div>`).join('')+
+  if(mBig>=mlist.length)mBig=-1;
+  $('mgrid').classList.toggle('big',mBig>=0);
+  $('mgrid').innerHTML=mlist.map((c,i)=>`<div class="tile${i===mActive?' snd':''}${i===mBig?' bigt':''}" data-t="${i}"><video playsinline muted></video><button class="x" data-x="${i}" aria-label="הסרה">✕</button><button class="z" data-z="${i}" aria-label="${i===mBig?'הקטנה':'הגדלה'}" title="${i===mBig?'הקטנה':'הגדלה'}">${i===mBig?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'}</button><div class="tl">${i===mActive?'🔊 ':''}${esc(c.he||c.name)}</div></div>`).join('')+
     (mlist.length<6?`<div class="tile add">אפשר להוסיף ${6-mlist.length===1?'עוד ערוץ אחד':'עוד '+(6-mlist.length)+' ערוצים'}: בחרו מהרשימה למטה או מהכפתורים למעלה</div>`:'');
   [...$('mgrid').querySelectorAll('.tile video')].forEach((v,i)=>{
     const c=mlist[i];v.muted=i!==mActive;
@@ -484,7 +491,7 @@ function addMulti(c){
   if(mlist.length>=6){$('minfo').textContent='אפשר עד 6 ערוצים. הסירו ערוץ בעזרת ✕ כדי להוסיף אחר.';return}
   mlist.push(slim(c));mActive=mlist.length-1;drawMulti();scrollTo({top:0,behavior:'smooth'});
 }
-$('mgrid').onclick=e=>{const x=e.target.closest('[data-x]');if(x){mlist.splice(+x.dataset.x,1);if(mActive>=mlist.length)mActive=0;drawMulti();return}const t=e.target.closest('[data-t]');if(t)setActive(+t.dataset.t)};
+$('mgrid').onclick=e=>{const z=e.target.closest('[data-z]');if(z){const i=+z.dataset.z;mBig=mBig===i?-1:i;mActive=i;drawMulti();return}const x=e.target.closest('[data-x]');if(x){const i=+x.dataset.x;mlist.splice(i,1);if(mBig===i)mBig=-1;else if(mBig>i)mBig--;if(mActive>=mlist.length)mActive=0;drawMulti();return}const t=e.target.closest('[data-t]');if(t)setActive(+t.dataset.t)};
 $('mgrid').ondblclick=e=>{const t=e.target.closest('[data-t]');if(t)exitMulti(mlist[+t.dataset.t])};
 $('mv').onclick=enterMulti;$('mdone').onclick=()=>exitMulti();
 
