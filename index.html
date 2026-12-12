@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>if(/\/radio\/$/.test(location.pathname))location.replace('index.html'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>רדיו</title>
 <meta name="description" content="אפליקציית רדיו אינטרנטי בעברית: תחנות ישראליות, חיפוש תחנות מכל העולם, מועדפים ועוצמת שמע.">
@@ -255,7 +256,8 @@ if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',t
 const last=store.get('radio.last',null);
 if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// The radio owns only /radio/index.html so it never overlaps the TV app at /radio/tv/ (two installed apps side by side).
+if('serviceWorker' in navigator&&location.protocol==='https:'){const base=new URL('./',location.href).href;navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===base).map(r=>r.unregister()))).catch(()=>{}).then(()=>navigator.serviceWorker.register('sw.js',{scope:'./index.html'})).catch(()=>{})}
 /* install prompt */
 const inst=$('#inst'),instB=$('#instB'),instT=$('#instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
