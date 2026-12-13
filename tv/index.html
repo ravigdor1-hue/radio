@@ -46,6 +46,9 @@ video{width:100%;height:100%;display:block;background:#000}
 .nstar.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .screen.landfs{position:fixed;inset:0;z-index:100;border-radius:0;aspect-ratio:auto}
 body.noscroll{overflow:hidden}
+/* Android app floating window: show only the video */
+body.apppip{overflow:hidden}
+body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-ratio:auto}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
@@ -101,7 +104,7 @@ footer a{color:var(--ink)}
 .quick button.b14.bcm{font-size:12px;color:#6a1b9a;letter-spacing:0}
 .gvol{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:14px;color:var(--mute)}
 .gvol input{flex:1;accent-color:var(--acc)}
-.gvol{padding-inline-end:4px}
+.gvol{padding-inline-start:4px;padding-inline-end:14px}
 .gmb{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);color:inherit;display:grid;place-items:center;padding:0}
 .gmb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .gmb svg{width:20px;height:20px}
@@ -167,7 +170,7 @@ footer a{color:var(--ink)}
   <input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" autocomplete="off">
 </header>
 <main>
-  <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"><button id="gm" class="gmb" aria-pressed="false" aria-label="השתקה" title="השתקה"></button></div></div>
+  <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><button id="gm" class="gmb" aria-pressed="false" aria-label="השתקה" title="השתקה"></button><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"></div></div>
   <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
   <section class="stage">
     <div class="screen">
@@ -180,12 +183,12 @@ footer a{color:var(--ink)}
       <div class="ctrls">
         <button class="btn" id="prev" title="ערוץ קודם (חץ למעלה)">‹ קודם</button>
         <button class="btn" id="next" title="ערוץ הבא (חץ למטה)">הבא ›</button>
-        <button class="btn" id="fav">★ המועדפים שלי</button>
+        <button class="btn" id="fav">★ מועדפים</button>
         <button class="btn" id="fs">מסך מלא</button>
         <button class="btn" id="pip" hidden>חלון צף</button>
         <button class="btn" id="gd">לוח שידורים</button>
         <button class="btn" id="mv">מסך מפוצל</button>
-        <button class="btn" id="cast">📺 לטלוויזיה</button>
+        <button class="btn" id="cast" aria-label="שידור לטלוויזיה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><circle cx="2.5" cy="19.5" r=".6" fill="currentColor"/></svg>לטלוויזיה</button>
       </div>
       <div class="sub" id="nstatus">טיפ: חיצים למעלה/למטה מחליפים ערוץ, F למסך מלא.</div>
     </div>
@@ -446,6 +449,11 @@ $('favstar').onclick=()=>toggleFav(current);
 $('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.webkitRequestFullscreen)?.call(s)?.catch?.(()=>{})};
 $('fs').onclick=full;
+// Inside the Android app: tell it when video plays, so leaving the app opens the floating window.
+const APP=window.RadioTVApp;
+function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
+if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
+  addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');v.controls=!on;if(on&&v.paused)v.play().catch(()=>{})})}
 // Send the channel to a TV: the phone's cast picker (Chromecast / smart TV). Casting needs the stream address itself, so the player switches to it first.
 $('cast').onclick=async()=>{const v=$('v');
   const help='אם הטלוויזיה לא מופיעה: בסמסונג אפשר לשקף את כל המסך דרך החלקה מלמעלה ← Smart View, או ב-Chrome דרך ⋮ ← העברה (Cast). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.';
