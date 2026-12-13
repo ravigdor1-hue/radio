@@ -85,8 +85,10 @@ footer a{color:var(--ink)}
 .quick button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .quick button:disabled{opacity:.4}
 .quick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
-.gvol{display:flex;align-items:center;gap:10px;justify-content:center;margin:-4px auto 10px;max-width:320px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:14px;color:var(--mute)}
-.gvol[hidden]{display:none}
+.tools{display:flex;align-items:center;gap:8px;max-width:420px;margin:0 auto 10px}
+.quick.tb{margin:0;flex-wrap:nowrap}
+.quick button.b14.bcm{font-size:12px;color:#6a1b9a;letter-spacing:0}
+.gvol{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:14px;color:var(--mute)}
 .gvol input{flex:1;accent-color:var(--acc)}
 .quick .sep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
@@ -150,8 +152,8 @@ footer a{color:var(--ink)}
   <input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" autocomplete="off">
 </header>
 <main>
+  <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"><span id="gvn"></span></div></div>
   <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
-  <div class="gvol" id="gvol" hidden><span aria-hidden="true">🔉</span><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"><span id="gvn"></span></div>
   <section class="stage">
     <div class="screen">
       <video id="v" controls playsinline autopictureinpicture></video>
@@ -209,7 +211,7 @@ const catHe=c=>CAT[c]||c;
 
 // Hebrew names and order for the main Israeli channels
 const IL=[['Kan 11','כאן 11'],['Keshet 12','קשת 12'],['Channel 13','רשת 13'],['Now 14','עכשיו 14'],['i24NEWS Hebrew','i24NEWS עברית'],['Knesset Channel','ערוץ הכנסת'],['Kan Educational','כאן חינוכית'],['Makan 33','מכאן 33'],['Channel 9','ערוץ 9'],['Arutz HaYeladim','ערוץ הילדים'],['Hidabroot','הידברות'],['5Sport','ספורט 5'],['5Plus','ספורט 5+'],['5Live','ספורט 5 לייב'],['5Gold','ספורט 5 גולד'],['5Stars','ספורט 5 סטארס'],['5Max','ספורט 5 מקס'],['5Sport 4K','ספורט 5 4K'],['One (Israel)','ONE'],['One 2','ONE 2'],['Junior','ג׳וניור'],['Foody','פודי'],['Music IL','מיוזיק']];
-const QUICK=[['11','Kan 11','כאן'],['12','Keshet 12','קשת'],['13','Channel 13','רשת'],['14','Now 14','עכשיו'],['15','i24NEWS Hebrew','i24NEWS']];
+const QUICK=[['11','Kan 11','כאן'],['12','Keshet 12','קשת'],['13','Channel 13','רשת'],['14','Now 14','עכשיו'],['15','i24NEWS Hebrew','i24NEWS'],['קומדי','Comedy Channel','Comedy']];
 let quickCh=[],togglePip=null,audioOnly=false,autoMuted=false,gMute=store.get('gmute',false),gVol=store.get('gvol',1),gvT;
 // Global sound: mute and volume stay the same across channel changes and are saved.
 const GM_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',GM_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
@@ -218,13 +220,14 @@ function applySound(){for(const el of [$('v'),$('a')]){if(!autoMuted)el.muted=gM
   const b=$('gm');if(b){b.innerHTML=gMute?GM_ON:GM_OFF;b.setAttribute('aria-pressed',gMute);b.setAttribute('aria-label',gMute?'הפעלת קול':'השתקה');b.title=gMute?'הפעלת קול':'השתקה'}
   $('gvr').value=Math.round(gVol*100);$('gvn').textContent=gMute?'מושתק':Math.round(gVol*100)+'%'}
 function setGMute(on){gMute=on;store.set('gmute',on);if(!on)autoMuted=false;applySound()}
-function showVol(){$('gvol').hidden=false;clearTimeout(gvT);gvT=setTimeout(()=>$('gvol').hidden=true,4000)}
+function showVol(){}
 // Phones may block sound until the first touch; the first touch anywhere turns it on.
 addEventListener('pointerdown',()=>{if(!autoMuted)return;autoMuted=false;if(gMute)return;const m=audioOnly?$('a'):$('v');m.muted=false;m.play().then(()=>status('בשידור חי.')).catch(()=>{})},true);
 function drawQuick(){
   quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
-  const useLogo=q=>q.c&&q.c.logo&&q.n!=='14';
-  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+`<span class="sep"></span><button id="gm" aria-pressed="${gMute}" aria-label="${gMute?'הפעלת קול':'השתקה'}" title="${gMute?'הפעלת קול':'השתקה'}">${gMute?GM_ON:GM_OFF}</button><button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
+  const useLogo=q=>q.c&&q.c.logo&&q.n!=='14'&&q.n!=='קומדי';
+  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':q.n==='קומדי'?'b14 bcm ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+``;
+  $('tbtns').innerHTML=`<button id="gm" aria-pressed="${gMute}" aria-label="${gMute?'הפעלת קול':'השתקה'}" title="${gMute?'הפעלת קול':'השתקה'}">${gMute?GM_ON:GM_OFF}</button><button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
 }
 const ilKey=n=>n.replace(/\s*\(Israel\)\s*/,' ').trim();
 
@@ -403,7 +406,6 @@ function play(c){
   if(innerWidth<860)scrollTo({top:0,behavior:'smooth'});
 }
 $('gvr').oninput=e=>{gVol=+e.target.value/100;store.set('gvol',gVol);if(gMute&&gVol>0)gMute=false,store.set('gmute',false);applySound();showVol()};
-$('gvol').addEventListener('pointerdown',()=>clearTimeout(gvT));
 // If sound is changed with the player's own controls, remember that too.
 $('v').addEventListener('volumechange',()=>{const v=$('v');if(autoMuted)return;if(v.muted!==gMute||Math.abs(v.volume-gVol)>.01){gMute=v.muted;gVol=v.volume;store.set('gmute',gMute);store.set('gvol',gVol);applySound()}});
 for(const el of [$('v'),$('a')]){
@@ -426,7 +428,8 @@ const v0=$('v');
 if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture)togglePip=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע. התחילו לנגן ערוץ ונסו שוב.'))};
 else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture'))togglePip=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
 if(togglePip){$('pip').hidden=false;$('pip').onclick=()=>{if(audioOnly){setAudioOnly(false);status('חזרנו לצפייה. לחצו שוב על חלון צף.');return}togglePip()}}
-$('quick').onclick=e=>{if(e.target.closest('#gm')){setGMute(!gMute);showVol();return}if(e.target.closest('#aud'))return setAudioOnly(!audioOnly);const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
+$('tbtns').onclick=e=>{if(e.target.closest('#gm'))return setGMute(!gMute);if(e.target.closest('#aud'))return setAudioOnly(!audioOnly)};
+$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
 // In the floating window, next/previous cycle through channels 11-15 when one of them is playing
 const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
 const ms=navigator.mediaSession;
