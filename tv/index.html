@@ -41,6 +41,11 @@ video{width:100%;height:100%;display:block;background:#000}
 .live{display:inline-flex;gap:6px;align-items:center;color:var(--acc);font-weight:500;font-size:14px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .sub{color:var(--mute);font-size:14px}
+.nrow{display:flex;align-items:center;gap:8px}
+.nstar{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--acc);font-size:20px;line-height:1;padding:0}
+.nstar.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.screen.landfs{position:fixed;inset:0;z-index:100;border-radius:0;aspect-ratio:auto}
+body.noscroll{overflow:hidden}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
@@ -71,7 +76,7 @@ select{height:44px;border-radius:12px;border:1px solid var(--line);background:va
 .card .nm{font-weight:500;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .card .mt{color:var(--mute);font-size:13px}
 .star{position:absolute;top:4px;inset-inline-start:4px;width:36px;height:36px;border:0;background:transparent;font-size:20px;color:var(--mute);border-radius:50%}
-.star.on{color:#ffc53d}
+.nstar.on{color:#ffc53d}
 .more{display:block;margin:16px auto}
 .load{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:6px 0 12px}
 .load i{display:block;height:100%;width:30%;background:var(--acc);animation:ld 1.2s infinite linear}
@@ -95,6 +100,10 @@ footer a{color:var(--ink)}
 .quick button.b14.bcm{font-size:12px;color:#6a1b9a;letter-spacing:0}
 .gvol{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:14px;color:var(--mute)}
 .gvol input{flex:1;accent-color:var(--acc)}
+.gvol{padding-inline-end:4px}
+.gmb{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);color:inherit;display:grid;place-items:center;padding:0}
+.gmb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.gmb svg{width:20px;height:20px}
 .quick .sep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
 .quick button.lg{background:#fff;overflow:hidden;padding:5px}
@@ -157,7 +166,7 @@ footer a{color:var(--ink)}
   <input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" autocomplete="off">
 </header>
 <main>
-  <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"><span id="gvn"></span></div></div>
+  <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"><button id="gm" class="gmb" aria-pressed="false" aria-label="השתקה" title="השתקה"></button></div></div>
   <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
   <section class="stage">
     <div class="screen">
@@ -166,11 +175,11 @@ footer a{color:var(--ink)}
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
     <div class="now">
-      <div class="ch"><div class="ph" id="nlogo">TV</div><div><span class="live" id="nlive" hidden>שידור חי</span><h1 id="nname">לא נבחר ערוץ</h1><div class="sub" id="nmeta"></div><div class="nprog" id="nprog"></div></div></div>
+      <div class="ch"><div class="ph" id="nlogo">TV</div><div><span class="live" id="nlive" hidden>שידור חי</span><div class="nrow"><h1 id="nname">לא נבחר ערוץ</h1><button id="favstar" class="nstar" aria-label="הוספה למועדפים" title="הוספה למועדפים" hidden>☆</button></div><div class="sub" id="nmeta"></div><div class="nprog" id="nprog"></div></div></div>
       <div class="ctrls">
         <button class="btn" id="prev" title="ערוץ קודם (חץ למעלה)">‹ קודם</button>
         <button class="btn" id="next" title="ערוץ הבא (חץ למטה)">הבא ›</button>
-        <button class="btn" id="fav">☆ למועדפים</button>
+        <button class="btn" id="fav">★ המועדפים שלי</button>
         <button class="btn" id="fs">מסך מלא</button>
         <button class="btn" id="pip" hidden>חלון צף</button>
         <button class="btn" id="gd">לוח שידורים</button>
@@ -223,7 +232,7 @@ const GM_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke=
 function applySound(){for(const el of [$('v'),$('a')]){if(!autoMuted)el.muted=gMute;el.volume=gVol}
   if(typeof multi!=='undefined'&&multi)[...document.querySelectorAll('#mgrid .tile[data-t] video')].forEach((v,k)=>{v.muted=gMute||mMuted||k!==mActive;v.volume=gVol});
   const b=$('gm');if(b){b.innerHTML=gMute?GM_ON:GM_OFF;b.setAttribute('aria-pressed',gMute);b.setAttribute('aria-label',gMute?'הפעלת קול':'השתקה');b.title=gMute?'הפעלת קול':'השתקה'}
-  $('gvr').value=Math.round(gVol*100);$('gvn').textContent=gMute?'מושתק':Math.round(gVol*100)+'%'}
+  $('gvr').value=Math.round(gVol*100)}
 function setGMute(on){gMute=on;store.set('gmute',on);if(!on)autoMuted=false;applySound()}
 function showVol(){}
 // Phones may block sound until the first touch; the first touch anywhere turns it on.
@@ -232,7 +241,7 @@ function drawQuick(){
   quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
   const useLogo=q=>q.c&&q.c.logo&&q.n!=='14'&&q.n!=='קומדי';
   $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':q.n==='קומדי'?'b14 bcm ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+``;
-  $('tbtns').innerHTML=`<button id="gm" aria-pressed="${gMute}" aria-label="${gMute?'הפעלת קול':'השתקה'}" title="${gMute?'הפעלת קול':'השתקה'}">${gMute?GM_ON:GM_OFF}</button><button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
+  $('tbtns').innerHTML=`<button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
 }
 const ilKey=n=>n.replace(/\s*\(Israel\)\s*/,' ').trim();
 
@@ -377,7 +386,7 @@ function nowBox(){
   $('nmeta').textContent=[flag(c.cc)+' '+cname(c.cc),c.cats.map(catHe).join(', '),c.q].filter(Boolean).join(' · ');
   $('nlogo').outerHTML=c.logo?`<img id="nlogo" src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',id:'nlogo',textContent:'TV'}))">`:`<div class="ph" id="nlogo">TV</div>`;
   $('nprog').textContent=progLine(c);
-  const f=isFav(c);$('fav').textContent=f?'★ במועדפים':'☆ למועדפים';$('fav').classList.toggle('on',f);
+  const f=isFav(c),st=$('favstar');st.hidden=false;st.textContent=f?'★':'☆';st.classList.toggle('on',f);st.setAttribute('aria-label',f?'הסרה מהמועדפים':'הוספה למועדפים');st.title=st.getAttribute('aria-label');
   if($('quick').children.length)drawQuick();
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('play',list[+el.dataset.i]?.url===c.url));
 }
@@ -425,15 +434,23 @@ function setAudioOnly(on){
 }
 const step=d=>{if(!list.length)return;let i=current?list.findIndex(c=>c.url===current.url):-1;i=(i+d+list.length)%list.length;play(list[i])};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-$('fav').onclick=()=>toggleFav(current);
+$('favstar').onclick=()=>toggleFav(current);
+$('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.webkitRequestFullscreen)?.call(s)?.catch?.(()=>{})};
 $('fs').onclick=full;
+// Turning the phone sideways while watching fills the screen; turning it back returns to normal.
+let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
+function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
+  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');v.requestFullscreen?.().catch(()=>{})}
+  else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===v)document.exitFullscreen().catch(()=>{})}}
+landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
 if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture)togglePip=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע. התחילו לנגן ערוץ ונסו שוב.'))};
 else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture'))togglePip=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
 if(togglePip){$('pip').hidden=false;$('pip').onclick=()=>{if(audioOnly){setAudioOnly(false);status('חזרנו לצפייה. לחצו שוב על חלון צף.');return}togglePip()}}
-$('tbtns').onclick=e=>{if(e.target.closest('#gm'))return setGMute(!gMute);if(e.target.closest('#aud'))return setAudioOnly(!audioOnly)};
+$('gm').onclick=()=>setGMute(!gMute);
+$('tbtns').onclick=e=>{if(e.target.closest('#aud'))return setAudioOnly(!audioOnly)};
 $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
 // In the floating window, next/previous cycle through channels 11-15 when one of them is playing
 const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
