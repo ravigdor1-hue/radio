@@ -34,7 +34,7 @@ function apply(id){
 apply(get());
 addEventListener('storage',function(e){if(e.key===KEY)apply(e.newValue||'')});
 // Settings: gear button at the top-left with color themes and "check for updates"
-var VERSION='1.21';
+var VERSION='1.22';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
