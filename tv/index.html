@@ -41,7 +41,12 @@ video{width:100%;height:100%;display:block;background:#000}
 .live{display:inline-flex;gap:6px;align-items:center;color:var(--acc);font-weight:500;font-size:14px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .sub{color:var(--mute);font-size:14px}
-.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
+.ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
+.ctrls:has(#pip[hidden]) #fs,.ctrls:has(#pip[hidden]) #gd{grid-column:span 3}
+.ctrls #prev{order:1}.ctrls #next{order:2}.ctrls #fs{order:3}.ctrls #pip{order:4}.ctrls #gd{order:5}.ctrls #fav{order:6}.ctrls #mv{order:7}
+.ctrls .btn[hidden]{display:none}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);display:inline-flex;align-items:center;gap:8px}
 .btn:hover{background:var(--btn-h,#262c3b)}
 .btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
