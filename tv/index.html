@@ -55,6 +55,7 @@ body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-r
 .ctrls:has(#pip[hidden]) #fs,.ctrls:has(#pip[hidden]) #gd{grid-column:span 3}
 .ctrls #prev{order:1}.ctrls #next{order:2}.ctrls #fs{order:3}.ctrls #pip{order:4}.ctrls #gd{order:5}.ctrls #fav{order:6}.ctrls #mv{order:7}.ctrls #cast{order:8}
 .ctrls #fav,.ctrls #mv,.ctrls #cast{grid-column:span 2}
+.ctrls #src{order:9;grid-column:1/-1}
 .ctrls .btn[hidden]{display:none}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);display:inline-flex;align-items:center;gap:8px}
 .btn:hover{background:var(--btn-h,#262c3b)}
@@ -188,6 +189,7 @@ footer a{color:var(--ink)}
         <button class="btn" id="pip" hidden>חלון צף</button>
         <button class="btn" id="gd">לוח שידורים</button>
         <button class="btn" id="mv">מסך מפוצל</button>
+        <button class="btn" id="src" hidden title="אם הערוץ לא עובד או מציג הודעה, נסו מקור אחר">🔄 מקור</button>
         <button class="btn" id="cast" aria-label="שידור לטלוויזיה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><circle cx="2.5" cy="19.5" r=".6" fill="currentColor"/></svg>לטלוויזיה</button>
       </div>
       <div class="sub" id="nstatus">טיפ: חיצים למעלה/למטה מחליפים ערוץ, F למסך מלא.</div>
@@ -396,28 +398,43 @@ function nowBox(){
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('play',list[+el.dataset.i]?.url===c.url));
 }
 function fail(why){
-  clearTimeout(timer);
+  clearTimeout(timer);if(!why&&switchSrc(true)){status('המקור לא עבד, מנסים מקור אחר…');return}
   showMsg('השידור לא זמין כרגע',why||'ייתכן שהערוץ חסום מחוץ למדינה שלו או שהקישור הפסיק לעבוד. נסו ערוץ אחר.');
   $('nlive').hidden=true;status('לא הצלחנו לטעון את השידור.');
 }
-function play(c){
-  if(!c)return;userPaused=false;
+// Extra stream addresses for the same channel (some channels have more than one source).
+let alts={},srcPref=store.get('srcPref',{}),srcTried=null;
+const PREFER={'Channel13.il@SD':/cdn-redge\.media/};
+function sources(c){if(!c)return [];const a=[c.url,...(alts[c.id]||[])].filter((u,i,x)=>u&&x.indexOf(u)===i&&!(location.protocol==='https:'&&u.startsWith('http:')));
+  const pr=PREFER[c.id];if(pr)a.sort((x,y)=>pr.test(y)-pr.test(x));return a.length?a:[c.url]}
+function srcUrl(c){const a=sources(c),k=srcPref[c.id||c.url];return a[k!=null&&k<a.length?k:0]}
+function srcIdx(c){return Math.max(0,sources(c).indexOf(srcUrl(c)))}
+async function loadAlts(){try{const t=await (await fetch('https://raw.githubusercontent.com/iptv-org/iptv/master/streams/il.m3u')).text();let id=null;
+  for(const raw of t.split('\n')){const l=raw.trim();if(l.startsWith('#EXTINF')){id=(l.match(/tvg-id="([^"]*)"/)||[])[1]||null}else if(id&&l&&!l.startsWith('#')){(alts[id]=alts[id]||[]).push(l);id=null}}
+  srcBtn()}catch(e){}}
+function srcBtn(){const b=$('src');if(!b)return;const a=sources(current);b.hidden=a.length<2;if(a.length>1)b.textContent=`🔄 מקור ${srcIdx(current)+1}/${a.length}`}
+function switchSrc(auto){const c=current;if(!c)return false;const a=sources(c);if(a.length<2)return false;const k=(srcIdx(c)+1)%a.length;
+  if(auto){srcTried=srcTried||new Set();srcTried.add(srcIdx(c));if(srcTried.size>=a.length)return false}
+  srcPref[c.id||c.url]=k;store.set('srcPref',srcPref);play(c,true);if(!auto)status(`עברנו למקור ${k+1} מתוך ${a.length}.`);return true}
+function play(c,keepTried){
+  if(!c)return;userPaused=false;if(!keepTried)srcTried=null;
   current=c;nowBox();
   recent=[slim(c),...recent.filter(r=>r.url!==c.url)].slice(0,30);store.set('recent',recent);
   if(hls){hls.destroy();hls=null}
   for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}
   const v=audioOnly?$('a'):$('v');
   $('nlive').hidden=true;clearTimeout(timer);
-  if(location.protocol==='https:'&&c.url.startsWith('http:')){fail('השידור הזה לא מוצפן (http), והדפדפן חוסם אותו בדף מאובטח.');return}
+  const url=srcUrl(c);srcBtn();
+  if(location.protocol==='https:'&&url.startsWith('http:')){fail('השידור הזה לא מוצפן (http), והדפדפן חוסם אותו בדף מאובטח.');return}
   showMsg('טוען…',c.he||c.name);status('מתחבר לשידור…');
   timer=setTimeout(()=>{if(v.paused||v.readyState<2)fail()},20000);
   const native=v.canPlayType('application/vnd.apple.mpegurl');
   // Listening only: use the phone's own HLS player when it has one, so playback doesn't depend on page scripts in the background.
-  if(window.Hls&&Hls.isSupported()&&!(audioOnly&&native)&&!/\.(mp4|webm)(\?|$)/i.test(c.url)){
+  if(window.Hls&&Hls.isSupported()&&!(audioOnly&&native)&&!/\.(mp4|webm)(\?|$)/i.test(url)){
     hls=new Hls({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});
     hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!d.retried){d.retried=1;hls.recoverMediaError()}else{hls.destroy();hls=null;fail()}}});
-    hls.loadSource(c.url);hls.attachMedia(v);
-  }else if(native||/\.(mp4|webm)/i.test(c.url)){v.src=c.url}
+    hls.loadSource(url);hls.attachMedia(v);
+  }else if(native||/\.(mp4|webm)/i.test(url)){v.src=url}
   else{fail('הדפדפן הזה לא תומך בסוג השידור.');return}
   v.muted=gMute;v.volume=gVol;
   autoMuted=false;
@@ -434,7 +451,7 @@ $('a').addEventListener('pause',()=>{if(!audioOnly||userPaused||!current)return;
 $('a').addEventListener('ended',()=>{if(audioOnly&&!userPaused&&current)play(current)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!audioOnly||userPaused||!current)return;const a=$('a');if(a.paused||a.error||a.readyState<2)play(current)});
 for(const el of [$('v'),$('a')]){
-  el.addEventListener('playing',()=>{clearTimeout(timer);if(audioOnly)showMsg('🎧 האזנה בלבד','הווידאו כבוי, והשידור ממשיך גם כשעוברים לאפליקציה אחרת. לחצו שוב על האוזניות כדי לחזור לצפייה.');else showMsg('');$('nlive').hidden=false;status(audioOnly?'מאזינים בשידור חי.':'בשידור חי.')});
+  el.addEventListener('playing',()=>{clearTimeout(timer);srcTried=null;if(audioOnly)showMsg('🎧 האזנה בלבד','הווידאו כבוי, והשידור ממשיך גם כשעוברים לאפליקציה אחרת. לחצו שוב על האוזניות כדי לחזור לצפייה.');else showMsg('');$('nlive').hidden=false;status(audioOnly?'מאזינים בשידור חי.':'בשידור חי.')});
   el.addEventListener('error',()=>{if(!hls)fail()});
 }
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
@@ -449,6 +466,7 @@ $('favstar').onclick=()=>toggleFav(current);
 $('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.webkitRequestFullscreen)?.call(s)?.catch?.(()=>{})};
 $('fs').onclick=full;
+$('src').onclick=()=>switchSrc(false);
 // Inside the Android app: tell it when video plays, so leaving the app opens the floating window.
 const APP=window.RadioTVApp;
 function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
@@ -460,7 +478,7 @@ $('cast').onclick=async()=>{const v=$('v');
   if(!current){status('בחרו ערוץ ואז לחצו על "לטלוויזיה".');return}
   if(!v.remote||!v.remote.prompt){status('הדפדפן הזה לא יודע לשדר לטלוויזיה. '+help);return}
   if(audioOnly)setAudioOnly(false);
-  if(hls){hls.destroy();hls=null;v.src=current.url;v.play().catch(()=>{})}
+  if(hls){hls.destroy();hls=null;v.src=srcUrl(current);v.play().catch(()=>{})}
   try{await v.remote.prompt();status('משדר לטלוויזיה.')}catch(e){status(e&&e.name==='NotSupportedError'?'אי אפשר לשדר את הערוץ הזה ישירות לטלוויזיה. '+help:help)}};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
@@ -563,7 +581,7 @@ function drawMulti(){
 }
 function tileVid(i){return $('mgrid').querySelector(`.tile[data-t="${i}"] video`)}
 function loadTile(i){const v=tileVid(i),c=mlist[i];if(!v)return;v.muted=gMute||mMuted||i!==mActive;v.volume=gVol;
-  if(window.Hls&&Hls.isSupported()){if(mh[i])mh[i].startLoad(-1);else{const h=new Hls({maxBufferLength:8,backBufferLength:5,capLevelToPlayerSize:true});h.loadSource(c.url);h.attachMedia(v);mh[i]=h}}else if(!v.src)v.src=c.url;
+  if(window.Hls&&Hls.isSupported()){if(mh[i])mh[i].startLoad(-1);else{const h=new Hls({maxBufferLength:8,backBufferLength:5,capLevelToPlayerSize:true});h.loadSource(srcUrl(c));h.attachMedia(v);mh[i]=h}}else if(!v.src)v.src=srcUrl(c);
   v.play().catch(()=>{v.muted=true;if(i===mActive)autoMuted=true;v.play().catch(()=>{})})}
 function setPaused(i,on){const c=mlist[i],t=$('mgrid').querySelector(`.tile[data-t="${i}"]`);if(!c||!t)return;const v=t.querySelector('video');
   if(on){mPaused.add(c.url);v.pause();mh[i]?.stopLoad()}else{mPaused.delete(c.url);loadTile(i)}
@@ -612,7 +630,7 @@ async function init(){
   $('load').hidden=false;
   try{israel=sortIL(parse(await fetchText('countries/il.m3u'),'il'))}catch{ $('info').textContent='לא הצלחנו לטעון את רשימת הערוצים. בדקו את החיבור לאינטרנט.'}
   refresh();
-  drawQuick();applySound();
+  drawQuick();applySound();loadAlts();
   loadGuide();
   // Open on Keshet 12 by default
   if(!current){const k12=israel.find(c=>c.he==='קשת 12');if(k12)play(k12)}
