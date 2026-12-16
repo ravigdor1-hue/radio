@@ -1,7 +1,7 @@
 // Always tries the network first so updates show up right away; if the network takes over 3 seconds,
 // the saved copy opens instead (no white screen). Audio/video streams and channel lists always go to the network.
-const CACHE='radio-v17';
-const SHELL=['./','./index.html','./tv/','./tv/index.html','./theme.js','./manifest.webmanifest','./app-icon-192.png','./app-icon-512.png'];
+const CACHE='radio-v18';
+const SHELL=['./','./index.html','./tv/','./tv/index.html','./theme.js','./manifest.webmanifest','./tvicon-192.png','./tvicon-512.png'];
 const LIBS=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/hls\.js@|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
