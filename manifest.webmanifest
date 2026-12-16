@@ -59,6 +59,16 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "נגן",
+      "url": "/radio/player/",
+      "icons": [
+        {
+          "src": "tvicon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
