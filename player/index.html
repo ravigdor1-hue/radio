@@ -101,6 +101,30 @@ body.hasmini main{padding-bottom:96px}
 .lyr .msg{color:#ffffffaa;font-weight:400;font-size:15px}
 .lyr.plain p{color:#ffffffdd;font-weight:500;font-size:16px;cursor:default}
 .stage #yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.trend{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:14px;min-height:60px;border-radius:16px;border:0;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000));color:var(--on-acc,#fff);font-size:17px;font-weight:700}
+.trend small{font-size:12px;font-weight:400;opacity:.85}
+.tsh{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column}
+.tsh[hidden]{display:none}
+.tsh header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tsh header h2{margin:0;font-size:20px;flex:1}.tsh header small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.tsh .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:18px;flex:none}
+.tsh .src{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 4px;flex:none}
+.tsh .src button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
+.tsh .src button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff);font-weight:500}
+.tsh .mixg{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 0}.tsh .mixg[hidden]{display:none}
+.tsh .mixg button{min-height:34px;padding:0 12px;border-radius:17px;border:1px dashed var(--line);background:none;font-size:13px}
+.tsh .mixg button.on{border-style:solid;border-color:var(--acc);color:var(--acc);font-weight:500}
+.tsh .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}
+.tsh .acts button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.tsh .acts button.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.tsh .note{margin:0 14px 6px;font-size:12px;color:var(--mute)}
+.tsh ol{list-style:none;margin:0;padding:0 14px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.tsh li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.tsh li .n{width:24px;text-align:center;font-weight:700;color:var(--mute);flex:none;font-size:14px}
+.tsh li .im{width:44px;height:44px;border-radius:8px;flex:none;background:var(--btn,#1e2330) center/cover;display:grid;place-items:center;color:var(--mute)}
+.tsh li .tx{flex:1;overflow:hidden}.tsh li b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsh li span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.tsh li a{flex:none;min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--ink);text-decoration:none}
+.tsh .msg{color:var(--mute);text-align:center;padding:30px 10px}
 .pls{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:14px 0 4px}
 .pls button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
 .pls button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
@@ -170,12 +194,21 @@ body.hasmini main{padding-bottom:96px}
     </div>
     <div class="link"><input id="url" type="url" inputmode="url" placeholder="קישור יוטיוב, או קישור ישיר ל-mp3 / mp4 / m3u8" aria-label="קישור לשידור או קובץ"><button id="addurl">הוספה</button></div>
     <p class="hint">הקבצים נשמרים בטלפון שלך בלבד, והנגן זוכר איפה עצרת בכל קובץ. אפשר להוסיף גם קובץ מילים (‎.lrc) עם אותו שם של השיר.</p>
+    <button class="trend" id="trend">🔥 להיטים וטרנדים<small>מצעדים מתעדכנים, ז׳אנרים ומיקס אוטומטי</small></button>
     <div class="pls" id="pls" aria-label="רשימות השמעה"></div>
     <div class="newpl" id="newpl" hidden><input id="plname" placeholder="שם הרשימה, למשל: לנסיעה" maxlength="40"><button id="plok">יצירה</button></div>
     <div class="lh"><h2 id="lcount">הרשימה שלי</h2><span class="acts"><button class="addsongs" id="addsongs" hidden>＋ הוספת שירים</button><button id="clear" hidden>ניקוי הרשימה</button></span></div>
     <ul class="list" id="list"></ul>
   </section>
 </main>
+<div class="tsh" id="tsh" hidden role="dialog" aria-modal="true" aria-label="להיטים וטרנדים">
+  <header><h2>🔥 להיטים עכשיו<small id="tupd"></small></h2><button class="x" id="tx" aria-label="סגירה">✕</button></header>
+  <div class="src" id="tsrc"></div>
+  <div class="mixg" id="tmix" hidden></div>
+  <div class="acts"><button class="p" id="tplay">▶ ניגון הכול</button><button id="tsave">💾 שמירה כרשימה</button></div>
+  <p class="note">מכל שיר מתנגנים 30 שניות (קטע לדוגמה). לשיר המלא לחצו "יוטיוב". רשימה שמורה מתעדכנת לבד פעם ביום.</p>
+  <ol id="tlist"></ol>
+</div>
 <div class="mini off" id="mini" role="region" aria-label="מתנגן עכשיו"><span class="mc" id="mcov"></span><span class="mt"><b id="mttl"></b><span id="msub"></span><span class="mp"><i id="mprog"></i></span></span><button id="mb10" class="sk" aria-label="10 שניות אחורה">−10</button><button id="mprev" class="fl" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button><button class="pl" id="mplay" aria-label="ניגון"></button><button id="mnext" class="fl" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button><button id="mf10" class="sk" aria-label="10 שניות קדימה">+10</button></div>
 <video id="pipv" muted playsinline style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;bottom:0;left:0"></video>
 <div class="toast" id="toast" hidden></div>
@@ -196,7 +229,7 @@ function idb(){return db||(db=new Promise((ok,no)=>{const r=indexedDB.open('play
 async function putFile(id,blob){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function getFile(id){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
-const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc})));
+const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})));
 let lists=store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
 const saveLists=()=>store.set('lists',lists);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -306,7 +339,7 @@ async function playAt(i,resume=true){
 }
 function toggle(){if(cur<0){const v=viewIdx();if(v.length)playAt(v[0]);return}if(items[cur].kind==='yt'){ytCmd(ytState===1?'pauseVideo':'playVideo');return}const m=media();if(m.paused)m.play().catch(()=>{});else m.pause()}
 function curList(){return lists.find(l=>l.id===view)}
-function viewIdx(){const L=curList();if(!L)return items.map((_,i)=>i);return L.ids.map(id=>items.findIndex(x=>x.id===id)).filter(i=>i>=0)}
+function viewIdx(){const L=curList();if(!L)return items.map((_,i)=>i).filter(i=>!items[i].k);return L.ids.map(id=>items.findIndex(x=>x.id===id)).filter(i=>i>=0)}
 let bag=[];
 function nextIndex(dir){
   const v=viewIdx();if(!v.length)return -1;
@@ -323,7 +356,7 @@ for(const m of [vd,au]){
   m.addEventListener('timeupdate',()=>{if(m!==media())return;tick()});
   m.addEventListener('play',()=>{if(m===media())show()});
   m.addEventListener('pause',()=>{if(m===media()){show();saveNow()}});
-  m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src'))toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
+  m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src')&&!(items[cur].k&&!items[cur]._re))toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
 }
 let lastSave=0;
 function saveNow(){const it=items[cur];if(!it)return;const m=media();if(m.currentTime>5&&isFinite(m.duration)&&m.currentTime<m.duration-5)pos[it.id]=m.currentTime;store.set('pos',pos)}
@@ -339,19 +372,19 @@ function show(){
   $('empty').hidden=!!it;
   const audio=it&&!isVideo(it);$('art').hidden=!audio;vd.style.visibility=audio||(it&&it.kind==='yt')?'hidden':'visible';
   $('ttl').textContent=it?it.name:'לא נבחר קובץ';
-  $('sub').textContent=it?[it.artist,it.kind==='yt'?'YouTube':it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
+  $('sub').textContent=it?[it.artist,it.kind==='yt'?'YouTube':it.k?'קטע של 30 שניות':it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
   drawMini(it,playing);$('lyr').hidden=!(lyrShow&&it&&!(isVideo(it)&&(!lyr||lyr.none)));stageSize();
   const c=$('cover');c.style.backgroundImage=it&&it.cover?`url("${it.cover}")`:'';c.textContent=it&&!it.cover?'♪':'';c.classList.toggle('spin',!!playing&&vizMode==='ring');
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';
 }
 function drawPls(){
-  $('pls').innerHTML=`<button data-pl="all" class="${view==='all'?'on':''}">🎵 הכול (${items.length})</button>`+lists.map(l=>`<button data-pl="${l.id}" class="${view===l.id?'on':''}">${esc(l.name)} (${l.ids.filter(id=>items.some(x=>x.id===id)).length})</button>`).join('')+`<button data-pl="new" class="new">＋ רשימה חדשה</button>`;
+  $('pls').innerHTML=`<button data-pl="all" class="${view==='all'?'on':''}">🎵 הכול (${items.filter(x=>!x.k).length})</button>`+lists.map(l=>`<button data-pl="${l.id}" class="${view===l.id?'on':''}">${l.auto?'🔄 ':''}${esc(l.name)} (${l.ids.filter(id=>items.some(x=>x.id===id)).length})</button>`).join('')+`<button data-pl="new" class="new">＋ רשימה חדשה</button>`;
 }
 function draw(){
   drawPls();const v=viewIdx(),L=curList();
   $('lcount').textContent=(L?L.name:'הרשימה שלי')+(v.length?` (${v.length})`:'');$('clear').hidden=!v.length&&!L;$('clear').textContent=L?'מחיקת הרשימה':'ניקוי הרשימה';$('addsongs').hidden=!L||!items.length;
   $('list').innerHTML=v.map(i=>{const it=items[i];const p=pos[it.id]&&it.dur?Math.min(100,pos[it.id]/it.dur*100):0;
-    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b>${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
+    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b>${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.k?'30 שניות':it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
 }
 $('list').onclick=e=>{
   const pa=e.target.closest('[data-pa]');if(pa){addSheet(items[+pa.dataset.pa]);return}
@@ -577,6 +610,64 @@ if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setAc
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);
   h('seekbackward',()=>{media().currentTime-=10});h('seekforward',()=>{media().currentTime+=10});
   h('seekto',d=>{media().currentTime=d.seekTime})}
+
+// ---------- Hits and trends: current charts (Israel from Apple Music, world and genres from Deezer), 30 second previews.
+// A saved chart is a playlist that refreshes itself once a day.
+const GEN=[['il','🇮🇱 ישראל'],['0','🌍 עולם'],['132','פופ'],['116','היפ הופ'],['152','רוק'],['113','דאנס'],['165','R&B'],['106','אלקטרוני'],['85','אלטרנטיבי'],['197','לטיני'],['144','רגאיי'],['12','ערבית'],['129','ג׳אז'],['98','קלאסי'],['464','מטאל'],['mix','🎛 מיקס']];
+const gName=g=>(GEN.find(x=>x[0]===g)||[0,g])[1];
+let tSrc=store.get('tSrc','il'),tMix=store.get('tMix',['132','116','113']),tData=store.get('tData',{}),tCur=[];
+function jsonp(url){return new Promise((ok,no)=>{const cb='jp'+Math.random().toString(36).slice(2),sc=document.createElement('script');
+  const done=()=>{delete window[cb];sc.remove();clearTimeout(tm)},tm=setTimeout(()=>{done();no(new Error('timeout'))},12000);
+  window[cb]=d=>{done();ok(d)};sc.onerror=()=>{done();no(new Error('load'))};sc.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(sc)})}
+const dzT=t=>({k:'dz:'+t.id,name:t.title_short||t.title,artist:t.artist&&t.artist.name,cover:t.album&&(t.album.cover_medium||t.album.cover),url:t.preview,dur:t.duration});
+async function chartOf(g){
+  if(g==='il'){
+    try{const r=await fetch('https://rss.applemarketingtools.com/api/v2/il/music/most-played/50/songs.json');const j=await r.json();const res=(j.feed&&j.feed.results)||[];
+      const lk=await jsonp('https://itunes.apple.com/lookup?country=il&entity=song&id='+res.map(x=>x.id).join(','));const by={};(lk.results||[]).forEach(x=>{if(x.trackId)by[x.trackId]=x});
+      const out=res.map(x=>{const l=by[x.id];return l&&l.previewUrl?{k:'am:'+x.id,name:x.name,artist:x.artistName,cover:(x.artworkUrl100||'').replace('100x100','300x300'),url:l.previewUrl,dur:30}:null}).filter(Boolean);
+      if(out.length)return out}catch(e){}
+    const pl=await jsonp('https://api.deezer.com/search/playlist?q='+encodeURIComponent('Top Israel'));const p=(pl.data||[]).find(x=>/israel/i.test(x.title));if(!p)throw new Error('none');
+    const t=await jsonp(`https://api.deezer.com/playlist/${p.id}/tracks?limit=50`);return (t.data||[]).filter(x=>x.preview).map(dzT)}
+  if(g==='mix'){const per=await Promise.all(tMix.map(x=>chartOf(x).catch(()=>[])));const out=[],seen=new Set();
+    for(let i=0;i<50;i++)for(const a of per){const t=a[i];if(t&&!seen.has(t.k)){seen.add(t.k);out.push(t)}}return out.slice(0,60)}
+  const j=await jsonp(`https://api.deezer.com/chart/${g}/tracks?limit=50`);return (j.data||[]).filter(x=>x.preview).map(dzT)}
+const tKey=g=>g==='mix'?'mix:'+tMix.slice().sort().join(','):g;
+async function getChart(g,force){const key=tKey(g),c=tData[key];if(!force&&c&&Date.now()-c.t<6*3600e3)return c;
+  const tracks=await chartOf(g);if(!tracks.length)throw new Error('empty');tData[key]={t:Date.now(),tracks};
+  const ks=Object.keys(tData);if(ks.length>12)delete tData[ks.sort((a,b)=>tData[a].t-tData[b].t)[0]];store.set('tData',tData);return tData[key]}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'עכשיו':m<60?`לפני ${m} דקות`:m<1440?`לפני ${Math.round(m/60)} שעות`:`לפני ${Math.round(m/1440)} ימים`};
+function tDraw(){
+  $('tsrc').innerHTML=GEN.map(([g,n])=>`<button data-g="${g}" class="${g===tSrc?'on':''}">${n}</button>`).join('');
+  $('tmix').hidden=tSrc!=='mix';$('tmix').innerHTML=GEN.filter(x=>!['il','0','mix'].includes(x[0])).map(([g,n])=>`<button data-m="${g}" class="${tMix.includes(g)?'on':''}">${n}</button>`).join('');
+  const L=lists.find(l=>l.auto&&l.auto===tKey(tSrc));$('tsave').textContent=L?'✓ שמור ברשימות':'💾 שמירה כרשימה'}
+async function tLoad(force){const g=tSrc;tDraw();$('tlist').innerHTML='<li class="msg">טוען את המצעד…</li>';$('tupd').textContent='';
+  try{const c=await getChart(g,force);if(g!==tSrc)return;tCur=c.tracks;$('tupd').textContent=`${gName(g)} · עודכן ${ago(c.t)}`;
+    $('tlist').innerHTML=tCur.map((t,i)=>`<li data-t="${i}"><span class="n">${i+1}</span><span class="im" style="${t.cover?`background-image:url('${esc(t.cover)}')`:''}">${t.cover?'':'♪'}</span><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist||'')}</span></span><a href="https://www.youtube.com/results?search_query=${encodeURIComponent((t.artist||'')+' '+t.name)}" target="_blank" rel="noopener">יוטיוב</a></li>`).join('')}
+  catch(e){if(g===tSrc)$('tlist').innerHTML='<li class="msg">לא הצלחנו לטעון את המצעד. בדקו את החיבור לאינטרנט ונסו שוב.</li>'}}
+// Put chart songs in the library (one item per song) and fill the chart's playlist
+function tToList(key,name,tracks){let L=lists.find(l=>l.auto===key);
+  if(!L){L={id:uid(),name,ids:[],auto:key};lists.push(L)}
+  L.ids=tracks.map(t=>{let it=items.find(x=>x.k===t.k);if(!it){it={id:uid(),src:'url',kind:'audio',...t};items.push(it)}else Object.assign(it,t);return it.id});
+  L.t=Date.now();const used=new Set(lists.flatMap(l=>l.ids)),ci=items[cur];items=items.filter(x=>!x.k||used.has(x.id)||x===ci);cur=ci?items.indexOf(ci):-1;
+  save();saveLists();return L}
+function tList(){return tToList(tKey(tSrc),tSrc==='mix'?'🎛 מיקס: '+tMix.map(gName).join(', '):'🔥 '+gName(tSrc).replace(/^[^\u0590-\u05ffA-Za-z]+/,''),tCur)}
+$('trend').onclick=()=>{$('tsh').hidden=false;tLoad()};
+$('tx').onclick=()=>{$('tsh').hidden=true;draw()};
+$('tsrc').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;tSrc=b.dataset.g;store.set('tSrc',tSrc);tLoad()};
+$('tmix').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const g=b.dataset.m;tMix=tMix.includes(g)?tMix.filter(x=>x!==g):[...tMix,g];if(!tMix.length)tMix=[g];store.set('tMix',tMix);tLoad()};
+$('tsave').onclick=()=>{if(!tCur.length)return;const L=tList();view=L.id;store.set('view',view);tDraw();draw();toast(`נשמרה הרשימה "${L.name}". היא תתעדכן לבד פעם ביום.`)};
+$('tplay').onclick=()=>{if(!tCur.length)return;const L=tList();view=L.id;store.set('view',view);bag=[];$('tsh').hidden=true;draw();playAt(items.findIndex(x=>x.id===L.ids[0]),false)};
+$('tlist').onclick=e=>{if(e.target.closest('a'))return;const li=e.target.closest('[data-t]');if(!li)return;const L=tList();view=L.id;store.set('view',view);bag=[];
+  playAt(items.findIndex(x=>x.id===L.ids[+li.dataset.t]),false);tDraw();toast('מתנגן קטע של 30 שניות');};
+// Saved charts refresh themselves once a day
+async function tRefresh(){for(const L of lists.filter(l=>l.auto&&Date.now()-(l.t||0)>20*3600e3)){const key=L.auto;let g=key,mix=null;
+    if(key.startsWith('mix:')){g='mix';mix=key.slice(4).split(',')}
+    try{const keep=tMix;if(mix)tMix=mix;const c=await getChart(g,true);tMix=keep;if(c.tracks.length){tToList(key,L.name,c.tracks)}}catch(e){}}
+  draw()}
+setTimeout(()=>{if(navigator.onLine!==false)tRefresh()},4000);
+// Deezer preview links expire after a while: fetch a fresh one and try again
+vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.startsWith('dz:')||it._re)return;it._re=1;
+  try{const t=await jsonp('https://api.deezer.com/track/'+it.k.slice(3));if(t.preview){it.url=t.preview;save();playAt(cur,false)}}catch(e){}setTimeout(()=>delete it._re,60000)});
 
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
