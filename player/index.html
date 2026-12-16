@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" style="background:#0c0e13">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>נגן</title>
+<meta name="description" content="נגן אודיו ווידאו: קבצים מהטלפון וקישורים לשידורים">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0c0e13">
+<script src="../theme.js"></script>
+<link rel="apple-touch-icon" href="../tvicon-apple-touch.png">
+<link rel="icon" href="../tvicon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--bg:#0c0e13;--panel:#161a22;--line:#262b36;--ink:#f1f2f5;--mute:#9aa1b0;--acc:#ff3b5c;--acc2:#2fd3a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;gap:16px;align-items:center;padding:12px max(16px,calc(50% - 620px));background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.sw{display:inline-flex;gap:4px;padding:4px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.sw a,.sw b{min-height:40px;padding:0 16px;border-radius:20px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-weight:500}
+.sw b{background:var(--acc);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9}
+.stage video{width:100%;height:100%;display:block;background:#000}
+.art{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--acc) 22%,#0c0e13),#05070b 70%)}
+.art canvas{position:absolute;inset:0;width:100%;height:100%}
+.cover{position:relative;width:34%;aspect-ratio:1;border-radius:50%;background:var(--panel) center/cover;box-shadow:0 0 0 6px #0008,0 10px 40px #000a;display:grid;place-items:center;font-size:48px;font-weight:700;color:var(--acc)}
+.cover.spin{animation:sp 18s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ttl{font-size:20px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seek{direction:ltr;display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.seek input{flex:1;accent-color:var(--acc)}
+.ctl{direction:ltr;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px}
+.rb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);display:grid;place-items:center;padding:0;flex:none}
+.rb svg{width:22px;height:22px}
+.rb.big{width:64px;height:64px;background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.rb.big svg{width:30px;height:30px}
+.rb.on{border-color:var(--acc);color:var(--acc)}
+.rb small{font-size:12px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.opt{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:12px;line-height:1.25;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.opt i{font-style:normal;font-size:18px}
+.opt.on{border-color:var(--acc);color:var(--acc)}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add label,.add button{min-height:52px;border-radius:14px;border:1px dashed var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:500}
+.add input[type=file]{display:none}
+.link{display:flex;gap:8px;margin-top:8px}
+.link input{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;direction:ltr;text-align:left}
+.link button{height:46px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);padding:0 18px;font-weight:500}
+.drop{outline:2px dashed var(--acc);outline-offset:4px}
+.lh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.lh h2{margin:0;font-size:17px}
+.lh button{background:none;border:0;color:var(--mute);font-size:14px}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.it.cur{border-color:var(--acc)}
+.it .ic{width:40px;height:40px;border-radius:10px;flex:none;background:var(--btn,#1e2330) center/cover;display:grid;place-items:center;font-size:18px}
+.it .tx{flex:1;overflow:hidden}
+.it .tx b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .tx span{font-size:13px;color:var(--mute)}
+.it .pr{height:3px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
+.it .pr i{display:block;height:100%;background:var(--acc)}
+.it button{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--mute);flex:none}
+.hint{color:var(--mute);font-size:14px;margin:6px 2px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+</style>
+</head>
+<body>
+<header>
+  <nav class="sw" aria-label="מעבר"><a href="../">רדיו</a><a href="../tv/">טלוויזיה</a><b aria-current="page">נגן</b></nav>
+</header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <video id="vd" playsinline></video>
+      <div class="art" id="art" hidden><canvas id="viz"></canvas><div class="cover" id="cover">♪</div></div>
+      <div class="empty" id="empty"><div><b>הנגן שלך</b>הוסיפו שירים או סרטונים מהטלפון, או הדביקו קישור לשידור</div></div>
+    </div>
+    <audio id="au" hidden></audio>
+    <div class="card" style="margin-top:12px">
+      <div class="ttl" id="ttl">לא נבחר קובץ</div>
+      <div class="sub" id="sub">&nbsp;</div>
+      <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="מיקום"><span id="tdur">0:00</span></div>
+      <div class="ctl">
+        <button class="rb" id="b10" aria-label="10 שניות אחורה"><small>−10</small></button>
+        <button class="rb" id="bprev" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button>
+        <button class="rb big" id="bplay" aria-label="ניגון"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
+        <button class="rb" id="bnext" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button>
+        <button class="rb" id="f10" aria-label="10 שניות קדימה"><small>+10</small></button>
+      </div>
+      <div class="opts">
+        <button class="opt" id="oshuf" aria-pressed="false"><i>🔀</i><span>ערבוב</span></button>
+        <button class="opt" id="orep"><i>🔁</i><span>חזרה: כבוי</span></button>
+        <button class="opt" id="ospd"><i>⏩</i><span>מהירות 1×</span></button>
+        <button class="opt" id="oslp"><i>😴</i><span>שינה</span></button>
+        <button class="opt" id="oeq"><i>🎚</i><span>צליל: רגיל</span></button>
+        <button class="opt" id="ofs"><i>⛶</i><span>מסך מלא</span></button>
+        <button class="opt" id="opip"><i>🗗</i><span>חלון צף</span></button>
+        <button class="opt" id="oviz"><i>✨</i><span>אפקט: טבעת</span></button>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="add" id="add">
+      <label>🎵 קבצים מהטלפון<input type="file" id="files" accept="audio/*,video/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.mp4,.mkv,.webm,.mov" multiple></label>
+      <label>📁 תיקייה שלמה<input type="file" id="dir" webkitdirectory multiple></label>
+    </div>
+    <div class="link"><input id="url" type="url" inputmode="url" placeholder="https://… (mp3, mp4, m3u8)" aria-label="קישור לשידור או קובץ"><button id="addurl">הוספה</button></div>
+    <p class="hint">הקבצים נשמרים בספרייה שבטלפון שלך בלבד, והנגן זוכר איפה עצרת בכל קובץ.</p>
+    <div class="lh"><h2 id="lcount">הרשימה שלי</h2><button id="clear" hidden>ניקוי הרשימה</button></div>
+    <ul class="list" id="list"></ul>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('pl.'+k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt=t=>{if(!isFinite(t))return '∞';t=Math.max(0,t|0);const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
+
+// ---------- Library: items in localStorage, local file contents in IndexedDB (stay on the phone)
+let items=store.get('items',[]),cur=-1,urls={};
+const pos=store.get('pos',{});
+let db;
+function idb(){return db||(db=new Promise((ok,no)=>{const r=indexedDB.open('player',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function putFile(id,blob){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function getFile(id){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
+const save=()=>store.set('items',items.map(({id,name,artist,kind,src,url,cover,dur})=>({id,name,artist,kind,src,url,cover,dur})));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isVideo=it=>it.kind==='video';
+
+// Read the song name, artist and cover picture from an MP3's ID3 tag
+async function id3(file){
+  try{
+    const head=new Uint8Array(await file.slice(0,10).arrayBuffer());
+    if(head[0]!==73||head[1]!==68||head[2]!==51)return {};
+    const ver=head[3],size=(head[6]<<21)|(head[7]<<14)|(head[8]<<7)|head[9];
+    const b=new Uint8Array(await file.slice(10,10+Math.min(size,4e6)).arrayBuffer());
+    const out={};let p=0;
+    const txt=(a)=>{const enc=a[0],s=a.subarray(1);if(enc===1||enc===2){const le=enc===1&&s[0]===0xFF;return new TextDecoder(enc===2?'utf-16be':le?'utf-16le':'utf-16be').decode(s[0]===0xFF||s[0]===0xFE?s.subarray(2):s).replace(/\0/g,'')}return new TextDecoder(enc===3?'utf-8':'windows-1255').decode(s).replace(/\0/g,'')};
+    while(p+10<b.length){
+      const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+      const sz=ver===4?((b[p+4]<<21)|(b[p+5]<<14)|(b[p+6]<<7)|b[p+7]):((b[p+4]<<24)|(b[p+5]<<16)|(b[p+6]<<8)|b[p+7]);
+      const f=b.subarray(p+10,p+10+sz);
+      if(id==='TIT2')out.title=txt(f).trim();
+      else if(id==='TPE1')out.artist=txt(f).trim();
+      else if(id==='APIC'&&!out.pic){let i=1;while(f[i])i++;const mime=new TextDecoder().decode(f.subarray(1,i))||'image/jpeg';i+=2;const enc=f[0];if(enc===1||enc===2){while(i<f.length-1&&(f[i]||f[i+1]))i+=2;i+=2}else{while(f[i])i++;i++}out.pic=new Blob([f.subarray(i)],{type:mime})}
+      p+=10+sz;
+    }
+    return out;
+  }catch{return {}}
+}
+// Small square thumbnail (data URL) from a picture blob or a video frame
+function thumbFrom(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),s=Math.min(im.width,im.height);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);ok(c.toDataURL('image/jpeg',.8))};im.onerror=()=>ok('');im.src=src})}
+function videoThumb(file){return new Promise(ok=>{const v=document.createElement('video');v.muted=true;v.preload='metadata';const u=URL.createObjectURL(file);let done=false;const fin=r=>{if(done)return;done=true;URL.revokeObjectURL(u);ok(r)};
+  v.onloadedmetadata=()=>{v.currentTime=Math.min(5,(v.duration||10)/3)};
+  v.onseeked=()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),s=Math.min(v.videoWidth,v.videoHeight);g.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,160,160);fin({cover:c.toDataURL('image/jpeg',.75),dur:v.duration})};
+  v.onerror=()=>fin({});setTimeout(()=>fin({}),6000);v.src=u})}
+
+async function addFiles(list){
+  const files=[...list].filter(f=>/^(audio|video)\//.test(f.type)||/\.(mp3|m4a|aac|flac|wav|ogg|opus|mp4|mkv|webm|mov)$/i.test(f.name));
+  if(!files.length){toast('לא נמצאו קבצי שמע או וידאו');return}
+  files.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'he',{numeric:true}));
+  toast(files.length===1?'מוסיף קובץ…':`מוסיף ${files.length} קבצים…`);
+  const first=items.length;
+  for(const f of files){
+    const it={id:uid(),src:'file',name:f.name.replace(/\.[^.]+$/,''),kind:(f.type.startsWith('video')||/\.(mp4|mkv|webm|mov)$/i.test(f.name))?'video':'audio'};
+    if(it.kind==='audio'){const t=await id3(f);if(t.title)it.name=t.title;if(t.artist)it.artist=t.artist;if(t.pic){const u=URL.createObjectURL(t.pic);it.cover=await thumbFrom(u);URL.revokeObjectURL(u)}}
+    else{const t=await videoThumb(f);if(t.cover)it.cover=t.cover;if(t.dur)it.dur=t.dur}
+    try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true}
+    items.push(it);
+  }
+  save();draw();
+  if(cur<0||$('vd').paused&&$('au').paused)playAt(first);
+  toast(files.length===1?'נוסף לרשימה':`נוספו ${files.length} קבצים`);
+}
+function addUrl(){
+  let u=$('url').value.trim();if(!u)return;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  let name;try{const x=new URL(u);name=decodeURIComponent(x.pathname.split('/').filter(Boolean).pop()||x.hostname).replace(/\.[^.]+$/,'')}catch{toast('הקישור לא נראה תקין');return}
+  const kind=/\.(mp3|m4a|aac|flac|wav|ogg|opus)(\?|$)/i.test(u)?'audio':'video';
+  items.push({id:uid(),src:'url',url:u,name,kind});save();draw();$('url').value='';playAt(items.length-1);
+}
+
+// ---------- Playback
+const vd=$('vd'),au=$('au');let hls=null;
+const media=()=>cur>=0&&items[cur]&&!isVideo(items[cur])&&items[cur].src==='file'?au:vd;
+let shuffle=store.get('shuffle',false),rep=store.get('rep','off'),speed=store.get('speed',1);
+async function srcFor(it){
+  if(it.src==='url')return it.url;
+  if(urls[it.id])return urls[it.id];
+  const b=await getFile(it.id);if(!b)return null;
+  return urls[it.id]=URL.createObjectURL(b);
+}
+function stopAll(){if(hls){hls.destroy();hls=null}for(const m of [vd,au]){m.pause();m.removeAttribute('src');m.load()}}
+async function playAt(i,resume=true){
+  if(i<0||i>=items.length)return;
+  saveNow();cur=i;const it=items[i];stopAll();
+  const src=await srcFor(it);
+  if(!src){toast('הקובץ כבר לא נמצא בטלפון. אפשר להוסיף אותו שוב.');draw();return}
+  const m=media();
+  if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls();hls.loadSource(src);hls.attachMedia(m)}
+  else m.src=src;
+  m.playbackRate=speed;
+  const at=resume&&pos[it.id];
+  m.addEventListener('loadedmetadata',()=>{if(at&&isFinite(m.duration)&&at<m.duration-5)m.currentTime=at;if(isFinite(m.duration)&&it.dur!==m.duration){it.dur=m.duration;save()}},{once:true});
+  if(m===au)hookAudio();
+  m.play().catch(()=>{});
+  show();draw();setMedia(it);
+}
+function toggle(){const m=media();if(cur<0){if(items.length)playAt(0);return}if(m.paused)m.play().catch(()=>{});else m.pause()}
+function order(){return items.map((_,i)=>i)}
+let bag=[];
+function nextIndex(dir){
+  if(!items.length)return -1;
+  if(shuffle&&dir>0){if(!bag.length)bag=order().filter(i=>i!==cur).sort(()=>Math.random()-.5);return bag.length?bag.pop():cur}
+  let n=cur+dir;
+  if(n>=items.length)n=rep==='all'?0:-1;
+  if(n<0&&dir<0)n=rep==='all'?items.length-1:0;
+  return n;
+}
+function next(){const n=nextIndex(1);if(n>=0)playAt(n,false);else{media().pause();draw()}}
+function prev(){const m=media();if(m.currentTime>4){m.currentTime=0;return}const n=nextIndex(-1);if(n>=0)playAt(n,false)}
+for(const m of [vd,au]){
+  m.addEventListener('ended',()=>{if(m!==media())return;if(items[cur])delete pos[items[cur].id],store.set('pos',pos);if(rep==='one'){m.currentTime=0;m.play();return}if(sleepEnd==='track'){stopSleep(true);return}next()});
+  m.addEventListener('timeupdate',()=>{if(m!==media())return;tick()});
+  m.addEventListener('play',()=>{if(m===media())show()});
+  m.addEventListener('pause',()=>{if(m===media()){show();saveNow()}});
+  m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src'))toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
+}
+let lastSave=0;
+function saveNow(){const it=items[cur];if(!it)return;const m=media();if(m.currentTime>5&&isFinite(m.duration)&&m.currentTime<m.duration-5)pos[it.id]=m.currentTime;store.set('pos',pos)}
+function tick(){const m=media();const d=m.duration;$('tcur').textContent=fmt(m.currentTime);$('tdur').textContent=fmt(d);if(!seeking)$('seek').value=isFinite(d)&&d?Math.round(m.currentTime/d*1000):0;
+  if(Date.now()-lastSave>5000){lastSave=Date.now();saveNow();const bar=document.querySelector('.it.cur .pr i');if(bar&&isFinite(d))bar.style.width=(m.currentTime/d*100)+'%'}}
+let seeking=false;
+$('seek').addEventListener('input',()=>{seeking=true;const m=media();if(isFinite(m.duration))$('tcur').textContent=fmt($('seek').value/1000*m.duration)});
+$('seek').addEventListener('change',()=>{const m=media();if(isFinite(m.duration))m.currentTime=$('seek').value/1000*m.duration;seeking=false});
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+function show(){
+  const it=items[cur],m=media(),playing=it&&!m.paused;
+  $('bplay').innerHTML=playing?PAUSE:PLAY;$('bplay').setAttribute('aria-label',playing?'השהיה':'ניגון');
+  $('empty').hidden=!!it;
+  const audio=it&&!isVideo(it);$('art').hidden=!audio;vd.style.visibility=audio?'hidden':'visible';
+  $('ttl').textContent=it?it.name:'לא נבחר קובץ';
+  $('sub').textContent=it?[it.artist,it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
+  const c=$('cover');c.style.backgroundImage=it&&it.cover?`url("${it.cover}")`:'';c.textContent=it&&!it.cover?(it.name.trim()[0]||'♪'):'';c.classList.toggle('spin',!!playing&&vizMode==='ring');
+  if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';
+}
+function draw(){
+  $('lcount').textContent=items.length?`הרשימה שלי (${items.length})`:'הרשימה שלי';$('clear').hidden=!items.length;
+  $('list').innerHTML=items.map((it,i)=>{const p=pos[it.id]&&it.dur?Math.min(100,pos[it.id]/it.dur*100):0;
+    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b>${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span><button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="הסרה">✕</button></li>`}).join('')||'<li class="hint">הרשימה ריקה. הוסיפו קבצים או קישור.</li>';
+}
+$('list').onclick=e=>{
+  const d=e.target.closest('[data-del]');if(d){const i=+d.dataset.del,it=items[i];items.splice(i,1);if(it.src==='file')delFile(it.id).catch(()=>{});delete pos[it.id];store.set('pos',pos);if(i===cur){stopAll();cur=-1;show()}else if(i<cur)cur--;save();draw();return}
+  const u=e.target.closest('[data-up]');if(u){const i=+u.dataset.up;if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];if(cur===i)cur--;else if(cur===i-1)cur++;save();draw()}return}
+  const li=e.target.closest('[data-i]');if(li){const i=+li.dataset.i;if(i===cur)toggle();else playAt(i)}
+};
+$('clear').onclick=()=>{if(!confirmClear()){return}items.forEach(it=>it.src==='file'&&delFile(it.id).catch(()=>{}));items=[];cur=-1;stopAll();save();draw();show()};
+let clearArm=0;function confirmClear(){if(Date.now()-clearArm<3000)return true;clearArm=Date.now();toast('לחצו שוב כדי לנקות את כל הרשימה');return false}
+
+// ---------- Controls
+$('bplay').onclick=toggle;$('bnext').onclick=next;$('bprev').onclick=prev;
+$('b10').onclick=()=>{media().currentTime-=10};$('f10').onclick=()=>{media().currentTime+=10};
+function lab(id,e,t){$(id).innerHTML=`<i>${e}</i><span>${t}</span>`}
+function drawOpts(){
+  $('oshuf').classList.toggle('on',shuffle);$('oshuf').setAttribute('aria-pressed',shuffle);
+  lab('orep',rep==='one'?'🔂':'🔁',{off:'חזרה: כבוי',all:'חזרה: הכול',one:'חזרה: אחד'}[rep]);$('orep').classList.toggle('on',rep!=='off');
+  lab('ospd','⏩','מהירות '+speed+'×');$('ospd').classList.toggle('on',speed!==1);
+  lab('oeq','🎚','צליל: '+EQ[eq].name);$('oeq').classList.toggle('on',eq!=='flat');
+  lab('oviz','✨','אפקט: '+VIZ[vizMode]);
+}
+$('oshuf').onclick=()=>{shuffle=!shuffle;bag=[];store.set('shuffle',shuffle);drawOpts()};
+$('orep').onclick=()=>{rep={off:'all',all:'one',one:'off'}[rep];store.set('rep',rep);drawOpts()};
+const SPEEDS=[0.75,1,1.25,1.5,2];
+$('ospd').onclick=()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];store.set('speed',speed);vd.playbackRate=au.playbackRate=speed;drawOpts()};
+$('ofs').onclick=()=>{const el=items[cur]&&isVideo(items[cur])?vd:$('stage');(el.requestFullscreen||el.webkitRequestFullscreen||vd.webkitEnterFullscreen)?.call(el)?.catch?.(()=>{})};
+$('opip').onclick=()=>{if(!(items[cur]&&isVideo(items[cur]))){toast('חלון צף זמין לסרטונים');return}(document.pictureInPictureElement?document.exitPictureInPicture():vd.requestPictureInPicture()).catch(()=>toast('הדפדפן לא איפשר חלון צף'))};
+if(!document.pictureInPictureEnabled)$('opip').hidden=true;
+
+// Sleep timer: stops after the chosen time, fading the sound out over the last 10 seconds
+let sleepAt=0,sleepEnd=null,sleepT=null;const SLEEPS=[0,15,30,60,'track'];let sleepIx=0;
+function stopSleep(fire){clearInterval(sleepT);sleepT=null;sleepAt=0;sleepEnd=null;sleepIx=0;for(const m of [vd,au])m.volume=1;if(fire){media().pause();toast('טיימר השינה עצר את הנגינה. לילה טוב 🌙')}lab('oslp','😴','שינה');$('oslp').classList.remove('on')}
+$('oslp').onclick=()=>{sleepIx=(sleepIx+1)%SLEEPS.length;const v=SLEEPS[sleepIx];clearInterval(sleepT);for(const m of [vd,au])m.volume=1;
+  if(!v){stopSleep(false);toast('טיימר השינה כבוי');return}
+  $('oslp').classList.add('on');
+  if(v==='track'){sleepEnd='track';sleepAt=0;lab('oslp','😴','בסוף הקובץ');toast('הנגינה תיעצר בסוף הקובץ הנוכחי');return}
+  sleepEnd=null;sleepAt=Date.now()+v*60000;toast(`הנגינה תיעצר בעוד ${v} דקות`);
+  const upd=()=>{const left=sleepAt-Date.now();if(left<=0){stopSleep(true);return}lab('oslp','😴',fmt(left/1000));if(left<10000)media().volume=Math.max(0,left/10000)};upd();sleepT=setInterval(upd,1000)};
+
+// ---------- Sound shaping and visual effect (local audio files)
+let ctx,srcNode,an,f1,f2,eq=store.get('eq','flat'),vizMode=store.get('viz','ring');
+const EQ={flat:{name:'רגיל',b:0,t:0},bass:{name:'בס',b:9,t:0},voice:{name:'דיבור',b:-4,t:6},night:{name:'לילה',b:-6,t:-6}};
+const VIZ={ring:'טבעת',bars:'עמודות',wave:'גל',off:'כבוי'};
+function hookAudio(){
+  try{
+    if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();srcNode=ctx.createMediaElementSource(au);
+      f1=ctx.createBiquadFilter();f1.type='lowshelf';f1.frequency.value=180;f2=ctx.createBiquadFilter();f2.type='highshelf';f2.frequency.value=3000;
+      an=ctx.createAnalyser();an.fftSize=256;srcNode.connect(f1).connect(f2).connect(an).connect(ctx.destination);applyEq();loop()}
+    if(ctx.state==='suspended')ctx.resume();
+  }catch(e){}
+}
+function applyEq(){if(!f1)return;f1.gain.value=EQ[eq].b;f2.gain.value=EQ[eq].t}
+$('oeq').onclick=()=>{const k=Object.keys(EQ);eq=k[(k.indexOf(eq)+1)%k.length];store.set('eq',eq);applyEq();drawOpts();if(!f1)toast('אפקט הצליל עובד על קבצי שמע מהטלפון')};
+$('oviz').onclick=()=>{const k=Object.keys(VIZ);vizMode=k[(k.indexOf(vizMode)+1)%k.length];store.set('viz',vizMode);drawOpts();show()};
+function loop(){
+  requestAnimationFrame(loop);
+  const cv=$('viz');if($('art').hidden||document.hidden){return}
+  const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  if(!an||vizMode==='off'||au.paused)return;
+  const n=an.frequencyBinCount,data=new Uint8Array(n);
+  const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff3b5c';
+  g.fillStyle=acc;g.strokeStyle=acc;
+  if(vizMode==='wave'){an.getByteTimeDomainData(data);g.lineWidth=3;g.beginPath();for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2+(data[i]-128)/128*h*0.35;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();return}
+  an.getByteFrequencyData(data);
+  if(vizMode==='bars'){const m=48,bw=w/m;for(let i=0;i<m;i++){const v=data[Math.floor(i*n*0.7/m)]/255,bh=v*h*0.8;g.globalAlpha=.35+v*.65;g.fillRect(i*bw+1,h-bh,bw-2,bh)}g.globalAlpha=1;return}
+  const cx=w/2,cy=h/2,r=Math.min(w,h)*0.17+8,m=72;g.lineWidth=Math.max(2,w/240);g.lineCap='round';
+  for(let i=0;i<m;i++){const v=data[Math.floor((i<m/2?i:m-i)*n*0.6/(m/2))]/255,a=i/m*Math.PI*2-Math.PI/2,l=r+6+v*Math.min(w,h)*0.22;g.globalAlpha=.3+v*.7;g.beginPath();g.moveTo(cx+Math.cos(a)*(r+6),cy+Math.sin(a)*(r+6));g.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l);g.stroke()}
+  g.globalAlpha=1;
+}
+
+// ---------- Lock screen / headphone buttons
+function setMedia(it){
+  if(!('mediaSession' in navigator))return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:it.artist||'הנגן שלי',artwork:it.cover?[{src:it.cover,sizes:'160x160',type:'image/jpeg'}]:[{src:'../tvicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
+}
+if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
+  h('play',()=>media().play());h('pause',()=>media().pause());h('nexttrack',next);h('previoustrack',prev);
+  h('seekbackward',()=>{media().currentTime-=10});h('seekforward',()=>{media().currentTime+=10});
+  h('seekto',d=>{media().currentTime=d.seekTime})}
+
+// ---------- Adding: buttons, drag and drop, links, shared links
+$('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('addurl').onclick=addUrl;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl()});
+for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();$('add').classList.add('drop')});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('add').classList.remove('drop')});
+document.addEventListener('drop',e=>{e.preventDefault();$('add').classList.remove('drop');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')media().currentTime+=e.shiftKey?30:5;else if(e.key==='ArrowRight')media().currentTime-=e.shiftKey?30:5;else if(e.key==='n')next();else if(e.key==='p')prev()});
+addEventListener('pagehide',saveNow);
+const qs=new URLSearchParams(location.search).get('url');if(qs){$('url').value=qs;addUrl()}
+
+drawOpts();draw();show();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
