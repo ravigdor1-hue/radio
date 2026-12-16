@@ -8,7 +8,17 @@ var THEMES=[
  {id:'yellow-blue',name:'צהוב וכחול',scheme:'dark',sw:['#0b2a5b','#ffd60a','#fffbea'],
   v:{bg:'#0b2a5b',panel:'#12387a',ink:'#fffbea',mute:'#b8c7e6',line:'#2552a0',acc:'#ffd60a','on-acc':'#0b2a5b',acc2:'#ffd60a',glow:'#ffd60a',dial:'#071d42',btn:'#18438f','btn-h':'#1f4fa3'}},
  {id:'blue-red-white',name:'כחול, אדום ולבן',scheme:'light',sw:['#ffffff','#d62828','#0b2a5b'],
-  v:{bg:'#ffffff',panel:'#f1f5fc',ink:'#0b2a5b',mute:'#50618a',line:'#cfd9ec',acc:'#d62828','on-acc':'#fff',acc2:'#1d4ed8',glow:'#1d4ed8',dial:'#0b2a5b',btn:'#e6edf9','btn-h':'#d9e3f5'}}
+  v:{bg:'#ffffff',panel:'#f1f5fc',ink:'#0b2a5b',mute:'#50618a',line:'#cfd9ec',acc:'#d62828','on-acc':'#fff',acc2:'#1d4ed8',glow:'#1d4ed8',dial:'#0b2a5b',btn:'#e6edf9','btn-h':'#d9e3f5'}},
+ {id:'soft-night',name:'לילה רך',scheme:'dark',sw:['#1b2230','#7cc4b8','#e6ebf2'],
+  v:{bg:'#1b2230',panel:'#232c3d',ink:'#e6ebf2',mute:'#9aa6b8',line:'#323d52',acc:'#7cc4b8','on-acc':'#10231f',acc2:'#9fd8cd',glow:'#7cc4b8',dial:'#141a25',btn:'#2a3447','btn-h':'#333f55'}},
+ {id:'lavender',name:'סגול רגוע',scheme:'dark',sw:['#221d33','#b9a4f5','#efeaff'],
+  v:{bg:'#221d33',panel:'#2c2642',ink:'#efeaff',mute:'#aba3c4',line:'#3d3558',acc:'#b9a4f5','on-acc':'#1e1530',acc2:'#d2c4ff',glow:'#b9a4f5',dial:'#1a1626',btn:'#352e4e','btn-h':'#3f375c'}},
+ {id:'forest',name:'ירוק יער',scheme:'dark',sw:['#15231c','#e3b65c','#eef2e8'],
+  v:{bg:'#15231c',panel:'#1d2f26',ink:'#eef2e8',mute:'#a3b3a7',line:'#2c4237',acc:'#e3b65c','on-acc':'#1d1608',acc2:'#8fc79a',glow:'#e3b65c',dial:'#0f1914',btn:'#243a2f','btn-h':'#2c4538'}},
+ {id:'sand',name:'חול ומנטה',scheme:'light',sw:['#f6f1e7','#2a9d8f','#2d2a26'],
+  v:{bg:'#f6f1e7',panel:'#fffaf1',ink:'#2d2a26',mute:'#7a7266',line:'#e2d9c8',acc:'#2a9d8f','on-acc':'#fff',acc2:'#e76f51',glow:'#2a9d8f',dial:'#2d2a26',btn:'#efe7d8','btn-h':'#e6dcc9'}},
+ {id:'sky',name:'אפור ותכלת',scheme:'light',sw:['#eef2f6','#3b82c4','#1f2a37'],
+  v:{bg:'#eef2f6',panel:'#ffffff',ink:'#1f2a37',mute:'#64748b',line:'#d5dde7',acc:'#3b82c4','on-acc':'#fff',acc2:'#0ea5a4',glow:'#3b82c4',dial:'#1f2a37',btn:'#e3e9f0','btn-h':'#d8e0ea'}}
 ];
 var KEY='app.theme',root=document.documentElement;
 function get(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
@@ -34,7 +44,7 @@ function apply(id){
 apply(get());
 addEventListener('storage',function(e){if(e.key===KEY)apply(e.newValue||'')});
 // Settings: gear button at the top-left with color themes and "check for updates"
-var VERSION='1.26';
+var VERSION='1.27';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
