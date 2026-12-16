@@ -74,17 +74,20 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .it .pr i{display:block;height:100%;background:var(--acc)}
 .it button{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--mute);flex:none}
 .hint{color:var(--mute);font-size:14px;margin:6px 2px 0}
-.mini{position:fixed;inset-inline:12px;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:20px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 10px 30px #0009;max-width:560px;margin:0 auto;cursor:pointer;transform:translateY(0);transition:transform .25s,opacity .25s}
+.mini{position:fixed;inset-inline:12px;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:20px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000));color:var(--on-acc,#fff);border:2px solid color-mix(in srgb,var(--acc) 60%,#fff);box-shadow:0 10px 30px #000b,0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent);max-width:560px;margin:0 auto;cursor:pointer;transform:translateY(0);transition:transform .25s,opacity .25s}
 .mini.off{transform:translateY(140%);opacity:0;pointer-events:none}
 .mini .mc{width:44px;height:44px;border-radius:12px;background:var(--btn,#1e2330) center/cover;flex:none;display:grid;place-items:center}
 .mini .mt{flex:1;overflow:hidden}
 .mini .mt b{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini .mt span{font-size:12px;color:var(--mute)}
-.mini .mp{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}.mini .mp i{display:block;height:100%;width:0;background:var(--acc)}
-.mini button{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center;padding:0;flex:none}
-.mini button.pl{background:var(--acc);color:var(--on-acc,#fff)}
+.mini .mt span{font-size:12px;opacity:.85}
+.mini .mp{display:block;height:3px;border-radius:2px;background:color-mix(in srgb,currentColor 30%,transparent);margin-top:4px;overflow:hidden}.mini .mp i{display:block;height:100%;width:0;background:currentColor}
+.mini button{width:44px;height:44px;border-radius:50%;border:0;background:none;color:inherit;display:grid;place-items:center;padding:0;flex:none}
+.mini button.pl{background:var(--on-acc,#fff);color:var(--acc)}
 .mini svg{width:22px;height:22px}
+.mini{gap:4px;padding-inline:10px 6px}.mini button{width:40px;height:40px}.mini button.sk{font-size:13px;font-weight:700;width:36px;direction:ltr}.mini button.fl svg{transform:scaleX(-1)}
 body.hasmini main{padding-bottom:96px}
+.stage.lyron{aspect-ratio:8/9;max-height:48vh;max-height:48dvh;width:100%;transition:aspect-ratio .3s}
+.stage.lyron .lyr p{font-size:23px}section:has(.stage.lyron) .opt{min-height:44px;font-size:11px}section:has(.stage.lyron) .opt i{font-size:15px}section:has(.stage.lyron) .card{padding:10px 14px}section:has(.stage.lyron) .seek{margin:6px 0 2px}section:has(.stage.lyron) .opts{margin-top:8px;gap:6px}.stage.lyron .lyr.plain p{font-size:18px}
 .lyr{position:absolute;inset:0;background:linear-gradient(#05070bd9,#05070bf2);overflow-y:auto;padding:30% 18px;text-align:center;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
 .lyr p.on{color:#fff;transform:scale(1.04)}
@@ -105,6 +108,11 @@ body.hasmini main{padding-bottom:96px}
 .pick .row{display:flex;flex-direction:column;gap:6px}
 .pick .row button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:start;padding:0 14px;display:flex;justify-content:space-between;align-items:center}
 .pick .row button.in{border-color:var(--acc);color:var(--acc)}
+.pick .row button.s{justify-content:flex-start;gap:10px}.pick .row button.s .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:15px}.pick .row button.s.in .ck{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}.pick .row button.s .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .ft{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 4px;display:flex;gap:8px}.pick .ft button{flex:1;min-height:46px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);font-weight:500}.pick .ft button.g{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.pick input.q{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;margin-bottom:8px}
+.lh .acts{display:flex;gap:6px;align-items:center}.lh button.addsongs{background:var(--acc);color:var(--on-acc,#fff);border-radius:16px;min-height:34px;padding:0 12px;font-weight:500}
+.it button.pa{color:var(--acc);font-size:18px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
 </style>
 </head>
@@ -156,11 +164,11 @@ body.hasmini main{padding-bottom:96px}
     <p class="hint">הקבצים נשמרים בטלפון שלך בלבד, והנגן זוכר איפה עצרת בכל קובץ. אפשר להוסיף גם קובץ מילים (‎.lrc) עם אותו שם של השיר.</p>
     <div class="pls" id="pls" aria-label="רשימות השמעה"></div>
     <div class="newpl" id="newpl" hidden><input id="plname" placeholder="שם הרשימה, למשל: לנסיעה" maxlength="40"><button id="plok">יצירה</button></div>
-    <div class="lh"><h2 id="lcount">הרשימה שלי</h2><button id="clear" hidden>ניקוי הרשימה</button></div>
+    <div class="lh"><h2 id="lcount">הרשימה שלי</h2><span class="acts"><button class="addsongs" id="addsongs" hidden>＋ הוספת שירים</button><button id="clear" hidden>ניקוי הרשימה</button></span></div>
     <ul class="list" id="list"></ul>
   </section>
 </main>
-<div class="mini off" id="mini" role="region" aria-label="מתנגן עכשיו"><span class="mc" id="mcov"></span><span class="mt"><b id="mttl"></b><span id="msub"></span><span class="mp"><i id="mprog"></i></span></span><button id="mnext" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button><button class="pl" id="mplay" aria-label="ניגון"></button><button id="mprev" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button></div>
+<div class="mini off" id="mini" role="region" aria-label="מתנגן עכשיו"><span class="mc" id="mcov"></span><span class="mt"><b id="mttl"></b><span id="msub"></span><span class="mp"><i id="mprog"></i></span></span><button id="mb10" class="sk" aria-label="10 שניות אחורה">−10</button><button id="mprev" class="fl" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button><button class="pl" id="mplay" aria-label="ניגון"></button><button id="mnext" class="fl" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button><button id="mf10" class="sk" aria-label="10 שניות קדימה">+10</button></div>
 <video id="pipv" muted playsinline style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;bottom:0;left:0"></video>
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
@@ -324,7 +332,7 @@ function show(){
   const audio=it&&!isVideo(it);$('art').hidden=!audio;vd.style.visibility=audio||(it&&it.kind==='yt')?'hidden':'visible';
   $('ttl').textContent=it?it.name:'לא נבחר קובץ';
   $('sub').textContent=it?[it.artist,it.kind==='yt'?'YouTube':it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
-  drawMini(it,playing);$('lyr').hidden=!(lyrShow&&it);
+  drawMini(it,playing);$('lyr').hidden=!(lyrShow&&it&&!(isVideo(it)&&(!lyr||lyr.none)));stageSize();
   const c=$('cover');c.style.backgroundImage=it&&it.cover?`url("${it.cover}")`:'';c.textContent=it&&!it.cover?'♪':'';c.classList.toggle('spin',!!playing&&vizMode==='ring');
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';
 }
@@ -333,11 +341,12 @@ function drawPls(){
 }
 function draw(){
   drawPls();const v=viewIdx(),L=curList();
-  $('lcount').textContent=(L?L.name:'הרשימה שלי')+(v.length?` (${v.length})`:'');$('clear').hidden=!v.length&&!L;$('clear').textContent=L?'מחיקת הרשימה':'ניקוי הרשימה';
+  $('lcount').textContent=(L?L.name:'הרשימה שלי')+(v.length?` (${v.length})`:'');$('clear').hidden=!v.length&&!L;$('clear').textContent=L?'מחיקת הרשימה':'ניקוי הרשימה';$('addsongs').hidden=!L||!items.length;
   $('list').innerHTML=v.map(i=>{const it=items[i];const p=pos[it.id]&&it.dur?Math.min(100,pos[it.id]/it.dur*100):0;
-    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b>${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span><button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. נגנו שיר ולחצו ➕ לרשימה, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
+    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b>${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
 }
 $('list').onclick=e=>{
+  const pa=e.target.closest('[data-pa]');if(pa){addSheet(items[+pa.dataset.pa]);return}
   const d=e.target.closest('[data-del]');if(d&&curList()){const L=curList(),id=items[+d.dataset.del].id;L.ids=L.ids.filter(x=>x!==id);saveLists();draw();return}
   if(d){const i=+d.dataset.del,it=items[i];items.splice(i,1);lists.forEach(l=>l.ids=l.ids.filter(x=>x!==it.id));saveLists();if(it.src==='file')delFile(it.id).catch(()=>{});delete pos[it.id];store.set('pos',pos);if(i===cur){stopAll();cur=-1;show()}else if(i<cur)cur--;save();draw();return}
   const u=e.target.closest('[data-up]');if(u){const i=+u.dataset.up,L=curList();
@@ -352,17 +361,34 @@ $('pls').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const id
   if(id==='new'){$('newpl').hidden=!$('newpl').hidden;if(!$('newpl').hidden)$('plname').focus();return}
   view=id;store.set('view',view);bag=[];draw()};
 let afterNew=null;
-function newList(){const n=$('plname').value.trim();if(!n)return;const l={id:uid(),name:n,ids:[]};if(afterNew){l.ids.push(afterNew);afterNew=null}lists.push(l);saveLists();$('plname').value='';$('newpl').hidden=true;view=l.id;store.set('view',view);draw();toast(`נוצרה הרשימה "${n}"`)}
+function newList(){const n=$('plname').value.trim();if(!n)return;const l={id:uid(),name:n,ids:[]};if(afterNew){l.ids.push(afterNew);afterNew=null}lists.push(l);saveLists();$('plname').value='';$('newpl').hidden=true;view=l.id;store.set('view',view);draw();toast(`נוצרה הרשימה "${n}"`);if(items.length&&!l.ids.length)songsSheet(l)}
 $('plok').onclick=newList;$('plname').addEventListener('keydown',e=>{if(e.key==='Enter')newList()});
 // "Add to list" sheet for the song that is playing
-$('oadd').onclick=()=>{const it=items[cur];if(!it){toast('בחרו קודם שיר');return}
+$('oadd').onclick=()=>{const it=items[cur];if(!it){toast('בחרו קודם שיר');return}addSheet(it)};
+function addSheet(it){
   const sh=document.createElement('div');sh.className='pick';
   const drawSh=()=>{sh.innerHTML=`<div role="dialog" aria-modal="true"><h3>הוספת "${esc(it.name)}" לרשימה</h3><div class="row">${lists.map(l=>`<button data-l="${l.id}" class="${l.ids.includes(it.id)?'in':''}">${esc(l.name)}<span>${l.ids.includes(it.id)?'✓ ברשימה':'＋'}</span></button>`).join('')}<button data-l="new">＋ רשימה חדשה…</button><button data-l="x">סגירה</button></div></div>`};
   drawSh();document.body.appendChild(sh);
   sh.onclick=e=>{if(e.target===sh)return sh.remove();const b=e.target.closest('[data-l]');if(!b)return;const id=b.dataset.l;
     if(id==='x')return sh.remove();
     if(id==='new'){sh.remove();afterNew=it.id;$('newpl').hidden=false;$('newpl').scrollIntoView({block:'center'});$('plname').focus();return}
-    const l=lists.find(x=>x.id===id);if(l.ids.includes(it.id))l.ids=l.ids.filter(x=>x!==it.id);else l.ids.push(it.id);saveLists();draw();drawSh()}};
+    const l=lists.find(x=>x.id===id);if(l.ids.includes(it.id))l.ids=l.ids.filter(x=>x!==it.id);else l.ids.push(it.id);saveLists();draw();drawSh()}}
+// Pick many songs for a playlist at once, without playing them
+function songsSheet(L){const sel=new Set(L.ids);let q='';
+  const sh=document.createElement('div');sh.className='pick';
+  sh.innerHTML=`<div role="dialog" aria-modal="true"><h3>בחירת שירים ל"${esc(L.name)}"</h3>${items.length>8?'<input class="q" placeholder="חיפוש…" aria-label="חיפוש">':''}<div class="row" id="srow"></div><div class="ft"><button data-a="ok">שמירה</button><button data-a="all" class="g">בחירת הכול</button><button data-a="x" class="g">ביטול</button></div></div>`;
+  const row=sh.querySelector('#srow');
+  const drawRows=()=>{row.innerHTML=items.filter(it=>!q||(it.name+' '+(it.artist||'')).toLowerCase().includes(q)).map(it=>`<button class="s${sel.has(it.id)?' in':''}" data-s="${it.id}"><span class="ck">${sel.has(it.id)?'✓':''}</span><span class="nm">${esc(it.name)}</span></button>`).join('')||'<p class="hint">לא נמצאו שירים</p>';
+    sh.querySelector('[data-a=ok]').textContent=`שמירה (${sel.size})`};
+  drawRows();document.body.appendChild(sh);
+  const qi=sh.querySelector('.q');if(qi)qi.oninput=()=>{q=qi.value.trim().toLowerCase();drawRows()};
+  sh.onclick=e=>{if(e.target===sh)return sh.remove();const s=e.target.closest('[data-s]');
+    if(s){const id=s.dataset.s;sel.has(id)?sel.delete(id):sel.add(id);drawRows();return}
+    const a=e.target.closest('[data-a]');if(!a)return;
+    if(a.dataset.a==='x')return sh.remove();
+    if(a.dataset.a==='all'){const vis=[...row.querySelectorAll('[data-s]')].map(b=>b.dataset.s);const allOn=vis.every(id=>sel.has(id));vis.forEach(id=>allOn?sel.delete(id):sel.add(id));drawRows();return}
+    L.ids=[...L.ids.filter(id=>sel.has(id)),...items.map(x=>x.id).filter(id=>sel.has(id)&&!L.ids.includes(id))];saveLists();sh.remove();draw();toast(`ברשימה "${L.name}" יש עכשיו ${L.ids.length} שירים`)}}
+$('addsongs').onclick=()=>{const L=curList();if(L)songsSheet(L)};
 
 // ---------- Controls
 $('bplay').onclick=toggle;$('bnext').onclick=next;$('bprev').onclick=prev;
@@ -382,11 +408,17 @@ const SPEEDS=[0.75,1,1.25,1.5,2];
 $('ospd').onclick=()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];store.set('speed',speed);vd.playbackRate=au.playbackRate=speed;drawOpts()};
 $('ofs').onclick=()=>{const el=items[cur]&&isVideo(items[cur])?vd:$('stage');(el.requestFullscreen||el.webkitRequestFullscreen||vd.webkitEnterFullscreen)?.call(el)?.catch?.(()=>{})};
 $('opip').onclick=()=>{const it=items[cur];if(!it){toast('בחרו קודם שיר או סרטון');return}
-  if(it.kind==='yt'){toast('בסרטון יוטיוב: פותחים מסך מלא בנגן של יוטיוב ואז לוחצים על מקש הבית');return}
+  if(it.kind==='yt'){ytPip(it);return}
   if(!isVideo(it))return audioPip();
   (document.pictureInPictureElement?document.exitPictureInPicture():vd.requestPictureInPicture()).catch(()=>toast('הדפדפן לא איפשר חלון צף'))};
 
 
+// YouTube plays inside its own frame, which a page is not allowed to float. Offer the YouTube app, where the floating window works.
+function ytPip(it){const t=Math.floor(ytTime||0),sh=document.createElement('div');sh.className='pick';
+  sh.innerHTML=`<div role="dialog" aria-modal="true"><h3>חלון צף לסרטון יוטיוב</h3><p class="hint" style="margin:0 0 12px">יוטיוב לא מאפשר לאתרים אחרים להעביר את הסרטון שלו לחלון צף. באפליקציית יוטיוב זה עובד: פותחים שם את הסרטון (ממשיך מאותה נקודה) ויוצאים למסך הבית.</p><div class="row"><button data-y="app">▶ פתיחה באפליקציית יוטיוב</button><button data-y="x">סגירה</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.onclick=e=>{if(e.target===sh)return sh.remove();const b=e.target.closest('[data-y]');if(!b)return;sh.remove();
+    if(b.dataset.y==='app'){ytCmd('pauseVideo');window.open(`https://www.youtube.com/watch?v=${it.yt}${t?`&t=${t}s`:''}`,'_blank')}}}
 // Sleep timer: stops after the chosen time, fading the sound out over the last 10 seconds
 let sleepAt=0,sleepEnd=null,sleepT=null;const SLEEPS=[0,15,30,60,'track'];let sleepIx=0;
 function stopSleep(fire){clearInterval(sleepT);sleepT=null;sleepAt=0;sleepEnd=null;sleepIx=0;for(const m of [vd,au])m.volume=1;if(fire){media().pause();toast('טיימר השינה עצר את הנגינה. לילה טוב 🌙')}lab('oslp','😴','שינה');$('oslp').classList.remove('on')}
@@ -436,7 +468,7 @@ function drawMini(it,playing){$('mini').classList.toggle('off',!it||ctlVisible);
   if(!it)return;$('mttl').textContent=it.name;$('msub').textContent=it.artist||'';$('mcov').style.backgroundImage=it.cover?`url("${it.cover}")`:'';$('mcov').textContent=it.cover?'':'♪';
   $('mplay').innerHTML=playing?PAUSE:PLAY;$('mplay').setAttribute('aria-label',playing?'השהיה':'ניגון')}
 function miniProg(f){$('mprog').style.width=(f*100)+'%'}
-$('mplay').onclick=e=>{e.stopPropagation();toggle()};$('mnext').onclick=e=>{e.stopPropagation();next()};$('mprev').onclick=e=>{e.stopPropagation();prev()};
+$('mplay').onclick=e=>{e.stopPropagation();toggle()};$('mnext').onclick=e=>{e.stopPropagation();next()};$('mprev').onclick=e=>{e.stopPropagation();prev()};$('mb10').onclick=e=>{e.stopPropagation();jump(-10)};$('mf10').onclick=e=>{e.stopPropagation();jump(10)};
 $('mini').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
 // ---------- Floating window for audio: a small moving picture of the cover, title, current lyric line and progress
@@ -464,11 +496,15 @@ setInterval(()=>{if(pipOn)drawPip()},400);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&items[cur]&&!isVideo(items[cur])&&!au.paused&&!document.pictureInPictureElement)audioPip().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
-let lyr=null,lyrIdx=-1,lyrNow='',lyrShow=store.get('lyrShow',false);
-const lyrCache=store.get('lyrc',{});
+function stageSize(){$('stage').classList.toggle('lyron',!$('lyr').hidden)}
+let lyrAsked=false,lyr=null,lyrIdx=-1,lyrNow='',lyrShow=store.get('lyrShow',false);
+const lyrCache=store.get('lyrc2',{});
 function parseLrc(t){const out=[];for(const line of String(t).split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const txt=line.replace(/\[[^\]]*\]/g,'').trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),x:txt})}return out.sort((a,b)=>a.t-b.t)}
 function lyrRender(){const box=$('lyr');box.classList.remove('plain');
-  if(!lyr){box.innerHTML='<p class="msg">מחפש מילים…</p>';return}
+  const vv=items[cur]&&isVideo(items[cur]);
+  if(!lyr){box.innerHTML='<p class="msg">מחפש מילים…</p>';if(vv){box.hidden=true;stageSize()}return}
+  if(vv&&!lyr.none&&lyrShow){box.hidden=false;stageSize()}
+  if(lyr.none&&items[cur]&&isVideo(items[cur])){box.hidden=true;stageSize();if(lyrAsked){lyrAsked=false;toast(lyr.notsong?'זה לא נראה כמו שיר, אז המילים לא מוצגות':'לא נמצאו מילים לסרטון הזה')}return}
   if(lyr.none){box.innerHTML='<p class="msg">לא נמצאו מילים לשיר הזה.<br>אפשר להוסיף קובץ ‎.lrc עם אותו שם של השיר.</p>';return}
   box.classList.toggle('plain',!!lyr.plain);
   box.innerHTML=(lyr.plain?lyr.plain.split(/\n/).map(x=>`<p>${esc(x)||'&nbsp;'}</p>`):lyr.lines.map((l,i)=>`<p data-t="${l.t}" data-i="${i}">${esc(l.x)||'♪'}</p>`)).join('');lyrIdx=-1;lyrTick(media().currentTime)}
@@ -482,21 +518,26 @@ async function loadLyrics(force){
   if(it.lrc){const lines=parseLrc(it.lrc);lyr=lines.length?{lines}:{plain:it.lrc};lyrRender();return}
   if(!lyrShow&&!force)return;
   if(lyrCache[it.id]){lyr=lyrCache[it.id];lyrRender();return}
+  const D=()=>it.kind==='yt'?ytDur:(isFinite(it.dur)?it.dur:0);
+  // Videos and YouTube are often not songs: wait for the length and only accept lyrics whose length matches
+  if(isVideo(it)){let w=0;while(!D()&&w<10){await new Promise(r=>setTimeout(r,1000));w++;if(items[cur]!==it)return}
+    if(!D()||D()>15*60){lyr={none:true,notsong:true};lyrRender();return}}
   lyrRender();const want=it;
   const clean=s=>String(s||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/official (music )?video|official audio|lyrics?|קליפ רשמי|מילים/ig,'').replace(/\s+/g,' ').trim();
   let title=clean(it.name),artist=clean(it.artist);
   if(/ [-–] /.test(title)){const [a,b]=title.split(/ [-–] /).map(x=>x.trim());if(!artist||it.kind==='yt'){artist=a;title=b}}
+  const okDur=x=>{const d=D();if(!d)return !isVideo(it);return x&&x.duration?Math.abs(x.duration-d)<=8:!isVideo(it)};
   let res=null;
   try{
     if(artist){const q=new URLSearchParams({track_name:title,artist_name:artist});if(it.dur&&isFinite(it.dur)&&it.kind!=='yt')q.set('duration',Math.round(it.dur));
-      const r=await fetch('https://lrclib.net/api/get?'+q);if(r.ok)res=await r.json()}
-    if(!res||!(res.syncedLyrics||res.plainLyrics)){const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:[artist,title].filter(Boolean).join(' ')}));if(r.ok){const a=await r.json();res=a.find(x=>x.syncedLyrics)||a.find(x=>x.plainLyrics)||null}}
+      const r=await fetch('https://lrclib.net/api/get?'+q);if(r.ok)res=await r.json();if(res&&!okDur(res))res=null}
+    if(!res||!(res.syncedLyrics||res.plainLyrics)){const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:[artist,title].filter(Boolean).join(' ')}));if(r.ok){const a=await r.json();const b=a.filter(okDur);res=b.find(x=>x.syncedLyrics)||b.find(x=>x.plainLyrics)||null}}
   }catch(e){res=null}
   if(items[cur]!==want)return;
   lyr=res&&res.syncedLyrics?{lines:parseLrc(res.syncedLyrics)}:res&&res.plainLyrics?{plain:res.plainLyrics}:{none:true};
-  if(!lyr.none){lyrCache[it.id]=lyr;store.set('lyrc',lyrCache)}lyrRender();
+  if(!lyr.none){lyrCache[it.id]=lyr;store.set('lyrc2',lyrCache)}lyrRender();
 }
-function setLyrShow(on){lyrShow=on;store.set('lyrShow',on);$('lyr').hidden=!on;$('olyr').classList.toggle('on',on);$('olyr').setAttribute('aria-pressed',on);if(on){if(!lyr)loadLyrics(true);else lyrRender()}}
+function setLyrShow(on){lyrShow=on;lyrAsked=on;store.set('lyrShow',on);$('lyr').hidden=!on;stageSize();$('olyr').classList.toggle('on',on);$('olyr').setAttribute('aria-pressed',on);if(on){if(!lyr)loadLyrics(true);else lyrRender()}}
 $('olyr').onclick=()=>{if(cur<0){toast('בחרו קודם שיר');return}setLyrShow(!lyrShow)};
 
 // ---------- Lock screen / headphone buttons
