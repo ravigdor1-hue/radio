@@ -56,6 +56,13 @@ body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-r
 .tsr button{flex:none;height:36px;min-width:42px;padding:0 8px;border-radius:18px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font-weight:700;font-size:13px}
 .tsr #tslive{color:var(--mute)}.tsr #tslive.on{background:#e53935;border-color:#e53935;color:#fff}
 .tsl{font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
+.csh{position:fixed;inset:0;z-index:60;background:#0009;display:flex;align-items:flex-end;justify-content:center}.csh[hidden]{display:none}
+.csh>div{background:var(--bg);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.csx{display:flex;justify-content:space-between;align-items:center}.csx h2{margin:0;font-size:20px}.csx button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.cso{display:flex;flex-direction:column;gap:6px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso span{font-size:14px;color:var(--mute);line-height:1.45}
+.cso code{font-size:15px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:8px;text-align:center}.csc{min-height:40px;border-radius:10px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500}
+.csn{margin:0;font-size:13px;color:var(--mute);text-align:center}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
@@ -483,14 +490,33 @@ const APP=window.RadioTVApp;
 function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
 if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
   addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');v.controls=!on;if(on&&v.paused)v.play().catch(()=>{})})}
-// Send the channel to a TV: the phone's cast picker (Chromecast / smart TV). Casting needs the stream address itself, so the player switches to it first.
-$('cast').onclick=async()=>{const v=$('v');
-  const help='אם הטלוויזיה לא מופיעה: בסמסונג אפשר לשקף את כל המסך דרך החלקה מלמעלה ← Smart View, או ב-Chrome דרך ⋮ ← העברה (Cast). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.';
-  if(!current){status('בחרו ערוץ ואז לחצו על "לטלוויזיה".');return}
-  if(!v.remote||!v.remote.prompt){status('הדפדפן הזה לא יודע לשדר לטלוויזיה. '+help);return}
+// Send the channel to a TV. Two ways: Google Cast (Chromecast / Google TV / Android TV) through the phone's cast picker,
+// or for TVs without Cast (Samsung, LG): mirror the phone screen, or open this site in the TV's own browser.
+function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=false;return sh}
+  sh=document.createElement('div');sh.id='csh';sh.className='csh';
+  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="שידור לטלוויזיה"><div class="csx"><h2>שידור לטלוויזיה</h2><button data-c="x" aria-label="סגירה">✕</button></div>
+  <button class="cso" data-c="cast"><b>📡 Chromecast / Google TV / Android TV</b><span id="cstat">הטלפון יחפש טלוויזיות ברשת. הערוץ ימשיך לרוץ בטלוויזיה גם כשהטלפון נעול.</span></button>
+  <div class="cso"><b>📺 סמסונג (Smart View) / LG / כל טלוויזיה אחרת</b><span>שיקוף מסך: החליקו מלמעלה למטה פעמיים ← Smart View (או "שיקוף מסך") ← בחרו את הטלוויזיה. אחר כך הפכו את הטלפון לרוחב והערוץ יתמלא על כל המסך.</span></div>
+  <div class="cso"><b>🌐 בלי טלפון: פותחים את האפליקציה בדפדפן של הטלוויזיה</b><span>בדפדפן של הטלוויזיה כתבו את הכתובת:</span><code dir="ltr">ravigdor1-hue.github.io/radio/tv</code><button data-c="copy" class="csc">העתקת הכתובת</button></div>
+  <p class="csn">הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.</p></div>`;
+  document.body.appendChild(sh);
+  sh.onclick=async e=>{if(e.target===sh)return sh.hidden=true;const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+    if(c==='x')return sh.hidden=true;
+    if(c==='copy'){try{await navigator.clipboard.writeText('https://ravigdor1-hue.github.io/radio/tv/');b.textContent='הועתק ✓'}catch(err){b.textContent='לא הצלחתי להעתיק'}return}
+    if(c==='cast')castNow($('cstat'))};
+  return sh}
+async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;status(t)};
+  if(!current){say('בחרו קודם ערוץ.');return}
+  if(!v.remote||!v.remote.prompt){say('הדפדפן הזה לא תומך ב-Chromecast. נסו את שיקוף המסך (Smart View).');return}
   if(audioOnly)setAudioOnly(false);
-  if(hls){hls.destroy();hls=null;v.src=srcUrl(current);v.play().catch(()=>{})}
-  try{await v.remote.prompt();status('משדר לטלוויזיה.')}catch(e){status(e&&e.name==='NotSupportedError'?'אי אפשר לשדר את הערוץ הזה ישירות לטלוויזיה. '+help:help)}};
+  // Cast needs the stream's own address, not the in-page player, so switch to it first
+  if(hls||!v.getAttribute('src')){if(hls){hls.destroy();hls=null}v.src=srcUrl(current);v.play().catch(()=>{})}
+  try{await v.remote.prompt();say('משדר לטלוויזיה. אפשר לנעול את הטלפון.')}
+  catch(e){const n=e&&e.name;
+    say(n==='NotFoundError'?'לא נמצאה ברשת טלוויזיה עם Chromecast. בסמסונג או LG השתמשו בשיקוף מסך (Smart View).':
+        n==='NotAllowedError'||n==='AbortError'?'החיפוש בוטל.':
+        n==='NotSupportedError'?'את הערוץ הזה אי אפשר לשלוח ישירות ל-Chromecast. נסו שיקוף מסך (Smart View).':'השליחה לטלוויזיה לא הצליחה. נסו שיקוף מסך (Smart View).')}}
+$('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
