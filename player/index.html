@@ -8,8 +8,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
-<link rel="apple-touch-icon" href="../tvicon-apple-touch.png">
-<link rel="icon" href="../tvicon-192.png">
+<link rel="apple-touch-icon" href="../appicon-apple-touch.png">
+<link rel="icon" href="../appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -616,7 +616,7 @@ $('olyr').onclick=()=>{if(cur<0){toast('בחרו קודם שיר');return}setLyr
 // ---------- Lock screen / headphone buttons
 function setMedia(it){
   if(!('mediaSession' in navigator))return;
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:it.artist||'הנגן שלי',artwork:it.cover?[{src:it.cover,sizes:'160x160',type:'image/jpeg'}]:[{src:'../tvicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:it.artist||'הנגן שלי',artwork:it.cover?[{src:it.cover,sizes:'160x160',type:'image/jpeg'}]:[{src:'../appicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
 }
 if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);
