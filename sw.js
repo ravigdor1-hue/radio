@@ -1,5 +1,5 @@
 // App files open from the saved copy at once and refresh in the background; "check for updates" clears the saved copy. Audio/video streams and channel lists always go to the network.
-const CACHE='radio-v24';
+const CACHE='radio-v25';
 const SHELL=['./','./index.html','./tv/','./tv/index.html','./player/','./player/index.html','./theme.js','./manifest.webmanifest','./tvicon-192.png','./tvicon-512.png'];
 const LIBS=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/hls\.js@|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});

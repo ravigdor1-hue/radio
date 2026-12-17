@@ -548,7 +548,7 @@ function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb()
   $('trbtn').hidden=!has;$('trbtn').classList.toggle('on',trShow);$('trbtn').setAttribute('aria-pressed',trShow);
   const sh=has&&trShow;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);if(sh)trLoad()}
 // ---------- Translation of the lyrics into Hebrew, line by line, in step with the song (Google Translate)
-let trShow=store.get('trShow',false),tr=null,trFor=null;const trCache=store.get('trc',{});
+let trShow=store.get('trShow',false),tr=null,trFor=null;const trCache=store.get('trc2',{});
 const lyrLines=()=>!lyr||lyr.none?[]:lyr.lines?lyr.lines.map(l=>l.x):lyr.plain.split(/\n/);
 function lyrHeb(){const t=lyrLines().join(' ');const h=(t.match(/[\u0590-\u05ff]/g)||[]).length,a=(t.match(/[A-Za-z\u0400-\u04ff\u0600-\u06ff]/g)||[]).length;return h>a}
 async function trLoad(){const it=items[cur];if(!it||!lyr||lyr.none)return;const key=it.id+':'+lyrLines().length;if(trFor===key)return;trFor=key;tr=trCache[key]||null;
@@ -560,14 +560,19 @@ async function trLoad(){const it=items[cur];if(!it||!lyr||lyr.none)return;const 
     for(const x of uniq){if(len+x.length>1200)await run();chunk.push(x);len+=x.length+1}await run();
   }catch(e){if(trFor===key){trFor=null;$('trx').textContent='התרגום לא זמין כרגע (צריך חיבור לאינטרנט)'}return}
   if(trFor!==key)return;tr=src.map(x=>map[x.trim()]||'');trCache[key]=tr;
-  const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc',trCache);trShowLine(lyrIdx)}
+  const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc2',trCache);trShowLine(lyrIdx)}
 function trShowLine(i){if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
   if(lyr.plain){$('trn').textContent='';$('trx').textContent=tr.join('\n');return}
   $('trn').textContent=i>=0?(tr[i]||'♪'):'♪';$('trx').textContent=tr[i+1]||''}
 $('trbtn').onclick=e=>{e.stopPropagation();trShow=!trShow;store.set('trShow',trShow);stageSize();if(trShow)trShowLine(lyrIdx)};
 let lyrAsked=false,lyr=null,lyrIdx=-1,lyrNow='',lyrShow=store.get('lyrShow',false);
 const lyrCache=store.get('lyrc2',{});
-function parseLrc(t){const out=[];for(const line of String(t).split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const txt=line.replace(/\[[^\]]*\]/g,'').trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),x:txt})}return out.sort((a,b)=>a.t-b.t)}
+// Lyrics sites often star out swear words (B***h). Put the real word back, so the lyrics and the translation match the song.
+const SWEAR='fuck fucks fucked fucker fuckers fucking fuckin motherfucker motherfuckers motherfucking motherfuckin shit shits shitty bullshit bitch bitches bitchin ass asses asshole assholes dick dicks pussy pussies damn hell hoe hoes crap bastard bastards cock cunt whore whores goddamn piss pissed'.split(' ');
+function uncensor(t){return String(t).replace(/[A-Za-z']*\*+[A-Za-z'*]*/g,w=>{const lw=w.toLowerCase();if(lw[0]==='*')return w;
+  const hit=SWEAR.find(x=>x.length===lw.length&&[...lw].every((c,i)=>c==='*'||c===x[i]));if(!hit)return w;
+  return w===w.toUpperCase()&&/[A-Z]{2}/.test(w)?hit.toUpperCase():/^[A-Z]/.test(w)?hit[0].toUpperCase()+hit.slice(1):hit})}
+function parseLrc(t){t=uncensor(t);const out=[];for(const line of String(t).split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const txt=line.replace(/\[[^\]]*\]/g,'').trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),x:txt})}return out.sort((a,b)=>a.t-b.t)}
 function lyrRender(){const box=$('lyr');box.classList.remove('plain');
   const vv=items[cur]&&isVideo(items[cur]);
   if(!lyr){box.innerHTML='<p class="msg">מחפש מילים…</p>';if(vv){box.hidden=true;stageSize()}return}
@@ -585,7 +590,7 @@ async function loadLyrics(force){
   lyr=null;lyrIdx=-1;lyrNow='';const it=items[cur];if(!it)return;
   if(it.lrc){const lines=parseLrc(it.lrc);lyr=lines.length?{lines}:{plain:it.lrc};lyrRender();return}
   if(!lyrShow&&!force)return;
-  if(lyrCache[it.id]){lyr=lyrCache[it.id];lyrRender();return}
+  if(lyrCache[it.id]){lyr=lyrCache[it.id];if(lyr.lines)lyr.lines.forEach(l=>l.x=uncensor(l.x));if(lyr.plain)lyr.plain=uncensor(lyr.plain);lyrRender();return}
   const D=()=>it.kind==='yt'?ytDur:(isFinite(it.dur)?it.dur:0);
   // Videos and YouTube are often not songs: wait for the length and only accept lyrics whose length matches
   if(isVideo(it)){let w=0;while(!D()&&w<10){await new Promise(r=>setTimeout(r,1000));w++;if(items[cur]!==it)return}
@@ -602,7 +607,7 @@ async function loadLyrics(force){
     if(!res||!(res.syncedLyrics||res.plainLyrics)){const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:[artist,title].filter(Boolean).join(' ')}));if(r.ok){const a=await r.json();const b=a.filter(okDur);res=b.find(x=>x.syncedLyrics)||b.find(x=>x.plainLyrics)||null}}
   }catch(e){res=null}
   if(items[cur]!==want)return;
-  lyr=res&&res.syncedLyrics?{lines:parseLrc(res.syncedLyrics)}:res&&res.plainLyrics?{plain:res.plainLyrics}:{none:true};
+  lyr=res&&res.syncedLyrics?{lines:parseLrc(res.syncedLyrics)}:res&&res.plainLyrics?{plain:uncensor(res.plainLyrics)}:{none:true};
   if(!lyr.none){lyrCache[it.id]=lyr;store.set('lyrc2',lyrCache)}lyrRender();
 }
 function setLyrShow(on){lyrShow=on;lyrAsked=on;store.set('lyrShow',on);$('lyr').hidden=!on;stageSize();$('olyr').classList.toggle('on',on);$('olyr').setAttribute('aria-pressed',on);if(on){if(!lyr)loadLyrics(true);else lyrRender()}}
