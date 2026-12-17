@@ -43,8 +43,15 @@ function apply(id){
 }
 apply(get());
 addEventListener('storage',function(e){if(e.key===KEY)apply(e.newValue||'')});
+// Coming back to the app while a stream plays in the background, some phones show a blank white screen
+// until something on the page changes. Force a fresh frame when the page becomes visible again.
+function repaint(){var b=document.body;if(!b)return;requestAnimationFrame(function(){b.style.opacity='0.99';
+ requestAnimationFrame(function(){b.style.opacity='';window.scrollBy(0,1);window.scrollBy(0,-1);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){repaint();setTimeout(repaint,400)}});
+addEventListener('pageshow',function(e){if(e.persisted)repaint()});
+document.addEventListener('resume',repaint);
 // Settings: gear button at the top-left with color themes and "check for updates"
-var VERSION='1.28';
+var VERSION='1.29';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;

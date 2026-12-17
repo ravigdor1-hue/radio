@@ -75,6 +75,12 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .it button{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--mute);flex:none}
 .hint{color:var(--mute);font-size:14px;margin:6px 2px 0}
 .mini{position:fixed;inset-inline:12px;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:20px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000));color:var(--on-acc,#fff);border:2px solid color-mix(in srgb,var(--acc) 60%,#fff);box-shadow:0 10px 30px #000b,0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent);max-width:560px;margin:0 auto;cursor:pointer;transform:translateY(0);transition:transform .25s,opacity .25s}
+.mini.intr{z-index:36}
+.totop{position:fixed;inset-inline-end:16px;bottom:84px;z-index:37;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;box-shadow:0 6px 18px #0008;display:grid;place-items:center;padding:0;transition:opacity .2s,transform .2s}
+.totop.off{opacity:0;transform:translateY(20px);pointer-events:none}
+body:not(.hasmini) .totop{bottom:20px}
+.tsh li.cur{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel))}.tsh li.cur .n{color:var(--acc)}
+.tsh ol{padding-bottom:96px}
 .mini.off{transform:translateY(140%);opacity:0;pointer-events:none}
 .mini .mc{width:44px;height:44px;border-radius:12px;background:var(--btn,#1e2330) center/cover;flex:none;display:grid;place-items:center}
 .mini .mt{flex:1;overflow:hidden}
@@ -209,6 +215,7 @@ body.hasmini main{padding-bottom:96px}
   <p class="note">מכל שיר מתנגנים 30 שניות (קטע לדוגמה). לשיר המלא לחצו "יוטיוב". רשימה שמורה מתעדכנת לבד פעם ביום.</p>
   <ol id="tlist"></ol>
 </div>
+<button class="totop off" id="totop" aria-label="חזרה לראש העמוד">↑</button>
 <div class="mini off" id="mini" role="region" aria-label="מתנגן עכשיו"><span class="mc" id="mcov"></span><span class="mt"><b id="mttl"></b><span id="msub"></span><span class="mp"><i id="mprog"></i></span></span><button id="mb10" class="sk" aria-label="10 שניות אחורה">−10</button><button id="mprev" class="fl" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button><button class="pl" id="mplay" aria-label="ניגון"></button><button id="mnext" class="fl" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button><button id="mf10" class="sk" aria-label="10 שניות קדימה">+10</button></div>
 <video id="pipv" muted playsinline style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;bottom:0;left:0"></video>
 <div class="toast" id="toast" hidden></div>
@@ -505,12 +512,12 @@ function loop(){
 // ---------- Floating "now playing" bubble: shows when the big controls scroll out of view
 let ctlVisible=true;
 new IntersectionObserver(es=>{ctlVisible=es[0].isIntersecting;show()},{threshold:0}).observe(document.querySelector('.ctl'));
-function drawMini(it,playing){$('mini').classList.toggle('off',!it||ctlVisible);document.body.classList.toggle('hasmini',!!it);
+function drawMini(it,playing){const inT=!$('tsh').hidden;$('mini').classList.toggle('off',!it||(ctlVisible&&!inT));$('mini').classList.toggle('intr',inT);tMark();topBtn();document.body.classList.toggle('hasmini',!!it);
   if(!it)return;$('mttl').textContent=it.name;$('msub').textContent=it.artist||'';$('mcov').style.backgroundImage=it.cover?`url("${it.cover}")`:'';$('mcov').textContent=it.cover?'':'♪';
   $('mplay').innerHTML=playing?PAUSE:PLAY;$('mplay').setAttribute('aria-label',playing?'השהיה':'ניגון')}
 function miniProg(f){$('mprog').style.width=(f*100)+'%'}
 $('mplay').onclick=e=>{e.stopPropagation();toggle()};$('mnext').onclick=e=>{e.stopPropagation();next()};$('mprev').onclick=e=>{e.stopPropagation();prev()};$('mb10').onclick=e=>{e.stopPropagation();jump(-10)};$('mf10').onclick=e=>{e.stopPropagation();jump(10)};
-$('mini').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+$('mini').onclick=()=>{if(!$('tsh').hidden){$('tsh').hidden=true;draw();show()}scrollTo({top:0,behavior:'smooth'})};
 
 // ---------- Floating window for audio: a small moving picture of the cover, title, current lyric line and progress
 const pc=document.createElement('canvas');pc.width=480;pc.height=480;let pipOn=false,pipImg=null,pipImgSrc='';
@@ -642,7 +649,7 @@ function tDraw(){
   const L=lists.find(l=>l.auto&&l.auto===tKey(tSrc));$('tsave').textContent=L?'✓ שמור ברשימות':'💾 שמירה כרשימה'}
 async function tLoad(force){const g=tSrc;tDraw();$('tlist').innerHTML='<li class="msg">טוען את המצעד…</li>';$('tupd').textContent='';
   try{const c=await getChart(g,force);if(g!==tSrc)return;tCur=c.tracks;$('tupd').textContent=`${gName(g)} · עודכן ${ago(c.t)}`;
-    $('tlist').innerHTML=tCur.map((t,i)=>`<li data-t="${i}"><span class="n">${i+1}</span><span class="im" style="${t.cover?`background-image:url('${esc(t.cover)}')`:''}">${t.cover?'':'♪'}</span><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist||'')}</span></span><a href="https://www.youtube.com/results?search_query=${encodeURIComponent((t.artist||'')+' '+t.name)}" target="_blank" rel="noopener">יוטיוב</a></li>`).join('')}
+    $('tlist').innerHTML=tCur.map((t,i)=>`<li data-t="${i}" data-k="${esc(t.k)}"><span class="n">${i+1}</span><span class="im" style="${t.cover?`background-image:url('${esc(t.cover)}')`:''}">${t.cover?'':'♪'}</span><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist||'')}</span></span><a href="https://www.youtube.com/results?search_query=${encodeURIComponent((t.artist||'')+' '+t.name)}" target="_blank" rel="noopener">יוטיוב</a></li>`).join('')}
   catch(e){if(g===tSrc)$('tlist').innerHTML='<li class="msg">לא הצלחנו לטעון את המצעד. בדקו את החיבור לאינטרנט ונסו שוב.</li>'}}
 // Put chart songs in the library (one item per song) and fill the chart's playlist
 function tToList(key,name,tracks){let L=lists.find(l=>l.auto===key);
@@ -651,8 +658,14 @@ function tToList(key,name,tracks){let L=lists.find(l=>l.auto===key);
   L.t=Date.now();const used=new Set(lists.flatMap(l=>l.ids)),ci=items[cur];items=items.filter(x=>!x.k||used.has(x.id)||x===ci);cur=ci?items.indexOf(ci):-1;
   save();saveLists();return L}
 function tList(){return tToList(tKey(tSrc),tSrc==='mix'?'🎛 מיקס: '+tMix.map(gName).join(', '):'🔥 '+gName(tSrc).replace(/^[^\u0590-\u05ffA-Za-z]+/,''),tCur)}
-$('trend').onclick=()=>{$('tsh').hidden=false;tLoad()};
-$('tx').onclick=()=>{$('tsh').hidden=true;draw()};
+$('trend').onclick=()=>{$('tsh').hidden=false;$('tlist').scrollTop=0;show();tLoad().then(tMark)};
+$('tx').onclick=()=>{$('tsh').hidden=true;draw();show()};
+// The song that plays gets a bold frame in the chart list too
+function tMark(){const k=items[cur]&&items[cur].k;$('tlist').querySelectorAll('li[data-k]').forEach(li=>li.classList.toggle('cur',!!k&&li.dataset.k===k))}
+// Small round "back to top" button above the bubble (in the chart screen and on the main page)
+function topBtn(){const inT=!$('tsh').hidden,y=inT?$('tlist').scrollTop:scrollY;$('totop').classList.toggle('off',y<400)}
+$('tlist').addEventListener('scroll',topBtn,{passive:true});addEventListener('scroll',topBtn,{passive:true});
+$('totop').onclick=()=>{if(!$('tsh').hidden)$('tlist').scrollTo({top:0,behavior:'smooth'});else scrollTo({top:0,behavior:'smooth'})};
 $('tsrc').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;tSrc=b.dataset.g;store.set('tSrc',tSrc);tLoad()};
 $('tmix').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const g=b.dataset.m;tMix=tMix.includes(g)?tMix.filter(x=>x!==g):[...tMix,g];if(!tMix.length)tMix=[g];store.set('tMix',tMix);tLoad()};
 $('tsave').onclick=()=>{if(!tCur.length)return;const L=tList();view=L.id;store.set('view',view);tDraw();draw();toast(`נשמרה הרשימה "${L.name}". היא תתעדכן לבד פעם ביום.`)};
