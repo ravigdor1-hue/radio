@@ -335,7 +335,7 @@ async function playAt(i,resume=true){
   const src=await srcFor(it);
   if(!src){toast('הקובץ כבר לא נמצא בטלפון. אפשר להוסיף אותו שוב.');draw();return}
   const m=media();
-  if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls();hls.loadSource(src);hls.attachMedia(m)}
+  if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls(window.appHlsCfg?appHlsCfg({}):{});window.appHlsBest&&appHlsBest(hls,Hls);hls.loadSource(src);hls.attachMedia(m)}
   else m.src=src;
   m.playbackRate=speed;
   const at=resume&&pos[it.id];

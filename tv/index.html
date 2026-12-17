@@ -431,7 +431,7 @@ function play(c,keepTried){
   const native=v.canPlayType('application/vnd.apple.mpegurl');
   // Listening only: use the phone's own HLS player when it has one, so playback doesn't depend on page scripts in the background.
   if(window.Hls&&Hls.isSupported()&&!(audioOnly&&native)&&!/\.(mp4|webm)(\?|$)/i.test(url)){
-    hls=new Hls({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});
+    hls=new Hls(window.appHlsCfg?appHlsCfg({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2}):{maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});window.appHlsBest&&appHlsBest(hls,Hls);
     hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!d.retried){d.retried=1;hls.recoverMediaError()}else{hls.destroy();hls=null;fail()}}});
     hls.loadSource(url);hls.attachMedia(v);
   }else if(native||/\.(mp4|webm)/i.test(url)){v.src=url}
@@ -502,7 +502,9 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
+  else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
+v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,select'))return;
   if(e.key==='ArrowDown'){e.preventDefault();step(1)}
