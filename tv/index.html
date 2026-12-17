@@ -49,6 +49,20 @@ body.noscroll{overflow:hidden}
 /* Android app floating window: show only the video */
 body.apppip{overflow:hidden}
 body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-ratio:auto}
+.tshift{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tshift[hidden]{display:none}
+.tsr{direction:ltr;display:flex;align-items:center;gap:6px}
+.tsr input{flex:1;min-width:0;accent-color:var(--acc)}
+.tsr button{flex:none;height:36px;min-width:42px;padding:0 8px;border-radius:18px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font-weight:700;font-size:13px}
+.tsr #tslive{color:var(--mute)}.tsr #tslive.on{background:#e53935;border-color:#e53935;color:#fff}
+.tsl{font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
+.csh{position:fixed;inset:0;z-index:60;background:#0009;display:flex;align-items:flex-end;justify-content:center}.csh[hidden]{display:none}
+.csh>div{background:var(--bg);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.csx{display:flex;justify-content:space-between;align-items:center}.csx h2{margin:0;font-size:20px}.csx button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.cso{display:flex;flex-direction:column;gap:6px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso span{font-size:14px;color:var(--mute);line-height:1.45}
+.cso code{font-size:15px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:8px;text-align:center}.csc{min-height:40px;border-radius:10px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500}
+.csn{margin:0;font-size:13px;color:var(--mute);text-align:center}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
@@ -178,6 +192,10 @@ footer a{color:var(--ink)}
       <video id="v" controls playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
+    </div>
+    <div class="tshift" id="tshift" hidden>
+      <div class="tsr"><button id="tsb30" aria-label="30 שניות אחורה">−30</button><button id="tsb10" aria-label="10 שניות אחורה">−10</button><input type="range" id="tsrange" min="0" max="1000" value="1000" aria-label="הרצה אחורה בשידור"><button id="tsf10" aria-label="10 שניות קדימה">+10</button><button id="tslive" class="on">● חי</button></div>
+      <div class="tsl" id="tslab"></div>
     </div>
     <div class="now">
       <div class="ch"><div class="ph" id="nlogo">TV</div><div><span class="live" id="nlive" hidden>שידור חי</span><div class="nrow"><h1 id="nname">לא נבחר ערוץ</h1><button id="favstar" class="nstar" aria-label="הוספה למועדפים" title="הוספה למועדפים" hidden>☆</button></div><div class="sub" id="nmeta"></div><div class="nprog" id="nprog"></div></div></div>
@@ -431,7 +449,7 @@ function play(c,keepTried){
   const native=v.canPlayType('application/vnd.apple.mpegurl');
   // Listening only: use the phone's own HLS player when it has one, so playback doesn't depend on page scripts in the background.
   if(window.Hls&&Hls.isSupported()&&!(audioOnly&&native)&&!/\.(mp4|webm)(\?|$)/i.test(url)){
-    hls=new Hls({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});
+    hls=new Hls(window.appHlsCfg?appHlsCfg({maxBufferLength:20,backBufferLength:90,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2}):{maxBufferLength:20,backBufferLength:90,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});window.appHlsBest&&appHlsBest(hls,Hls);
     hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!d.retried){d.retried=1;hls.recoverMediaError()}else{hls.destroy();hls=null;fail()}}});
     hls.loadSource(url);hls.attachMedia(v);
   }else if(native||/\.(mp4|webm)/i.test(url)){v.src=url}
@@ -472,14 +490,33 @@ const APP=window.RadioTVApp;
 function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
 if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
   addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');v.controls=!on;if(on&&v.paused)v.play().catch(()=>{})})}
-// Send the channel to a TV: the phone's cast picker (Chromecast / smart TV). Casting needs the stream address itself, so the player switches to it first.
-$('cast').onclick=async()=>{const v=$('v');
-  const help='אם הטלוויזיה לא מופיעה: בסמסונג אפשר לשקף את כל המסך דרך החלקה מלמעלה ← Smart View, או ב-Chrome דרך ⋮ ← העברה (Cast). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.';
-  if(!current){status('בחרו ערוץ ואז לחצו על "לטלוויזיה".');return}
-  if(!v.remote||!v.remote.prompt){status('הדפדפן הזה לא יודע לשדר לטלוויזיה. '+help);return}
+// Send the channel to a TV. Two ways: Google Cast (Chromecast / Google TV / Android TV) through the phone's cast picker,
+// or for TVs without Cast (Samsung, LG): mirror the phone screen, or open this site in the TV's own browser.
+function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=false;return sh}
+  sh=document.createElement('div');sh.id='csh';sh.className='csh';
+  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="שידור לטלוויזיה"><div class="csx"><h2>שידור לטלוויזיה</h2><button data-c="x" aria-label="סגירה">✕</button></div>
+  <button class="cso" data-c="cast"><b>📡 Chromecast / Google TV / Android TV</b><span id="cstat">הטלפון יחפש טלוויזיות ברשת. הערוץ ימשיך לרוץ בטלוויזיה גם כשהטלפון נעול.</span></button>
+  <div class="cso"><b>📺 סמסונג (Smart View) / LG / כל טלוויזיה אחרת</b><span>שיקוף מסך: החליקו מלמעלה למטה פעמיים ← Smart View (או "שיקוף מסך") ← בחרו את הטלוויזיה. אחר כך הפכו את הטלפון לרוחב והערוץ יתמלא על כל המסך.</span></div>
+  <div class="cso"><b>🌐 בלי טלפון: פותחים את האפליקציה בדפדפן של הטלוויזיה</b><span>בדפדפן של הטלוויזיה כתבו את הכתובת:</span><code dir="ltr">ravigdor1-hue.github.io/radio/tv</code><button data-c="copy" class="csc">העתקת הכתובת</button></div>
+  <p class="csn">הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.</p></div>`;
+  document.body.appendChild(sh);
+  sh.onclick=async e=>{if(e.target===sh)return sh.hidden=true;const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+    if(c==='x')return sh.hidden=true;
+    if(c==='copy'){try{await navigator.clipboard.writeText('https://ravigdor1-hue.github.io/radio/tv/');b.textContent='הועתק ✓'}catch(err){b.textContent='לא הצלחתי להעתיק'}return}
+    if(c==='cast')castNow($('cstat'))};
+  return sh}
+async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;status(t)};
+  if(!current){say('בחרו קודם ערוץ.');return}
+  if(!v.remote||!v.remote.prompt){say('הדפדפן הזה לא תומך ב-Chromecast. נסו את שיקוף המסך (Smart View).');return}
   if(audioOnly)setAudioOnly(false);
-  if(hls){hls.destroy();hls=null;v.src=srcUrl(current);v.play().catch(()=>{})}
-  try{await v.remote.prompt();status('משדר לטלוויזיה.')}catch(e){status(e&&e.name==='NotSupportedError'?'אי אפשר לשדר את הערוץ הזה ישירות לטלוויזיה. '+help:help)}};
+  // Cast needs the stream's own address, not the in-page player, so switch to it first
+  if(hls||!v.getAttribute('src')){if(hls){hls.destroy();hls=null}v.src=srcUrl(current);v.play().catch(()=>{})}
+  try{await v.remote.prompt();say('משדר לטלוויזיה. אפשר לנעול את הטלפון.')}
+  catch(e){const n=e&&e.name;
+    say(n==='NotFoundError'?'לא נמצאה ברשת טלוויזיה עם Chromecast. בסמסונג או LG השתמשו בשיקוף מסך (Smart View).':
+        n==='NotAllowedError'||n==='AbortError'?'החיפוש בוטל.':
+        n==='NotSupportedError'?'את הערוץ הזה אי אפשר לשלוח ישירות ל-Chromecast. נסו שיקוף מסך (Smart View).':'השליחה לטלוויזיה לא הצליחה. נסו שיקוף מסך (Smart View).')}}
+$('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
@@ -488,6 +525,22 @@ function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
+// ---------- Going back in the broadcast: when the channel keeps recent minutes, a bar under the picture lets you rewind and return to live
+{const tsM=()=>audioOnly?$('a'):$('v');let tsDrag=false;
+ const rng=m=>{const s=m.seekable;if(!s||!s.length)return null;const a=s.start(0),b=s.end(s.length-1);return isFinite(a)&&isFinite(b)&&b>a?[a,b]:null};
+ const mmss=t=>{t=Math.max(0,Math.round(t));const h=t/3600|0,mi=(t%3600)/60|0,se=t%60;return (h?h+':'+String(mi).padStart(2,'0'):mi)+':'+String(se).padStart(2,'0')};
+ const len=t=>t>=3600?`${Math.floor(t/3600)} שעות${t%3600>=600?' ו-'+Math.round(t%3600/60)+' דקות':''}`.replace(/^1 שעות/,'שעה'):`${Math.round(t/60)} דקות`;
+ function tsDraw(){const m=tsM(),r=rng(m),bar=$('tshift');if(!r||r[1]-r[0]<90||multi){bar.hidden=true;return}bar.hidden=false;
+  const behind=r[1]-m.currentTime,live=behind<30;$('tslive').classList.toggle('on',live);
+  if(!tsDrag)$('tsrange').value=Math.round((m.currentTime-r[0])/(r[1]-r[0])*1000);
+  $('tslab').textContent=(live?'בשידור חי':'לפני '+mmss(behind)+' מהשידור החי')+' · אפשר לחזור עד '+len(r[1]-r[0])}
+ const go=t=>{const m=tsM(),r=rng(m);if(!r)return;m.currentTime=Math.min(r[1]-3,Math.max(r[0]+2,t));if(m.paused)m.play().catch(()=>{});tsDraw()};
+ $('tsb30').onclick=()=>go(tsM().currentTime-30);$('tsb10').onclick=()=>go(tsM().currentTime-10);$('tsf10').onclick=()=>go(tsM().currentTime+10);
+ $('tslive').onclick=()=>{const r=rng(tsM());if(r)go(r[1]-8)};
+ $('tsrange').oninput=()=>{tsDrag=true;const m=tsM(),r=rng(m);if(r)$('tslab').textContent='לפני '+mmss(r[1]-(r[0]+(r[1]-r[0])*$('tsrange').value/1000))+' מהשידור החי'};
+ $('tsrange').onchange=()=>{tsDrag=false;const r=rng(tsM());if(r)go(r[0]+(r[1]-r[0])*$('tsrange').value/1000)};
+ for(const m of [$('v'),$('a')])for(const ev of ['timeupdate','durationchange','emptied','loadedmetadata'])m.addEventListener(ev,tsDraw);
+ setInterval(()=>{if(!document.hidden)tsDraw()},2000);}
 if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture)togglePip=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע. התחילו לנגן ערוץ ונסו שוב.'))};
 else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture'))togglePip=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
 if(togglePip){$('pip').hidden=false;$('pip').onclick=()=>{if(audioOnly){setAudioOnly(false);status('חזרנו לצפייה. לחצו שוב על חלון צף.');return}togglePip()}}
@@ -502,7 +555,9 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
+  else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
+v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,select'))return;
   if(e.key==='ArrowDown'){e.preventDefault();step(1)}

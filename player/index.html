@@ -49,6 +49,9 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .rb.big svg{width:30px;height:30px}
 .rb.on{border-color:var(--acc);color:var(--acc)}
 .rb small{font-size:12px;font-weight:700}
+.pvol{direction:ltr;display:flex;align-items:center;gap:10px;margin-top:10px;height:40px;padding:0 14px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--btn,#1e2330)}
+.pvol button{width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;flex:none}.pvol button svg{width:22px;height:22px}
+.pvol button.on{color:var(--acc)}.pvol input{flex:1;min-width:0;accent-color:var(--acc)}.pvol span{font-size:12px;color:var(--mute);width:32px;text-align:center;font-variant-numeric:tabular-nums}
 .opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
 .opt{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:12px;line-height:1.25;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .opt i{font-style:normal;font-size:18px}
@@ -179,6 +182,7 @@ body.hasmini main{padding-bottom:96px}
         <button class="rb" id="bnext" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button>
         <button class="rb" id="f10" aria-label="10 שניות קדימה"><small>+10</small></button>
       </div>
+      <div class="pvol"><button id="pmute" aria-pressed="false" aria-label="השתקה"></button><input type="range" id="pvr" min="0" max="100" step="1" aria-label="עוצמת שמע"><span id="pvn"></span></div>
       <div class="opts">
         <button class="opt" id="oshuf" aria-pressed="false"><i>🔀</i><span>ערבוב</span></button>
         <button class="opt" id="orep"><i>🔁</i><span>חזרה: כבוי</span></button>
@@ -327,7 +331,7 @@ addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}
 function tickYt(){$('tcur').textContent=fmt(ytTime);$('tdur').textContent=fmt(ytDur);if(!seeking&&ytDur)$('seek').value=Math.round(ytTime/ytDur*1000);miniProg(ytDur?ytTime/ytDur:0)}
 function playYt(it){const y=$('yt');y.hidden=false;ytTime=0;ytDur=0;
   y.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="YouTube"></iframe>`;
-  const f=y.querySelector('iframe');f.onload=()=>{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}}
+  const f=y.querySelector('iframe');f.onload=()=>{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');setTimeout(applyVol,800)}}
 async function playAt(i,resume=true){
   if(i<0||i>=items.length)return;
   saveNow();cur=i;const it=items[i];stopAll();
@@ -335,7 +339,7 @@ async function playAt(i,resume=true){
   const src=await srcFor(it);
   if(!src){toast('הקובץ כבר לא נמצא בטלפון. אפשר להוסיף אותו שוב.');draw();return}
   const m=media();
-  if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls();hls.loadSource(src);hls.attachMedia(m)}
+  if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls(window.appHlsCfg?appHlsCfg({}):{});window.appHlsBest&&appHlsBest(hls,Hls);hls.loadSource(src);hls.attachMedia(m)}
   else m.src=src;
   m.playbackRate=speed;
   const at=resume&&pos[it.id];
@@ -437,6 +441,18 @@ function songsSheet(L){const sel=new Set(L.ids);let q='';
     if(a.dataset.a==='all'){const vis=[...row.querySelectorAll('[data-s]')].map(b=>b.dataset.s);const allOn=vis.every(id=>sel.has(id));vis.forEach(id=>allOn?sel.delete(id):sel.add(id));drawRows();return}
     L.ids=[...L.ids.filter(id=>sel.has(id)),...items.map(x=>x.id).filter(id=>sel.has(id)&&!L.ids.includes(id))];saveLists();sh.remove();draw();toast(`ברשימה "${L.name}" יש עכשיו ${L.ids.length} שירים`)}}
 $('addsongs').onclick=()=>{const L=curList();if(L)songsSheet(L)};
+
+// ---------- Volume and mute for the player (kept between visits)
+let pVol=store.get('vol',1),pMute=store.get('mute',false);
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+      SPKX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></svg>';
+function applyVol(){for(const m of [au,vd]){m.volume=pVol;m.muted=pMute}
+  if(items[cur]&&items[cur].kind==='yt'){ytCmd('setVolume',[Math.round(pVol*100)]);ytCmd(pMute?'mute':'unMute')}
+  const off=pMute||pVol===0;$('pmute').innerHTML=off?SPKX:SPK;$('pmute').classList.toggle('on',off);$('pmute').setAttribute('aria-pressed',off);$('pmute').setAttribute('aria-label',off?'ביטול השתקה':'השתקה');
+  $('pvr').value=Math.round(pVol*100);$('pvn').textContent=off?'0':Math.round(pVol*100)}
+$('pvr').oninput=e=>{pVol=+e.target.value/100;if(pMute&&pVol>0)pMute=false;store.set('vol',pVol);store.set('mute',pMute);applyVol()};
+$('pmute').onclick=()=>{if(!pMute&&pVol===0){pVol=0.5;store.set('vol',pVol)}else{pMute=!pMute;store.set('mute',pMute)}applyVol()};
+applyVol();
 
 // ---------- Controls
 $('bplay').onclick=toggle;$('bnext').onclick=next;$('bprev').onclick=prev;
