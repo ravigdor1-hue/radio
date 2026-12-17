@@ -49,6 +49,13 @@ body.noscroll{overflow:hidden}
 /* Android app floating window: show only the video */
 body.apppip{overflow:hidden}
 body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-ratio:auto}
+.tshift{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tshift[hidden]{display:none}
+.tsr{direction:ltr;display:flex;align-items:center;gap:6px}
+.tsr input{flex:1;min-width:0;accent-color:var(--acc)}
+.tsr button{flex:none;height:36px;min-width:42px;padding:0 8px;border-radius:18px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font-weight:700;font-size:13px}
+.tsr #tslive{color:var(--mute)}.tsr #tslive.on{background:#e53935;border-color:#e53935;color:#fff}
+.tsl{font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
@@ -178,6 +185,10 @@ footer a{color:var(--ink)}
       <video id="v" controls playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
+    </div>
+    <div class="tshift" id="tshift" hidden>
+      <div class="tsr"><button id="tsb30" aria-label="30 שניות אחורה">−30</button><button id="tsb10" aria-label="10 שניות אחורה">−10</button><input type="range" id="tsrange" min="0" max="1000" value="1000" aria-label="הרצה אחורה בשידור"><button id="tsf10" aria-label="10 שניות קדימה">+10</button><button id="tslive" class="on">● חי</button></div>
+      <div class="tsl" id="tslab"></div>
     </div>
     <div class="now">
       <div class="ch"><div class="ph" id="nlogo">TV</div><div><span class="live" id="nlive" hidden>שידור חי</span><div class="nrow"><h1 id="nname">לא נבחר ערוץ</h1><button id="favstar" class="nstar" aria-label="הוספה למועדפים" title="הוספה למועדפים" hidden>☆</button></div><div class="sub" id="nmeta"></div><div class="nprog" id="nprog"></div></div></div>
@@ -431,7 +442,7 @@ function play(c,keepTried){
   const native=v.canPlayType('application/vnd.apple.mpegurl');
   // Listening only: use the phone's own HLS player when it has one, so playback doesn't depend on page scripts in the background.
   if(window.Hls&&Hls.isSupported()&&!(audioOnly&&native)&&!/\.(mp4|webm)(\?|$)/i.test(url)){
-    hls=new Hls(window.appHlsCfg?appHlsCfg({maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2}):{maxBufferLength:20,backBufferLength:10,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});window.appHlsBest&&appHlsBest(hls,Hls);
+    hls=new Hls(window.appHlsCfg?appHlsCfg({maxBufferLength:20,backBufferLength:90,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2}):{maxBufferLength:20,backBufferLength:90,manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2});window.appHlsBest&&appHlsBest(hls,Hls);
     hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!d.retried){d.retried=1;hls.recoverMediaError()}else{hls.destroy();hls=null;fail()}}});
     hls.loadSource(url);hls.attachMedia(v);
   }else if(native||/\.(mp4|webm)/i.test(url)){v.src=url}
@@ -488,6 +499,22 @@ function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
+// ---------- Going back in the broadcast: when the channel keeps recent minutes, a bar under the picture lets you rewind and return to live
+{const tsM=()=>audioOnly?$('a'):$('v');let tsDrag=false;
+ const rng=m=>{const s=m.seekable;if(!s||!s.length)return null;const a=s.start(0),b=s.end(s.length-1);return isFinite(a)&&isFinite(b)&&b>a?[a,b]:null};
+ const mmss=t=>{t=Math.max(0,Math.round(t));const h=t/3600|0,mi=(t%3600)/60|0,se=t%60;return (h?h+':'+String(mi).padStart(2,'0'):mi)+':'+String(se).padStart(2,'0')};
+ const len=t=>t>=3600?`${Math.floor(t/3600)} שעות${t%3600>=600?' ו-'+Math.round(t%3600/60)+' דקות':''}`.replace(/^1 שעות/,'שעה'):`${Math.round(t/60)} דקות`;
+ function tsDraw(){const m=tsM(),r=rng(m),bar=$('tshift');if(!r||r[1]-r[0]<90||multi){bar.hidden=true;return}bar.hidden=false;
+  const behind=r[1]-m.currentTime,live=behind<30;$('tslive').classList.toggle('on',live);
+  if(!tsDrag)$('tsrange').value=Math.round((m.currentTime-r[0])/(r[1]-r[0])*1000);
+  $('tslab').textContent=(live?'בשידור חי':'לפני '+mmss(behind)+' מהשידור החי')+' · אפשר לחזור עד '+len(r[1]-r[0])}
+ const go=t=>{const m=tsM(),r=rng(m);if(!r)return;m.currentTime=Math.min(r[1]-3,Math.max(r[0]+2,t));if(m.paused)m.play().catch(()=>{});tsDraw()};
+ $('tsb30').onclick=()=>go(tsM().currentTime-30);$('tsb10').onclick=()=>go(tsM().currentTime-10);$('tsf10').onclick=()=>go(tsM().currentTime+10);
+ $('tslive').onclick=()=>{const r=rng(tsM());if(r)go(r[1]-8)};
+ $('tsrange').oninput=()=>{tsDrag=true;const m=tsM(),r=rng(m);if(r)$('tslab').textContent='לפני '+mmss(r[1]-(r[0]+(r[1]-r[0])*$('tsrange').value/1000))+' מהשידור החי'};
+ $('tsrange').onchange=()=>{tsDrag=false;const r=rng(tsM());if(r)go(r[0]+(r[1]-r[0])*$('tsrange').value/1000)};
+ for(const m of [$('v'),$('a')])for(const ev of ['timeupdate','durationchange','emptied','loadedmetadata'])m.addEventListener(ev,tsDraw);
+ setInterval(()=>{if(!document.hidden)tsDraw()},2000);}
 if(document.pictureInPictureEnabled&&!v0.disablePictureInPicture)togglePip=()=>{(document.pictureInPictureElement?document.exitPictureInPicture():v0.requestPictureInPicture()).catch(()=>status('הדפדפן לא איפשר חלון צף כרגע. התחילו לנגן ערוץ ונסו שוב.'))};
 else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('picture-in-picture'))togglePip=()=>v0.webkitSetPresentationMode(v0.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
 if(togglePip){$('pip').hidden=false;$('pip').onclick=()=>{if(audioOnly){setAudioOnly(false);status('חזרנו לצפייה. לחצו שוב על חלון צף.');return}togglePip()}}
