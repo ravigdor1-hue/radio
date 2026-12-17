@@ -8,8 +8,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
-<link rel="apple-touch-icon" href="../tvicon-apple-touch.png">
-<link rel="icon" href="../tvicon-192.png">
+<link rel="apple-touch-icon" href="../appicon-apple-touch.png">
+<link rel="icon" href="../appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -497,7 +497,7 @@ $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dat
 // In the floating window, next/previous cycle through channels 11-15 when one of them is playing
 const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
 const ms=navigator.mediaSession;
-function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../tvicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
+function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../appicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
 if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));

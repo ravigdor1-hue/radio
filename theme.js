@@ -51,7 +51,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){rep
 addEventListener('pageshow',function(e){if(e.persisted)repaint()});
 document.addEventListener('resume',repaint);
 // Settings: gear button at the top-left with color themes and "check for updates"
-var VERSION='1.29';
+var VERSION='1.30';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
