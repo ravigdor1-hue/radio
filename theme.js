@@ -52,6 +52,7 @@ addEventListener('pageshow',function(e){if(e.persisted)repaint()});
 document.addEventListener('resume',repaint);
 // Settings: gear button at the top-left with color themes and "check for updates"
 // "Maximum quality" (on unless turned off): streams start and stay at their best level
+window.appAutoPip=function(){try{return localStorage.getItem('app.autopip')!=='0'}catch(e){return true}};
 window.appHQ=function(){try{return localStorage.getItem('app.hq')!=='0'}catch(e){return true}};
 window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var o={};for(var k in base)o[k]=base[k];
  o.capLevelToPlayerSize=false;o.startLevel=-1;o.abrEwmaDefaultEstimate=12e6;o.abrBandWidthFactor=0.95;o.abrBandWidthUpFactor=0.9;o.testBandwidth=false;
@@ -59,7 +60,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.31';
+var VERSION='1.32';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -73,10 +74,12 @@ function settings(){
  sh.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="setT"><div class="seth"><h2 id="setT">הגדרות</h2><button type="button" class="setx" aria-label="סגירה">✕</button></div>'+
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
+  '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
+ var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}

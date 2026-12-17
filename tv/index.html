@@ -555,7 +555,7 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!window.appAutoPip||appAutoPip())&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
   else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
 v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
 addEventListener('keydown',e=>{
