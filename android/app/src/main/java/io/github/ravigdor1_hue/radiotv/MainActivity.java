@@ -14,7 +14,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.WebResourceResponse;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -30,11 +42,25 @@ public class MainActivity extends Activity {
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
+    private static final String FILE_PATH = "/radio/__appfile/";
+    /** Files handed to the app ("Open with" / Share), served to the page at FILE_PATH + id. */
+    private final Map<String, Uri> files = new HashMap<>();
+    private final Map<String, String> fileTypes = new HashMap<>();
+    private final JSONArray pending = new JSONArray();
+    private int nextId = 1;
 
     /** Called from the page: true while a video (not audio-only) is playing. */
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
         @JavascriptInterface public boolean isApp() { return true; }
+        /** Files waiting to be played: [{url,name,type}]. Each call hands them over once. */
+        @JavascriptInterface public String pendingFiles() {
+            synchronized (pending) {
+                String out = pending.toString();
+                while (pending.length() > 0) pending.remove(0);
+                return out;
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -52,9 +78,15 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " RadioTVApp/2");
+        s.setUserAgentString(s.getUserAgentString() + " RadioTVApp/3");
         web.addJavascriptInterface(new Bridge(), "RadioTVApp");
+        if (Build.VERSION.SDK_INT >= 24) {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return serveFile(r.getUrl()); }
+            });
+        }
         web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serveFile(r.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("ravigdor1-hue.github.io".equals(u.getHost())) return false;
@@ -73,9 +105,87 @@ public class MainActivity extends Activity {
             @Override public void onHideCustomView() { exitFull(); }
         });
         Uri data = getIntent().getData();
-        if (saved != null) web.restoreState(saved);
+        boolean opened = takeFiles(getIntent());
+        if (opened) web.loadUrl(START + "player/?open=1");
+        else if (saved != null) web.restoreState(saved);
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
         updatePipParams();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (takeFiles(intent)) {
+            String cur = web.getUrl();
+            if (cur != null && cur.contains("/radio/player/")) web.evaluateJavascript("window.appOpenFiles&&appOpenFiles()", null);
+            else web.loadUrl(START + "player/?open=1");
+            return;
+        }
+        Uri data = intent.getData();
+        if (data != null && "ravigdor1-hue.github.io".equals(data.getHost())) web.loadUrl(data.toString());
+    }
+
+    /** Collects music files from an "Open with" (VIEW) or Share (SEND) intent. */
+    private boolean takeFiles(Intent in) {
+        if (in == null || in.getAction() == null) return false;
+        List<Uri> uris = new ArrayList<>();
+        String a = in.getAction();
+        if (Intent.ACTION_VIEW.equals(a)) {
+            Uri d = in.getData();
+            if (d != null && ("content".equals(d.getScheme()) || "file".equals(d.getScheme()))) uris.add(d);
+        } else if (Intent.ACTION_SEND.equals(a)) {
+            Uri d = in.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (d != null) uris.add(d);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(a)) {
+            ArrayList<Uri> l = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (l != null) uris.addAll(l);
+        }
+        if (uris.isEmpty()) return false;
+        synchronized (pending) {
+            for (Uri u : uris) {
+                String id = String.valueOf(nextId++);
+                String type = in.getType();
+                try { String t = getContentResolver().getType(u); if (t != null) type = t; } catch (Exception ignored) {}
+                if (type == null || type.endsWith("/*")) type = "audio/mpeg";
+                files.put(id, u); fileTypes.put(id, type);
+                try {
+                    JSONObject o = new JSONObject();
+                    o.put("url", "https://ravigdor1-hue.github.io" + FILE_PATH + id);
+                    o.put("name", displayName(u));
+                    o.put("type", type);
+                    pending.put(o);
+                } catch (Exception ignored) {}
+            }
+        }
+        return true;
+    }
+
+    private String displayName(Uri u) {
+        String name = null;
+        if ("content".equals(u.getScheme())) {
+            try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) name = c.getString(0);
+            } catch (Exception ignored) {}
+        }
+        if (name == null) name = u.getLastPathSegment();
+        return name == null ? "song.mp3" : name;
+    }
+
+    /** Serves a handed-over file to the page (same origin, so the page can fetch it). */
+    private WebResourceResponse serveFile(Uri url) {
+        if (url == null || !"ravigdor1-hue.github.io".equals(url.getHost()) || url.getPath() == null || !url.getPath().startsWith(FILE_PATH)) return null;
+        String id = url.getPath().substring(FILE_PATH.length());
+        Uri u = files.get(id);
+        Map<String, String> h = new HashMap<>();
+        h.put("Access-Control-Allow-Origin", "*");
+        h.put("Cache-Control", "no-store");
+        try {
+            if (u == null) throw new Exception("gone");
+            InputStream in = getContentResolver().openInputStream(u);
+            return new WebResourceResponse(fileTypes.get(id), null, 200, "OK", h, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new java.io.ByteArrayInputStream(new byte[0]));
+        }
     }
 
     private void exitFull() {
