@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d2530">
 <script src="theme.js"></script>
+<script src="world.js"></script>
 <link rel="apple-touch-icon" href="appicon-apple-touch.png">
 <link rel="icon" href="appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,8 +66,11 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 .eq i:nth-child(2){animation-delay:.3s}.eq i:nth-child(3){animation-delay:.6s}
 @keyframes eq{from{height:3px}to{height:12px}}
 /* tabs */
+.wbar{display:flex;gap:8px;margin-bottom:14px}.wbar[hidden]{display:none}
+.wbar button{border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+.wpick{flex:1;min-width:0;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 18px;min-height:44px}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 14px;min-height:44px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .search{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .search input{flex:1 1 220px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
@@ -111,6 +115,7 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
  <button role="tab" data-tab="il" aria-selected="true">ישראל</button>
  <button role="tab" data-tab="us" aria-selected="false">אמריקה</button>
  <button role="tab" data-tab="eu" aria-selected="false">אירופה</button>
+ <button role="tab" data-tab="world" aria-selected="false">מהעולם</button>
  <button role="tab" data-tab="fav" aria-selected="false">מועדפים</button>
  <button role="tab" data-tab="find" aria-selected="false">חיפוש תחנות</button>
 </div>
@@ -118,6 +123,7 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
  <input id="q" type="search" placeholder="שם תחנה, ז'אנר או עיר (למשל: jazz, מזרחית, BBC)" autocomplete="off">
  <button>חיפוש</button>
 </form>
+<div class="wbar" id="wbar" hidden><button id="wpick" class="wpick">🌍 בחרו מדינה ▾</button><button id="wglobe">🌍 גלובוס</button></div>
 <div class="grid" id="grid"></div>
 <p class="note">בלשונית החיפוש אפשר למצוא כל תחנה מכל מדינה. החיפוש והגיבוי האוטומטי לכתובות שידור מגיעים ממאגר התחנות הפתוח Radio Browser. אם תחנה לא עולה, האפליקציה מחפשת לה כתובת חלופית לבד.</p>
 </div>
@@ -174,6 +180,7 @@ const au=$('#au'),play=$('#play'),titleEl=$('#title'),statusEl=$('#status'),grid
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let favs=store.get('radio.favs',[]);   // array of station objects
+let wsel=store.get('radio.world',null),worldRes=[],rbCountries=null;
 let tab='il',results=[],cur=null,tries=[],tryIdx=0,stallT=null;
 const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
@@ -200,16 +207,16 @@ function card(st,i){const on=cur&&cur.id===st.id;
  return `<div class="card${on?' on':''}"><button class="fq" data-i="${i}" aria-label="נגן ${esc(st.name)}" style="border:0;padding:0">${face}</button>
  <button class="t" data-i="${i}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(st.name)}${on&&!au.paused?'<span class="eq"><i></i><i></i><i></i></span>':''}</b><small>${sub}</small></button>
  <button class="fav" data-f="${i}" aria-pressed="${isFav(st)}" aria-label="מועדף">${isFav(st)?ICON.heart:ICON.heartO}</button></div>`}
-function list(){return {il:IL,us:US,eu:EU,fav:favs,find:results}[tab]}
-function render(msg){const L=list();$('#sform').hidden=tab!=='find';
+function list(){return {il:IL,us:US,eu:EU,fav:favs,find:results,world:worldRes}[tab]}
+function render(msg){const L=list();$('#sform').hidden=tab!=='find';$('#wbar').hidden=tab!=='world';
  if(msg){grid.innerHTML=`<p class="empty">${esc(msg)}</p>`;return}
- if(!L.length){grid.innerHTML=`<p class="empty">${tab==='fav'?'עוד אין מועדפים. לחצו על הלב ליד תחנה כדי לשמור אותה כאן.':'חפשו תחנה מכל העולם לפי שם, סגנון או מדינה.'}</p>`;return}
+ if(!L.length){grid.innerHTML=`<p class="empty">${tab==='world'?'בחרו מדינה מהרשימה או מהגלובוס כדי לראות את התחנות שלה.':tab==='fav'?'עוד אין מועדפים. לחצו על הלב ליד תחנה כדי לשמור אותה כאן.':'חפשו תחנה מכל העולם לפי שם, סגנון או מדינה.'}</p>`;return}
  grid.innerHTML=L.map(card).join('')}
 grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=list();
  if(b.dataset.f!==undefined){const st=L[+b.dataset.f];favs=isFav(st)?favs.filter(f=>f.id!==st.id):[...favs,st];store.set('radio.favs',favs);render();return}
  const st=L[+b.dataset.i];if(cur&&cur.id===st.id)toggle();else tune(st)});
 document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;
- document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));render();if(tab==='find')$('#q').focus()}));
+ document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));render();if(tab==='find')$('#q').focus();if(tab==='world'&&!worldRes.length&&wsel)loadWorld()}));
 
 /* radio browser */
 async function rb(path){for(const h of API){try{const r=await fetch(h+path);if(r.ok)return await r.json()}catch{}}throw new Error('net')}
@@ -219,6 +226,31 @@ $('#sform').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q
   let t=[];if(r.length<5)t=await rb(`/json/stations/search?tag=${encodeURIComponent(q.toLowerCase())}&hidebroken=true&order=clickcount&reverse=true&limit=30`).catch(()=>[]);
   const seen=new Set();results=[...r,...t].filter(s=>!seen.has(s.stationuuid)&&seen.add(s.stationuuid)).map(fromRB);render(results.length?'':'לא נמצאו תחנות. נסו מילה אחרת.')}
  catch{render('אין חיבור למאגר התחנות כרגע. בדקו את החיבור לאינטרנט ונסו שוב.')}});
+
+/* radio from the world: country / state picker with search and globe (shared world.js) */
+async function rbCounts(){if(rbCountries)return rbCountries;const r=await rb('/json/countries');const m={},names={};
+ r.forEach(c=>{const cc=(c.iso_3166_1||'').toLowerCase();if(cc.length===2&&c.stationcount){m[cc]=(m[cc]||0)+c.stationcount;if(!names[cc])names[cc]=c.name}});return rbCountries={m,names}}
+const wOpts=()=>({title:'רדיו מהעולם: מדינה או אזור',unit:'תחנות',
+ counts:async()=>(await rbCounts()).m,
+ subs:async cc=>{const {names}=await rbCounts();if(!names[cc])return [];
+  const r=await rb(`/json/states/${encodeURIComponent(names[cc])}/?order=stationcount&reverse=true&hidebroken=true`);
+  return r.filter(x=>x.name&&x.stationcount>=2).slice(0,150).map(x=>({key:x.name,name:x.name,n:x.stationcount,kids:[]})).sort((a,b)=>a.name.localeCompare(b.name))},
+ searchSubs:async q=>{const {names}=await rbCounts();const back={};for(const k in names)back[names[k]]=k;
+  const r=await rb(`/json/states/${encodeURIComponent(q)}?order=stationcount&reverse=true&hidebroken=true`);
+  return r.filter(x=>back[x.country]&&x.stationcount).slice(0,40).map(x=>({cc:back[x.country],key:x.name,name:x.name,n:x.stationcount,path:WorldPick.cname(back[x.country])}))},
+ sel:wsel?{cc:wsel.cc,key:wsel.state||''}:null,
+ onPick:({cc,key})=>{wsel=cc?{cc,state:key}:null;store.set('radio.world',wsel);loadWorld()}});
+function wlabel(){$('#wpick').textContent=wsel&&window.WorldPick?`${WorldPick.flag(wsel.cc)} ${WorldPick.cname(wsel.cc)}${wsel.state?' › '+wsel.state:''} ▾`:'🌍 בחרו מדינה ▾'}
+async function loadWorld(){wlabel();
+ if(!wsel){worldRes=[];if(tab==='world')render();return}
+ const my=wsel;if(tab==='world')render('טוען תחנות…');
+ try{const r=await rb(`/json/stations/search?countrycode=${my.cc.toUpperCase()}${my.state?'&state='+encodeURIComponent(my.state)+'&stateExact=true':''}&hidebroken=true&order=clickcount&reverse=true&limit=300`);
+  if(my!==wsel)return;const seen=new Set();worldRes=r.filter(x=>!seen.has(x.stationuuid)&&seen.add(x.stationuuid)).map(fromRB);
+  if(tab==='world')render(worldRes.length?'':'לא נמצאו תחנות כאן. נסו מדינה או אזור אחר.')}
+ catch{if(tab==='world')render('אין חיבור למאגר התחנות כרגע. בדקו את החיבור לאינטרנט ונסו שוב.')}}
+$('#wpick').addEventListener('click',()=>WorldPick.open(wOpts(),wsel&&wsel.cc));
+$('#wglobe').addEventListener('click',()=>WorldPick.globe(wOpts()));
+wlabel();
 
 /* playback with automatic fallback */
 function setStatus(t,err){statusEl.textContent=t;statusEl.className=err?'err':''}

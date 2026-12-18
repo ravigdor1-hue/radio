@@ -110,6 +110,14 @@ body.hasmini main{padding-bottom:96px}
 .lyr .msg{color:#ffffffaa;font-weight:400;font-size:15px}
 .lyr.plain p{color:#ffffffdd;font-weight:500;font-size:16px;cursor:default}
 .stage #yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yts{width:100%;min-height:48px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:16px;font-weight:500}
+.ysh .q{display:flex;gap:8px;padding:10px 14px}.ysh .q input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
+.ysh .q button{height:44px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);padding:0 16px;font-weight:500}
+.ysh li .yi{width:80px;height:45px;border-radius:8px;flex:none;background:var(--btn,#1e2330) center/cover}
+.ysh li button.ya{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--acc);font-size:20px}
+.ysh .setup{padding:4px 16px 20px;overflow-y:auto}.ysh .setup ol{padding-inline-start:20px;display:block;overflow:visible}.ysh .setup li{display:list-item;background:none;border:0;padding:4px 0;cursor:default;font-size:14px;line-height:1.5}
+.ysh .setup ol{list-style:decimal;padding-bottom:0;flex:none}.ysh .setup a{color:var(--acc);display:inline;border:0;padding:0;min-height:0;border-radius:0;font-size:inherit;text-decoration:underline}.ysh .setup li span{display:inline;font-size:inherit;color:inherit;white-space:normal}.ysh .setup .kr{display:flex;gap:8px;margin-top:10px}.ysh .setup .kr input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;direction:ltr}
+.ysh .setup .kr button{height:44px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);padding:0 16px}
 .trend{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:14px;min-height:60px;border-radius:16px;border:0;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000));color:var(--on-acc,#fff);font-size:17px;font-weight:700}
 .trend small{font-size:12px;font-weight:400;opacity:.85}
 .tsh{position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column}
@@ -141,7 +149,7 @@ body.hasmini main{padding-bottom:96px}
 .newpl{display:flex;gap:8px;margin:8px 0}
 .newpl input{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
 .newpl button{height:42px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);padding:0 16px}
-.pick{position:fixed;inset:0;z-index:30;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+.pick{position:fixed;inset:0;z-index:40;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 .pick>div{background:var(--bg);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px;max-height:70vh;overflow:auto}
 .pick h3{margin:0 0 10px;font-size:17px}
 .pick .row{display:flex;flex-direction:column;gap:6px}
@@ -202,6 +210,7 @@ body.hasmini main{padding-bottom:96px}
       <label>🎵 קבצים מהטלפון<input type="file" id="files" accept="audio/*,video/*,.lrc,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.mp4,.mkv,.webm,.mov" multiple></label>
       <label>📁 תיקייה שלמה<input type="file" id="dir" webkitdirectory multiple></label>
     </div>
+    <button class="yts" id="yts">🔎 חיפוש שיר ביוטיוב</button>
     <div class="link"><input id="url" type="url" inputmode="url" placeholder="קישור יוטיוב, או קישור ישיר ל-mp3 / mp4 / m3u8" aria-label="קישור לשידור או קובץ"><button id="addurl">הוספה</button></div>
     <p class="hint">הקבצים נשמרים בטלפון שלך בלבד, והנגן זוכר איפה עצרת בכל קובץ. אפשר להוסיף גם קובץ מילים (‎.lrc) עם אותו שם של השיר.</p>
     <button class="trend" id="trend">🔥 להיטים וטרנדים<small>מצעדים מתעדכנים, ז׳אנרים ומיקס אוטומטי</small></button>
@@ -211,6 +220,12 @@ body.hasmini main{padding-bottom:96px}
     <ul class="list" id="list"></ul>
   </section>
 </main>
+<div class="tsh ysh" id="ysh" hidden role="dialog" aria-modal="true" aria-label="חיפוש ביוטיוב">
+  <header><h2>🔎 חיפוש ביוטיוב<small id="yinfo"></small></h2><button class="x" id="yx" aria-label="סגירה">✕</button></header>
+  <div class="q" id="yq"><input id="yin" type="search" placeholder="שם השיר או הזמר" enterkeyhint="search"><button id="ygo">חיפוש</button></div>
+  <div class="setup" id="ysetup" hidden></div>
+  <ol id="ylist"></ol>
+</div>
 <div class="tsh" id="tsh" hidden role="dialog" aria-modal="true" aria-label="להיטים וטרנדים">
   <header><h2>🔥 להיטים עכשיו<small id="tupd"></small></h2><button class="x" id="tx" aria-label="סגירה">✕</button></header>
   <div class="src" id="tsrc"></div>
@@ -557,7 +572,8 @@ async function audioPip(){const v=$('pipv');
 $('pipv').addEventListener('leavepictureinpicture',()=>{pipOn=false});
 setInterval(()=>{if(pipOn)drawPip()},400);
 // Leaving the app while a song plays: try to open the small window by itself (works when the phone allows it)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&items[cur]&&!isVideo(items[cur])&&!au.paused&&!document.pictureInPictureElement)audioPip().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!window.appAutoPip||appAutoPip())&&items[cur]&&!isVideo(items[cur])&&!media().paused&&!document.pictureInPictureElement)audioPip().catch(()=>{})}
+  else if(pipOn&&document.pictureInPictureElement===$('pipv'))document.exitPictureInPicture().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
 function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);
@@ -638,6 +654,37 @@ if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setAc
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);
   h('seekbackward',()=>{media().currentTime-=10});h('seekforward',()=>{media().currentTime+=10});
   h('seekto',d=>{media().currentTime=d.seekTime})}
+
+// ---------- YouTube search (official YouTube Data API with the user's own free key); results play in the official embedded player
+let ytKey=store.get('ytkey','');
+function ySetup(){const S=$('ysetup');S.hidden=false;$('ylist').innerHTML='';
+  S.innerHTML=`<p style="margin:0 0 6px">כדי לחפש צריך מפתח חינמי מגוגל (פעם אחת, בערך 5 דקות):</p><ol>
+  <li>היכנסו ל-<a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> עם חשבון הגוגל שלכם וצרו פרויקט חדש (שם כלשהו, למשל "נגן").</li>
+  <li>פתחו את <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> ולחצו "Enable" (הפעלה).</li>
+  <li>עברו ל-<a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> ← "Create credentials" ← "API key", והעתיקו את המפתח.</li>
+  <li>מומלץ: ליד המפתח לחצו "Edit", ותחת "Website restrictions" הוסיפו <span dir="ltr">ravigdor1-hue.github.io/*</span>, כדי שרק האפליקציה הזאת תוכל להשתמש בו.</li>
+  <li>הדביקו את המפתח כאן:</li></ol>
+  <div class="kr"><input id="ykey" placeholder="AIza..." autocomplete="off" spellcheck="false"><button id="ykok">שמירה</button></div>
+  <p class="hint">המפתח נשמר רק בטלפון שלכם. החשבון החינמי מאפשר בערך 100 חיפושים ביום.</p>`;
+  $('ykok').onclick=()=>{const k=$('ykey').value.trim();if(!/^[\w-]{30,}$/.test(k)){toast('המפתח לא נראה תקין');return}ytKey=k;store.set('ytkey',k);S.hidden=true;toast('המפתח נשמר');$('yin').focus()}}
+const unent=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+let yRes=[];
+async function ySearch(){const q=$('yin').value.trim();if(!q)return;if(!ytKey){ySetup();return}
+  $('ysetup').hidden=true;$('ylist').innerHTML='<li class="msg">מחפש…</li>';
+  try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'20',q,key:ytKey}));
+    const j=await r.json();
+    if(j.error){const why=(j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';
+      $('ylist').innerHTML=`<li class="msg">${/quota/i.test(why)?'נגמרה מכסת החיפושים להיום. היא מתחדשת מחר.':/keyInvalid|badRequest|API_KEY|forbidden|accessNotConfigured/i.test(why+j.error.message)?'המפתח לא עובד. בדקו שהפעלתם את YouTube Data API v3 ושהמפתח הועתק נכון.':'החיפוש נכשל: '+esc(j.error.message||'')}</li><li class="msg"><button class="tsb" id="yreset">החלפת המפתח</button></li>`;
+      const rb=$('yreset');if(rb)rb.onclick=()=>{ytKey='';store.set('ytkey','');ySetup()};return}
+    yRes=(j.items||[]).map(x=>({yt:x.id.videoId,name:unent(x.snippet.title),artist:unent(x.snippet.channelTitle),cover:(x.snippet.thumbnails.medium||x.snippet.thumbnails.default||{}).url}));
+    $('ylist').innerHTML=yRes.map((t,i)=>`<li data-y="${i}"><span class="yi" style="background-image:url('${esc(t.cover||'')}')"></span><span class="tx"><b>${esc(t.name)}</b><span>${esc(t.artist)}</span></span><button class="ya" data-ya="${i}" aria-label="הוספה לרשימה">＋</button></li>`).join('')||'<li class="msg">לא נמצאו תוצאות</li>'}
+  catch(e){$('ylist').innerHTML='<li class="msg">אין חיבור לאינטרנט, או שהחיפוש נחסם.</li>'}}
+function yItem(t){let it=items.find(x=>x.yt===t.yt&&!x.k);if(!it){it={id:uid(),src:'url',url:'https://www.youtube.com/watch?v='+t.yt,yt:t.yt,kind:'yt',name:t.name,artist:t.artist,cover:`https://i.ytimg.com/vi/${t.yt}/mqdefault.jpg`};items.push(it);if(curList())curList().ids.push(it.id);save();saveLists()}return it}
+$('yts').onclick=()=>{$('ysh').hidden=false;if(!ytKey)ySetup();else{$('ysetup').hidden=true;$('yin').focus()}};
+$('yx').onclick=()=>{$('ysh').hidden=true;draw();show()};
+$('ygo').onclick=ySearch;$('yin').addEventListener('keydown',e=>{if(e.key==='Enter')ySearch()});
+$('ylist').onclick=e=>{const a=e.target.closest('[data-ya]');if(a){const it=yItem(yRes[+a.dataset.ya]);draw();addSheet(it);return}
+  const li=e.target.closest('[data-y]');if(!li)return;const it=yItem(yRes[+li.dataset.y]);draw();$('ysh').hidden=true;playAt(items.indexOf(it),false);scrollTo({top:0,behavior:'smooth'})};
 
 // ---------- Hits and trends: current charts (Israel from Apple Music, world and genres from Deezer), 30 second previews.
 // A saved chart is a playlist that refreshes itself once a day.

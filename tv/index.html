@@ -8,6 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
+<script src="../world.js" defer></script>
 <link rel="apple-touch-icon" href="../appicon-apple-touch.png">
 <link rel="icon" href="../appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,6 +80,7 @@ button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso spa
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .filters[hidden]{display:none}
+.cpick{flex:1;min-width:0;justify-content:space-between;font-size:16px}.cpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px;max-width:100%}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px}
@@ -220,7 +222,8 @@ footer a{color:var(--ink)}
 
   <nav class="tabs" id="tabs"></nav>
   <div class="filters" id="filters" hidden>
-    <select id="country" aria-label="מדינה"></select>
+    <button class="btn cpick" id="cpick" aria-label="בחירת מדינה">🌐 כל המדינות ▾</button>
+    <button class="btn" id="globeBtn">🌍 בחר מהגלובוס</button>
   </div>
   <div class="chips" id="chips"></div>
   <div class="load" id="load" hidden><i></i></div>
@@ -303,6 +306,7 @@ async function fetchText(path,onProg){
 
 // state
 let israel=[],world=null,favs=store.get('favs',[]),recent=store.get('recent',[]);
+let region=store.get('region',null),regionList=null;
 let tab=store.get('tab','il'),country=store.get('country',''),cat='',query='',shown=0,list=[],current=null,hls=null,timer=null;
 const PAGE=96;
 
@@ -314,7 +318,7 @@ function source(){
   if(query)return world||israel;
   if(tab==='fav')return favs;
   if(tab==='recent')return recent;
-  if(tab==='world')return world?world.filter(c=>!country||c.cc===country):[];
+  if(tab==='world'){if(region&&region.key)return regionList||[];return world?world.filter(c=>!country||c.cc===country):[]}
   return israel;
 }
 function refresh(){
@@ -331,7 +335,7 @@ function refresh(){
   shown=0;$('grid').innerHTML='';
   let info='';
   if(query)info=world?`${list.length} ערוצים נמצאו עבור "${query}"`:'מחפש בערוצי ישראל, שאר העולם עדיין נטען…';
-  else if(tab==='world')info=world?`${flag(country)} ${country?cname(country):'כל המדינות'} · ${list.length} ערוצים`:'טוען את רשימת הערוצים העולמית…';
+  else if(tab==='world')info=region&&region.key?(regionList?`${flag(country)} ${cname(country)} › ${region.name} · ${list.length} ערוצים`:`טוען ערוצים של ${region.name}…`):world?`${flag(country)} ${country?cname(country):'כל המדינות'} · ${list.length} ערוצים`:'טוען את רשימת הערוצים העולמית…';
   else if(tab==='fav'&&!list.length)info='';
   else if(favMode())info=`${list.length} ערוצים · לחיצה ארוכה על ערוץ מאפשרת לסדר את המועדפים`;
   else info=`${list.length} ערוצים`;
@@ -391,7 +395,6 @@ $('grid').onpointerup=endPress;$('grid').onpointercancel=endPress;
 $('sortdone').onclick=()=>{sorting=false;refresh()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;refresh()};
 let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value.trim();cat='';refresh()},200)};
-$('country').onchange=e=>{country=e.target.value;store.set('country',country);cat='';refresh()};
 
 const slim=c=>({id:c.id,name:c.name,he:c.he,logo:c.logo,cats:c.cats,cc:c.cc,url:c.url,q:c.q,notFull:c.notFull});
 const isFav=c=>favs.some(f=>f.url===c.url);
@@ -555,7 +558,7 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!window.appAutoPip||appAutoPip())&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
   else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
 v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
 addEventListener('keydown',e=>{
@@ -572,10 +575,49 @@ function sortIL(arr){
   return arr.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)).filter(c=>!seen.has(c.url)&&seen.add(c.url));
 }
 function fillCountries(){
-  const n={};world.forEach(c=>n[c.cc]=(n[c.cc]||0)+1);
-  const cs=Object.keys(n).filter(Boolean).map(cc=>[cc,cname(cc)]).sort((a,b)=>a[1].localeCompare(b[1],'he'));
-  $('country').innerHTML=`<option value="">🌐 כל המדינות (${world.length})</option>`+cs.map(([cc,nm])=>`<option value="${esc(cc)}"${cc===country?' selected':''}>${flag(cc)} ${esc(nm)} (${n[cc]})</option>`).join('');
+  $('cpick').innerHTML=`<span>${flag(country)} ${esc(country?cname(country):'כל המדינות')}${region&&region.key?' › '+esc(region.name):''}</span> ▾`;
+  if(window.WorldPick)WorldPick.refresh();
 }
+// --- World picker (shared with the radio): countries, regions and cities from iptv-org, list + search + globe
+let tree=null,treeBusy=null;
+function loadTree(){
+  if(tree)return Promise.resolve(tree);
+  return treeBusy=treeBusy||fetch('https://raw.githubusercontent.com/iptv-org/iptv/master/PLAYLISTS.md').then(r=>r.text()).then(t=>{
+    const T={};let cc='',sub=null;const a=t.indexOf('#### Countries'),b=t.indexOf('#### Regions');
+    for(const l of t.slice(a,b>a?b:undefined).split('\n')){
+      const m=l.match(/^( *)- (.+?) <code>[^<]*\/(countries|subdivisions|cities)\/([\w-]+)\.m3u<\/code>/);if(!m)continue;
+      const [,ind,name0,kind,code]=m,name=name0.trim();
+      if(kind==='countries'){cc=code;T[cc]=[];sub=null}
+      else if(!cc)continue;
+      else if(kind==='subdivisions'){sub={key:'subdivisions/'+code,name,kids:[]};T[cc].push(sub)}
+      else if(ind.length>2&&sub)sub.kids.push({key:'cities/'+code,name});
+      else T[cc].push({key:'cities/'+code,name,kids:[]});
+    }
+    Object.values(T).forEach(a=>a.sort((x,y)=>x.name.localeCompare(y.name)));
+    return tree=T;
+  }).catch(()=>{treeBusy=null;return {}});
+}
+const pickOpts=()=>({title:'בחירת מדינה, אזור או עיר',unit:'ערוצים',allLabel:'כל המדינות',
+  fix:cc=>cc==='gb'?'uk':cc,
+  counts:async()=>{const n={};(world||[]).forEach(c=>{if(c.cc)n[c.cc]=(n[c.cc]||0)+1});return n},
+  subs:async cc=>((await loadTree())[cc]||[]),
+  searchSubs:async q=>{const T=await loadTree(),k=q.toLowerCase(),out=[];
+    for(const cc in T)for(const s of T[cc]){if(s.name.toLowerCase().includes(k))out.push({cc,key:s.key,name:s.name,path:cname(cc)});
+      for(const c of s.kids)if(c.name.toLowerCase().includes(k))out.push({cc,key:c.key,name:c.name,path:s.name+' · '+cname(cc)})}
+    return out},
+  sel:{cc:country,key:region&&region.key||''},
+  onPick:({cc,key,name})=>{country=cc;store.set('country',country);region=key?{cc,key,name}:null;store.set('region',region);cat='';
+    fillCountries();if(region)loadRegion();refresh();$('info').scrollIntoView({behavior:'smooth',block:'start'})}});
+async function loadRegion(){
+  const r=region;regionList=null;
+  try{const L=parse(await fetchText(r.key+'.m3u'),r.cc);if(region!==r)return;
+    const byUrl=new Map((world||[]).map(c=>[c.url,c]));regionList=L.map(c=>byUrl.get(c.url)||c)}
+  catch{if(region===r)regionList=[]}
+  if(region===r)refresh();
+}
+$('cpick').onclick=()=>window.WorldPick&&WorldPick.open(pickOpts(),country);
+$('globeBtn').onclick=()=>window.WorldPick&&WorldPick.globe(pickOpts());
+fillCountries();if(region&&region.key)loadRegion();
 
 // --- TV guide (now and next), from freetv.tv's public programme data
 const EPG={'Kan11.il@SD':3370462,'Keshet12.il@SD':3340020,'Channel13.il@SD':3328044,'Now14.il@SD':3457869,'KnessetChannel.il@SD':3362990,'KanEducational.il@SD':3370497,'Makan33.il@SD':3371021};
@@ -680,6 +722,33 @@ $('mgrid').onclick=e=>{if(dgSup)return;if(e.target.closest('[data-bm]'))return s
 $('mgrid').ondblclick=e=>{const t=e.target.closest('[data-t]');if(t)exitMulti(mlist[+t.dataset.t])};
 $('mv').onclick=enterMulti;$('mdone').onclick=()=>exitMulti();
 
+// --- Extra channels from the Free-TV project (only https HLS streams not already listed)
+const FTV='https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
+function parseFT(text){
+  const out=[];let cur=null;
+  for(const raw of text.split('\n')){
+    const l=raw.trim();
+    if(l.startsWith('#EXTINF')){
+      const a=k=>(l.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';
+      let name=l.slice(l.lastIndexOf('",')+2);const geo=/\u24BC/.test(name);
+      name=name.replace(/[\u24B6-\u24CF]/g,'').trim();
+      let cc=a('tvg-country').toLowerCase().slice(0,2);if(cc==='gb')cc='uk';
+      cur={name,id:a('tvg-id'),logo:a('tvg-logo'),cats:['Undefined'],cc,q:'',notFull:false,geo};
+    }else if(cur&&l&&!l.startsWith('#')){cur.url=l;if(/^https:\/\/[^ ]+\.m3u8(\?|$)/i.test(l)&&cur.name)out.push(cur);cur=null}
+  }
+  return out;
+}
+async function loadExtra(){
+  try{
+    const r=await fetch(FTV);if(!r.ok)return;const add=parseFT(await r.text());
+    const nk=c=>c.cc+'|'+c.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    const urls=new Set(world.map(c=>c.url)),names=new Set(world.map(nk));
+    const fresh=add.filter(c=>!urls.has(c.url)&&!names.has(nk(c))&&urls.add(c.url)&&names.add(nk(c)));
+    if(!fresh.length)return;
+    world=world.concat(fresh);fillCountries();if(tab==='world'||query)refresh();
+  }catch{}
+}
+
 async function init(){
   refresh();
   $('load').hidden=false;
@@ -695,6 +764,7 @@ async function init(){
     world=parse(txt).map(c=>ilUrls.get(c.url)||c);
     world.forEach(c=>{if(ilUrls.has(c.url))c.cc='il'});
     fillCountries();
+    loadExtra();
   }catch{world=[];$('info').textContent='לא הצלחנו לטעון את רשימת הערוצים העולמית.'}
   $('load').hidden=true;
   refresh();
