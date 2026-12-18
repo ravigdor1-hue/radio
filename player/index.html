@@ -778,6 +778,7 @@ window.appOpenFiles=async()=>{
 };
 appOpenFiles();
 
+window.appFloat&&appFloat($('stage'),()=>{const it=items[cur];return !!it&&(isVideo(it)||it.kind==='yt'||(lyrShow&&!$('lyr').hidden))});
 drawOpts();draw();show();$('lyr').hidden=!lyrShow;$('olyr').classList.toggle('on',lyrShow);$('olyr').setAttribute('aria-pressed',lyrShow);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 }
