@@ -748,6 +748,13 @@ function gDraw(){
   for(const f of G.feats){ctx.beginPath();path(f);ctx.fillStyle=col(f.cc);ctx.fill();ctx.strokeStyle='#0b1a2e';ctx.lineWidth=.8;ctx.stroke()}
   const ctr=[-G.rot[0],-G.rot[1]],dpr=W/$('gwrap').clientWidth||1;
   for(const d of G.dots){if(!gN[d.cc]&&d.cc!==G.sel)continue;if(d3.geoDistance(d.c,ctr)>Math.PI/2-.02)continue;const p=gProj(d.c);ctx.beginPath();ctx.arc(p[0],p[1],(d.cc===G.sel?6:4)*dpr,0,7);ctx.fillStyle=col(d.cc);ctx.fill();ctx.strokeStyle='#fff8';ctx.lineWidth=dpr;ctx.stroke()}
+  // country names: biggest visible countries first, skipping ones that would overlap
+  { const ga=d3.geoPath(gProj),boxes=[],fs=11*dpr;ctx.font=`600 ${fs}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const vis=G.feats.filter(f=>f.cc&&f.cc!==G.sel&&d3.geoDistance(f.c,ctr)<Math.PI/2-.15).map(f=>[ga.area(f),f]).filter(x=>x[0]>900*dpr*dpr).sort((a,b)=>b[0]-a[0]);
+    for(const [,f] of vis){const p=gProj(f.c);if(!p)continue;const t=cname(f.cc),w=ctx.measureText(t).width+6*dpr,h=fs+4*dpr,b=[p[0]-w/2,p[1]-h/2,p[0]+w/2,p[1]+h/2];
+      if(b[0]<2||b[2]>W-2||b[1]<2||b[3]>H-2||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
+      ctx.lineWidth=3*dpr;ctx.strokeStyle='#000a';ctx.strokeText(t,p[0],p[1]);ctx.fillStyle='#fff';ctx.fillText(t,p[0],p[1])}
+    ctx.textBaseline='alphabetic'}
   // label for the selected country
   const sf=G.sel&&(G.feats.find(f=>f.cc===G.sel)||G.dots.find(d=>d.cc===G.sel));
   if(sf&&d3.geoDistance(sf.c,ctr)<Math.PI/2-.05){const p=gProj(sf.c);const t=cname(G.sel);ctx.font=`bold ${14*dpr}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4*dpr;ctx.strokeStyle='#000c';ctx.strokeText(t,p[0],p[1]-10*dpr);ctx.fillStyle='#fff';ctx.fillText(t,p[0],p[1]-10*dpr)}
