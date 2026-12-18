@@ -1,5 +1,5 @@
 // App files open from the saved copy at once and refresh in the background; "check for updates" clears the saved copy. Audio/video streams and channel lists always go to the network.
-const CACHE='radio-v29';
+const CACHE='radio-v30';
 const SHELL=['./','./index.html','./tv/','./tv/index.html','./player/','./player/index.html','./theme.js','./world.js','./manifest.webmanifest','./appicon-192.png','./appicon-512.png'];
 const LIBS=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/hls\.js@|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET')return;
   if(LIBS.test(req.url)){ // pinned libraries and fonts: cache first
     e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c));return r})));return}
-  if(u.origin!==location.origin||u.pathname.endsWith('/epg.json'))return;
+  if(u.origin!==location.origin||u.pathname.endsWith('/epg.json')||u.pathname.includes('/__appfile/'))return;
   // app pages and files: the saved copy opens at once (no white screen when coming back to the app),
   // and a fresh copy is fetched in the background for next time. With nothing saved yet, the network is used.
   e.respondWith(caches.open(CACHE).then(cache=>cache.match(req,{ignoreSearch:true}).then(hit=>{
