@@ -7,7 +7,7 @@ const GMAP='533aw,004af,024ao,660ai,248ax,008al,020ad,784ae,032ar,051am,016as,01
 const GDOTS='aw13,-70 ai18,-63 ax60,20 ad43,2 as-14,-170 ag17,-62 bh26,51 bl19,-63 sh-16,-6 bm32,-65 bq12,-68 bb13,-60 bv-54,3 cc-12,97 ck-21,-160 km-12,44 cv16,-24 cw12,-69 cx-10,106 ky20,-80 dm15,-61 fo62,-7 fm7,158 gg49,-3 gi36,-5 gp16,-62 gd12,-62 gf4,-53 gu13,145 hk22,114 hm-53,73 im54,-4 io-6,72 je49,-2 ki1,173 kn17,-63 xk43,21 lc14,-61 li47,10 mo22,114 mf18,-64 mc44,7 mv3,73 mh9,168 mt36,15 mp15,146 ms17,-62 mq15,-61 mu-20,58 yt-13,45 nf-29,168 nu-19,-170 nr-1,167 pn-25,-130 pw8,135 pf-15,-140 re-21,56 sg1,104 gs-54,-37 sj78,20 sm44,12 pm47,-56 st1,7 sx18,-63 sc-5,56 tc22,-72 tk-9,-172 to-20,-175 tv-8,178 um19,167 va42,12 vc13,-61 vg18,-65 vi18,-65 wf-13,-176 ws-14,-172';
 const JSD='https://cdn.jsdelivr.net/npm/';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let dn,en;try{dn=new Intl.DisplayNames(['he'],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'})}catch{}
+let dn,en;try{dn=new Intl.DisplayNames([({'zh-CN':'zh-Hans','zh-TW':'zh-Hant'})[window.appLang]||window.appLang||'he'],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'})}catch{}
 const UP=cc=>cc==='uk'?'GB':String(cc||'').toUpperCase();
 const cname=cc=>{if(!cc)return 'כל המדינות';try{return dn?dn.of(UP(cc)):UP(cc)}catch{return UP(cc)}};
 const ename=cc=>{try{return en?en.of(UP(cc)):''}catch{return ''}};

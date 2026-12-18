@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d2530">
 <script src="theme.js"></script>
+<script src="i18n.js"></script>
 <script src="world.js"></script>
 <link rel="apple-touch-icon" href="appicon-apple-touch.png">
 <link rel="icon" href="appicon-192.png">
@@ -205,7 +206,7 @@ function card(st,i){const on=cur&&cur.id===st.id;
  const face=st.logo?`<img src="${esc(st.logo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(st.fq||st.cc||'♪')}'))">`:esc(st.fq||st.cc||'♪');
  const sub=st.fq?`FM ${esc(st.fq)}`:esc([st.country,st.tags].filter(Boolean).join(' · ').slice(0,60));
  return `<div class="card${on?' on':''}"><button class="fq" data-i="${i}" aria-label="נגן ${esc(st.name)}" style="border:0;padding:0">${face}</button>
- <button class="t" data-i="${i}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(st.name)}${on&&!au.paused?'<span class="eq"><i></i><i></i><i></i></span>':''}</b><small>${sub}</small></button>
+ <button class="t" data-i="${i}" style="border:0;background:none;text-align:start;padding:0"><b translate="no">${esc(st.name)}${on&&!au.paused?'<span class="eq"><i></i><i></i><i></i></span>':''}</b><small>${sub}</small></button>
  <button class="fav" data-f="${i}" aria-pressed="${isFav(st)}" aria-label="מועדף">${isFav(st)?ICON.heart:ICON.heartO}</button></div>`}
 function list(){return {il:IL,us:US,eu:EU,fav:favs,find:results,world:worldRes}[tab]}
 function render(msg){const L=list();$('#sform').hidden=tab!=='find';$('#wbar').hidden=tab!=='world';
@@ -254,7 +255,7 @@ wlabel();
 
 /* playback with automatic fallback */
 function setStatus(t,err){statusEl.textContent=t;statusEl.className=err?'err':''}
-async function tune(st){cur=st;cur.looked=false;tries=[...st.urls];tryIdx=0;titleEl.textContent=st.name;play.disabled=false;store.set('radio.last',st);moveNeedle();
+async function tune(st){cur=st;titleEl.translate=false;cur.looked=false;tries=[...st.urls];tryIdx=0;titleEl.textContent=st.name;play.disabled=false;store.set('radio.last',st);moveNeedle();
  document.title=st.name+' · רדיו';if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'רדיו'});
  render();next()}
 let hls=null,curUrl='';
@@ -290,7 +291,7 @@ document.addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT/.test(e.target.t
  if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle)}
 const last=store.get('radio.last',null);
-if(last){cur=last;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
+if(last){cur=last;titleEl.translate=false;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* install prompt */
