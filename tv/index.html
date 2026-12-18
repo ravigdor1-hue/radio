@@ -8,6 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
+<script src="../world.js" defer></script>
 <link rel="apple-touch-icon" href="../appicon-apple-touch.png">
 <link rel="icon" href="../appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,6 +80,7 @@ button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso spa
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .filters[hidden]{display:none}
+.cpick{flex:1;min-width:0;justify-content:space-between;font-size:16px}.cpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px;max-width:100%}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px}
@@ -177,27 +179,6 @@ footer a{color:var(--ink)}
 .grid.sorting .card .mv{display:flex}
 .card .mv button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:16px}
 .card.drag{opacity:.7;transform:scale(1.06);border-color:var(--acc);z-index:2}
-.globe{position:fixed;inset:0;z-index:35;background:radial-gradient(circle at 50% 45%,#10223d,#03070f 70%);color:#fff;display:flex;flex-direction:column}
-.globe[hidden]{display:none}
-.ghead{display:flex;gap:8px;padding:10px 12px calc(env(safe-area-inset-top,0px));padding-top:max(10px,env(safe-area-inset-top));position:relative;z-index:2}
-.ghead input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;padding:0 12px;font-size:16px}
-.ghead .btn{background:#ffffff14;border-color:#ffffff33;color:#fff}
-.gsug{position:absolute;top:58px;inset-inline:12px;z-index:3;list-style:none;margin:0;padding:4px;background:#0d1626f2;border:1px solid #ffffff2a;border-radius:12px;max-height:50vh;overflow:auto}
-.gsug[hidden]{display:none}
-.gsug li{padding:10px 12px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
-.gsug li:hover,.gsug li.on{background:#ffffff1c}
-.gsug small{color:#9fb0c8}
-.gwrap{flex:1;position:relative;min-height:0;touch-action:none}
-.gwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-.ghint{position:absolute;top:6px;inset-inline:0;text-align:center;font-size:13px;color:#9fb0c8;pointer-events:none}
-.gcard{margin:0 12px calc(12px + env(safe-area-inset-bottom,0px));padding:12px 14px;border-radius:16px;background:#0d1626ee;border:1px solid #ffffff2a;display:flex;align-items:center;gap:12px;min-height:64px}
-.gcard .gf{font-size:34px;line-height:1}
-.gcard .gn{flex:1;min-width:0}
-.gcard b{display:block;font-size:18px}
-.gcard small{color:#9fb0c8}
-.gcard .btn.on{white-space:nowrap}
-.gzoom{position:absolute;bottom:10px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
-.gzoom .btn{width:44px;padding:0;justify-content:center;background:#ffffff14;border-color:#ffffff33;color:#fff;font-size:20px}
 </style>
 </head>
 <body>
@@ -241,8 +222,8 @@ footer a{color:var(--ink)}
 
   <nav class="tabs" id="tabs"></nav>
   <div class="filters" id="filters" hidden>
-    <select id="country" aria-label="מדינה"></select>
-    <button class="btn" id="globeBtn">🌍 בחירה מהגלובוס</button>
+    <button class="btn cpick" id="cpick" aria-label="בחירת מדינה">🌐 כל המדינות ▾</button>
+    <button class="btn" id="globeBtn">🌍 בחר מהגלובוס</button>
   </div>
   <div class="chips" id="chips"></div>
   <div class="load" id="load" hidden><i></i></div>
@@ -251,13 +232,6 @@ footer a{color:var(--ink)}
   <div class="grid" id="grid"></div>
   <button class="btn more" id="more" hidden>הצג עוד ערוצים</button>
 </main>
-<div class="globe" id="globe" hidden role="dialog" aria-label="בחירת מדינה מהגלובוס">
-  <div class="ghead"><input id="gq" type="search" placeholder="🔎 חיפוש מדינה (עברית או אנגלית)" autocomplete="off"><button class="btn" id="gx" aria-label="סגירה">✕</button></div>
-  <ul class="gsug" id="gsug" hidden></ul>
-  <div class="gwrap" id="gwrap"><canvas id="gcv"></canvas><p class="ghint" id="ghint">סובבו את הגלובוס באצבע והקישו על מדינה</p>
-    <div class="gzoom"><button class="btn" id="gzi" aria-label="הגדלה">＋</button><button class="btn" id="gzo" aria-label="הקטנה">－</button></div></div>
-  <div class="gcard" id="gcard"><span class="gf">🌍</span><span class="gn"><b>בחרו מדינה</b><small>כל מדינה צבועה לפי כמות הערוצים שלה</small></span></div>
-</div>
 <footer>
   רשימות הערוצים מגיעות מהמאגר הציבורי <a href="https://github.com/iptv-org/iptv">iptv-org</a>, שאוסף קישורים לשידורים שפורסמו בגלוי ברשת. חלק מהערוצים חסומים מחוץ למדינתם או מפסיקים לעבוד מדי פעם, וזה תקין. האפליקציה לא מאחסנת אף שידור.
 </footer>
@@ -332,6 +306,7 @@ async function fetchText(path,onProg){
 
 // state
 let israel=[],world=null,favs=store.get('favs',[]),recent=store.get('recent',[]);
+let region=store.get('region',null),regionList=null;
 let tab=store.get('tab','il'),country=store.get('country',''),cat='',query='',shown=0,list=[],current=null,hls=null,timer=null;
 const PAGE=96;
 
@@ -343,7 +318,7 @@ function source(){
   if(query)return world||israel;
   if(tab==='fav')return favs;
   if(tab==='recent')return recent;
-  if(tab==='world')return world?world.filter(c=>!country||c.cc===country):[];
+  if(tab==='world'){if(region&&region.key)return regionList||[];return world?world.filter(c=>!country||c.cc===country):[]}
   return israel;
 }
 function refresh(){
@@ -360,7 +335,7 @@ function refresh(){
   shown=0;$('grid').innerHTML='';
   let info='';
   if(query)info=world?`${list.length} ערוצים נמצאו עבור "${query}"`:'מחפש בערוצי ישראל, שאר העולם עדיין נטען…';
-  else if(tab==='world')info=world?`${flag(country)} ${country?cname(country):'כל המדינות'} · ${list.length} ערוצים`:'טוען את רשימת הערוצים העולמית…';
+  else if(tab==='world')info=region&&region.key?(regionList?`${flag(country)} ${cname(country)} › ${region.name} · ${list.length} ערוצים`:`טוען ערוצים של ${region.name}…`):world?`${flag(country)} ${country?cname(country):'כל המדינות'} · ${list.length} ערוצים`:'טוען את רשימת הערוצים העולמית…';
   else if(tab==='fav'&&!list.length)info='';
   else if(favMode())info=`${list.length} ערוצים · לחיצה ארוכה על ערוץ מאפשרת לסדר את המועדפים`;
   else info=`${list.length} ערוצים`;
@@ -420,7 +395,6 @@ $('grid').onpointerup=endPress;$('grid').onpointercancel=endPress;
 $('sortdone').onclick=()=>{sorting=false;refresh()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;refresh()};
 let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value.trim();cat='';refresh()},200)};
-$('country').onchange=e=>{country=e.target.value;store.set('country',country);cat='';refresh()};
 
 const slim=c=>({id:c.id,name:c.name,he:c.he,logo:c.logo,cats:c.cats,cc:c.cc,url:c.url,q:c.q,notFull:c.notFull});
 const isFav=c=>favs.some(f=>f.url===c.url);
@@ -601,10 +575,49 @@ function sortIL(arr){
   return arr.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)).filter(c=>!seen.has(c.url)&&seen.add(c.url));
 }
 function fillCountries(){
-  const n={};world.forEach(c=>n[c.cc]=(n[c.cc]||0)+1);
-  const cs=Object.keys(n).filter(Boolean).map(cc=>[cc,cname(cc)]).sort((a,b)=>a[1].localeCompare(b[1],'he'));
-  $('country').innerHTML=`<option value="">🌐 כל המדינות (${world.length})</option>`+cs.map(([cc,nm])=>`<option value="${esc(cc)}"${cc===country?' selected':''}>${flag(cc)} ${esc(nm)} (${n[cc]})</option>`).join('');
+  $('cpick').innerHTML=`<span>${flag(country)} ${esc(country?cname(country):'כל המדינות')}${region&&region.key?' › '+esc(region.name):''}</span> ▾`;
+  if(window.WorldPick)WorldPick.refresh();
 }
+// --- World picker (shared with the radio): countries, regions and cities from iptv-org, list + search + globe
+let tree=null,treeBusy=null;
+function loadTree(){
+  if(tree)return Promise.resolve(tree);
+  return treeBusy=treeBusy||fetch('https://raw.githubusercontent.com/iptv-org/iptv/master/PLAYLISTS.md').then(r=>r.text()).then(t=>{
+    const T={};let cc='',sub=null;const a=t.indexOf('#### Countries'),b=t.indexOf('#### Regions');
+    for(const l of t.slice(a,b>a?b:undefined).split('\n')){
+      const m=l.match(/^( *)- (.+?) <code>[^<]*\/(countries|subdivisions|cities)\/([\w-]+)\.m3u<\/code>/);if(!m)continue;
+      const [,ind,name0,kind,code]=m,name=name0.trim();
+      if(kind==='countries'){cc=code;T[cc]=[];sub=null}
+      else if(!cc)continue;
+      else if(kind==='subdivisions'){sub={key:'subdivisions/'+code,name,kids:[]};T[cc].push(sub)}
+      else if(ind.length>2&&sub)sub.kids.push({key:'cities/'+code,name});
+      else T[cc].push({key:'cities/'+code,name,kids:[]});
+    }
+    Object.values(T).forEach(a=>a.sort((x,y)=>x.name.localeCompare(y.name)));
+    return tree=T;
+  }).catch(()=>{treeBusy=null;return {}});
+}
+const pickOpts=()=>({title:'בחירת מדינה, אזור או עיר',unit:'ערוצים',allLabel:'כל המדינות',
+  fix:cc=>cc==='gb'?'uk':cc,
+  counts:async()=>{const n={};(world||[]).forEach(c=>{if(c.cc)n[c.cc]=(n[c.cc]||0)+1});return n},
+  subs:async cc=>((await loadTree())[cc]||[]),
+  searchSubs:async q=>{const T=await loadTree(),k=q.toLowerCase(),out=[];
+    for(const cc in T)for(const s of T[cc]){if(s.name.toLowerCase().includes(k))out.push({cc,key:s.key,name:s.name,path:cname(cc)});
+      for(const c of s.kids)if(c.name.toLowerCase().includes(k))out.push({cc,key:c.key,name:c.name,path:s.name+' · '+cname(cc)})}
+    return out},
+  sel:{cc:country,key:region&&region.key||''},
+  onPick:({cc,key,name})=>{country=cc;store.set('country',country);region=key?{cc,key,name}:null;store.set('region',region);cat='';
+    fillCountries();if(region)loadRegion();refresh();$('info').scrollIntoView({behavior:'smooth',block:'start'})}});
+async function loadRegion(){
+  const r=region;regionList=null;
+  try{const L=parse(await fetchText(r.key+'.m3u'),r.cc);if(region!==r)return;
+    const byUrl=new Map((world||[]).map(c=>[c.url,c]));regionList=L.map(c=>byUrl.get(c.url)||c)}
+  catch{if(region===r)regionList=[]}
+  if(region===r)refresh();
+}
+$('cpick').onclick=()=>window.WorldPick&&WorldPick.open(pickOpts(),country);
+$('globeBtn').onclick=()=>window.WorldPick&&WorldPick.globe(pickOpts());
+fillCountries();if(region&&region.key)loadRegion();
 
 // --- TV guide (now and next), from freetv.tv's public programme data
 const EPG={'Kan11.il@SD':3370462,'Keshet12.il@SD':3340020,'Channel13.il@SD':3328044,'Now14.il@SD':3457869,'KnessetChannel.il@SD':3362990,'KanEducational.il@SD':3370497,'Makan33.il@SD':3371021};
@@ -709,122 +722,6 @@ $('mgrid').onclick=e=>{if(dgSup)return;if(e.target.closest('[data-bm]'))return s
 $('mgrid').ondblclick=e=>{const t=e.target.closest('[data-t]');if(t)exitMulti(mlist[+t.dataset.t])};
 $('mv').onclick=enterMulti;$('mdone').onclick=()=>exitMulti();
 
-// --- Globe country picker (d3-geo + world-atlas, loaded only when opened)
-const GMAP='533aw,004af,024ao,660ai,248ax,008al,020ad,784ae,032ar,051am,016as,010aq,260tf,028ag,036au,040at,031az,108bi,056be,204bj,854bf,050bd,100bg,048bh,044bs,070ba,652bl,654sh,112by,084bz,060bm,068bo,535bq,076br,052bb,096bn,064bt,074bv,072bw,140cf,124ca,166cc,756ch,152cl,156cn,384ci,120cm,180cd,178cg,184ck,170co,174km,132cv,188cr,192cu,531cw,162cx,136ky,196cy,203cz,276de,262dj,212dm,208dk,214do,012dz,218ec,818eg,232er,732eh,724es,233ee,231et,246fi,242fj,238fk,250fr,234fo,583fm,266ga,826gb,268ge,831gg,288gh,292gi,324gn,312gp,270gm,624gw,226gq,300gr,308gd,304gl,320gt,254gf,316gu,328gy,344hk,334hm,340hn,191hr,332ht,348hu,360id,833im,356in,086io,372ie,364ir,368iq,352is,376il,380it,388jm,832je,400jo,392jp,398kz,404ke,417kg,116kh,296ki,659kn,410kr,414kw,418la,422lb,430lr,434ly,662lc,438li,144lk,426ls,440lt,442lu,428lv,446mo,663mf,504ma,492mc,498md,450mg,462mv,484mx,584mh,807mk,466ml,470mt,104mm,499me,496mn,580mp,508mz,478mr,500ms,474mq,480mu,454mw,458my,175yt,516na,540nc,562ne,574nf,566ng,558ni,570nu,528nl,578no,524np,520nr,554nz,512om,586pk,591pa,612pn,604pe,608ph,585pw,598pg,616pl,630pr,408kp,620pt,600py,275ps,258pf,634qa,638re,642ro,643ru,646rw,682sa,729sd,686sn,702sg,239gs,744sj,090sb,694sl,222sv,674sm,706so,666pm,688rs,728ss,678st,740sr,703sk,705si,752se,748sz,534sx,690sc,760sy,796tc,148td,768tg,764th,762tj,772tk,795tm,626tl,776to,780tt,788tn,792tr,798tv,158tw,834tz,800ug,804ua,581um,858uy,840us,860uz,336va,670vc,862ve,092vg,850vi,704vn,548vu,876wf,882ws,887ye,710za,894zm,716zw';
-const GDOTS='aw13,-70 ai18,-63 ax60,20 ad43,2 as-14,-170 ag17,-62 bh26,51 bl19,-63 sh-16,-6 bm32,-65 bq12,-68 bb13,-60 bv-54,3 cc-12,97 ck-21,-160 km-12,44 cv16,-24 cw12,-69 cx-10,106 ky20,-80 dm15,-61 fo62,-7 fm7,158 gg49,-3 gi36,-5 gp16,-62 gd12,-62 gf4,-53 gu13,145 hk22,114 hm-53,73 im54,-4 io-6,72 je49,-2 ki1,173 kn17,-63 xk43,21 lc14,-61 li47,10 mo22,114 mf18,-64 mc44,7 mv3,73 mh9,168 mt36,15 mp15,146 ms17,-62 mq15,-61 mu-20,58 yt-13,45 nf-29,168 nu-19,-170 nr-1,167 pn-25,-130 pw8,135 pf-15,-140 re-21,56 sg1,104 gs-54,-37 sj78,20 sm44,12 pm47,-56 st1,7 sx18,-63 sc-5,56 tc22,-72 tk-9,-172 to-20,-175 tv-8,178 um19,167 va42,12 vc13,-61 vg18,-65 vi18,-65 wf-13,-176 ws-14,-172';
-const JSD='https://cdn.jsdelivr.net/npm/';
-let G=null,gBusy=null;
-const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-function globeLib(){
-  if(G)return Promise.resolve(G);
-  return gBusy=gBusy||(async()=>{
-    if(!window.d3||!d3.geoOrthographic){await loadJs(JSD+'d3-array@3/dist/d3-array.min.js');await loadJs(JSD+'d3-geo@3/dist/d3-geo.min.js')}
-    if(!window.topojson)await loadJs(JSD+'topojson-client@3/dist/topojson-client.min.js');
-    const topo=await (await fetch(JSD+'world-atlas@2/countries-110m.json')).json();
-    const m={};GMAP.split(',').forEach(x=>m[x.slice(0,3)]=x.slice(3));
-    const fix=cc=>cc==='gb'?'uk':cc;
-    const feats=topojson.feature(topo,topo.objects.countries).features.map(f=>{f.cc=fix(m[f.id]||(f.properties.name==='Kosovo'?'xk':''));f.c=d3.geoCentroid(f);f.a=d3.geoArea(f);return f});
-    const has=new Set(feats.map(f=>f.cc));
-    const dots=GDOTS.split(' ').map(x=>{const r=x.match(/^([a-z]{2})(-?\d+),(-?\d+)$/);return r&&{cc:fix(r[1]),c:[+r[3],+r[2]]}}).filter(d=>d&&!has.has(d.cc));
-    G={feats,dots,rot:[-35,-25],zoom:1,sel:'',auto:true,grat:d3.geoGraticule10()};
-    return G;
-  })().catch(e=>{gBusy=null;throw e});
-}
-const gCounts=()=>{const n={};(world||[]).forEach(c=>{if(c.cc)n[c.cc]=(n[c.cc]||0)+1});return n};
-let gN={},gProj=null,gRaf=0,gAnim=null;
-function gSize(){const cv=$('gcv'),r=$('gwrap').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);return d}
-function gDraw(){
-  if(!G||$('globe').hidden)return;
-  const cv=$('gcv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-  const R=Math.min(W,H)/2*0.92*G.zoom;
-  gProj=d3.geoOrthographic().scale(R).translate([W/2,H/2]).rotate(G.rot).clipAngle(90).precision(0.6);
-  const path=d3.geoPath(gProj,ctx);
-  ctx.clearRect(0,0,W,H);
-  const gr=ctx.createRadialGradient(W/2-R*.3,H/2-R*.35,R*.1,W/2,H/2,R);gr.addColorStop(0,'#1f5f9a');gr.addColorStop(1,'#0a2240');
-  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=gr;ctx.fill();
-  ctx.beginPath();path(G.grat);ctx.strokeStyle='#ffffff14';ctx.lineWidth=1;ctx.stroke();
-  const mx=Math.log(1+Math.max(1,...Object.values(gN)));
-  const col=cc=>{if(cc&&cc===G.sel)return '#ffcc33';const n=gN[cc]||0;if(!n)return '#3d4a5c';const t=Math.log(1+n)/mx;return `hsl(${160-t*25} ${55+t*25}% ${34+t*24}%)`};
-  for(const f of G.feats){ctx.beginPath();path(f);ctx.fillStyle=col(f.cc);ctx.fill();ctx.strokeStyle='#0b1a2e';ctx.lineWidth=.8;ctx.stroke()}
-  const ctr=[-G.rot[0],-G.rot[1]],dpr=W/$('gwrap').clientWidth||1;
-  for(const d of G.dots){if(!gN[d.cc]&&d.cc!==G.sel)continue;if(d3.geoDistance(d.c,ctr)>Math.PI/2-.02)continue;const p=gProj(d.c);ctx.beginPath();ctx.arc(p[0],p[1],(d.cc===G.sel?6:4)*dpr,0,7);ctx.fillStyle=col(d.cc);ctx.fill();ctx.strokeStyle='#fff8';ctx.lineWidth=dpr;ctx.stroke()}
-  // country names: biggest visible countries first, skipping ones that would overlap
-  { const ga=d3.geoPath(gProj),boxes=[],fs=11*dpr;ctx.font=`600 ${fs}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-    const vis=G.feats.filter(f=>f.cc&&f.cc!==G.sel&&d3.geoDistance(f.c,ctr)<Math.PI/2-.15).map(f=>[ga.area(f),f]).filter(x=>x[0]>900*dpr*dpr).sort((a,b)=>b[0]-a[0]);
-    for(const [,f] of vis){const p=gProj(f.c);if(!p)continue;const t=cname(f.cc),w=ctx.measureText(t).width+6*dpr,h=fs+4*dpr,b=[p[0]-w/2,p[1]-h/2,p[0]+w/2,p[1]+h/2];
-      if(b[0]<2||b[2]>W-2||b[1]<2||b[3]>H-2||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
-      ctx.lineWidth=3*dpr;ctx.strokeStyle='#000a';ctx.strokeText(t,p[0],p[1]);ctx.fillStyle='#fff';ctx.fillText(t,p[0],p[1])}
-    ctx.textBaseline='alphabetic'}
-  // label for the selected country
-  const sf=G.sel&&(G.feats.find(f=>f.cc===G.sel)||G.dots.find(d=>d.cc===G.sel));
-  if(sf&&d3.geoDistance(sf.c,ctr)<Math.PI/2-.05){const p=gProj(sf.c);const t=cname(G.sel);ctx.font=`bold ${14*dpr}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4*dpr;ctx.strokeStyle='#000c';ctx.strokeText(t,p[0],p[1]-10*dpr);ctx.fillStyle='#fff';ctx.fillText(t,p[0],p[1]-10*dpr)}
-  ctx.beginPath();path({type:'Sphere'});ctx.strokeStyle='#7fb6ff55';ctx.lineWidth=2*dpr;ctx.stroke();
-}
-function gLoop(){
-  gRaf=0;if($('globe').hidden||!G)return;
-  if(gAnim){const t=Math.min(1,(performance.now()-gAnim.t0)/gAnim.d),e=t<.5?2*t*t:1-(-2*t+2)**2/2;
-    G.rot=[gAnim.a[0]+gAnim.da*e,gAnim.a[1]+(gAnim.b[1]-gAnim.a[1])*e];G.zoom=gAnim.za+(gAnim.zb-gAnim.za)*e;if(t>=1)gAnim=null}
-  else if(G.auto)G.rot=[G.rot[0]+.12,G.rot[1]];
-  gDraw();if(gAnim||G.auto)gRaf=requestAnimationFrame(gLoop);
-}
-const gKick=()=>{if(!gRaf)gRaf=requestAnimationFrame(gLoop)};
-function gGo(c,zoom){G.auto=false;let da=(-c[0]-G.rot[0])%360;if(da>180)da-=360;if(da<-180)da+=360;
-  gAnim={t0:performance.now(),d:800,a:G.rot.slice(),da,b:[0,Math.max(-70,Math.min(70,-c[1]))],za:G.zoom,zb:zoom||G.zoom};gKick()}
-function gSelect(cc,fly){
-  if(!G)return;G.sel=cc;$('ghint').hidden=true;$('gsug').hidden=true;
-  const f=G.feats.find(x=>x.cc===cc),d=!f&&G.dots.find(x=>x.cc===cc);
-  if(fly&&(f||d))gGo((f||d).c,f?(f.a<.004?3.2:f.a<.03?2:Math.max(1,Math.min(G.zoom,1.4))):3.5);
-  const n=gN[cc]||0;
-  $('gcard').innerHTML=`<span class="gf">${flag(cc)}</span><span class="gn"><b>${esc(cname(cc))}</b><small>${!world?'רשימת הערוצים עדיין נטענת…':n?`${n} ערוצים`:'אין כרגע ערוצים זמינים מהמדינה הזאת'}</small></span>`+(n?`<button class="btn on" id="ggo">📺 הצג ערוצים</button>`:'');
-  const b=$('ggo');if(b)b.onclick=()=>{country=cc;store.set('country',country);cat='';$('country').value=cc;closeGlobe();refresh();$('grid').scrollIntoView({behavior:'smooth',block:'start'})};
-  gDraw();
-}
-async function openGlobe(){
-  $('globe').hidden=false;document.body.style.overflow='hidden';$('gq').value='';$('gsug').hidden=true;
-  $('ghint').hidden=false;$('ghint').textContent='טוען את הגלובוס…';
-  try{await globeLib()}catch{$('ghint').textContent='לא הצלחנו לטעון את הגלובוס. בדקו את החיבור לאינטרנט.';return}
-  $('ghint').textContent='סובבו את הגלובוס באצבע והקישו על מדינה';
-  gN=gCounts();gSize();
-  if(country&&!G.sel)gSelect(country,true);else if(G.sel)gSelect(G.sel,false);
-  gDraw();gKick();
-}
-function closeGlobe(){$('globe').hidden=true;document.body.style.overflow='';if(gRaf)cancelAnimationFrame(gRaf);gRaf=0}
-$('globeBtn').onclick=openGlobe;$('gx').onclick=closeGlobe;
-addEventListener('resize',()=>{if(!$('globe').hidden&&G){gSize();gDraw()}});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('globe').hidden)closeGlobe()});
-{ // drag to rotate, pinch / buttons to zoom, tap to pick
-  const cv=$('gcv'),pts=new Map();let moved=0,pinch=0;
-  cv.onpointerdown=e=>{if(!G)return;$('ghint').hidden=true;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);G.auto=false;gAnim=null;moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
-  cv.onpointermove=e=>{if(!G||!pts.has(e.pointerId))return;const p=pts.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size>=2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){G.zoom=Math.max(.8,Math.min(8,G.zoom*d/pinch))}pinch=d;moved=99}
-    else{moved+=Math.abs(dx)+Math.abs(dy);const k=0.35/G.zoom;G.rot=[G.rot[0]+dx*k,Math.max(-80,Math.min(80,G.rot[1]-dy*k))]}
-    gDraw()};
-  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch=0;
-    if(moved<8&&G&&gProj&&!pts.size){const r=cv.getBoundingClientRect(),k=cv.width/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
-      const ctr=[-G.rot[0],-G.rot[1]];let best=null,bd=14*k;
-      for(const d of G.dots){if(!gN[d.cc]||d3.geoDistance(d.c,ctr)>Math.PI/2)continue;const p=gProj(d.c),dd=Math.hypot(p[0]-x,p[1]-y);if(dd<bd){bd=dd;best=d.cc}}
-      if(!best){const ll=gProj.invert([x,y]);if(ll&&d3.geoDistance(ll,ctr)<Math.PI/2){const f=G.feats.find(f=>d3.geoContains(f,ll));if(f&&f.cc)best=f.cc}}
-      if(best)gSelect(best,false)}};
-  cv.onpointerup=up;cv.onpointercancel=up;
-  cv.onwheel=e=>{if(!G)return;e.preventDefault();G.auto=false;G.zoom=Math.max(.8,Math.min(8,G.zoom*(e.deltaY<0?1.15:1/1.15)));gDraw()};
-  const zb=f=>()=>{if(!G)return;G.auto=false;gAnim={t0:performance.now(),d:250,a:G.rot.slice(),da:0,b:G.rot.slice(),za:G.zoom,zb:Math.max(.8,Math.min(8,G.zoom*f))};gKick()};
-  $('gzi').onclick=zb(1.6);$('gzo').onclick=zb(1/1.6);
-}
-{ // country search (Hebrew or English names)
-  let en;try{en=new Intl.DisplayNames(['en'],{type:'region'})}catch{}
-  const norm=t=>(t||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-  let sug=[],si=0;
-  const all=()=>{const s=new Set(Object.keys(gN));if(G){G.feats.forEach(f=>f.cc&&s.add(f.cc));G.dots.forEach(d=>s.add(d.cc))}
-    return [...s].map(cc=>{const C=(cc==='uk'?'GB':cc.toUpperCase());let e='';try{e=en?en.of(C):''}catch{}return {cc,he:cname(cc),en:e}})};
-  const show=()=>{$('gsug').innerHTML=sug.map((c,i)=>`<li data-cc="${esc(c.cc)}"${i===si?' class="on"':''}><span>${flag(c.cc)} ${esc(c.he)}${c.en&&c.en!==c.he?` <small>${esc(c.en)}</small>`:''}</span><small>${gN[c.cc]?gN[c.cc]+' ערוצים':'אין ערוצים'}</small></li>`).join('');$('gsug').hidden=!sug.length};
-  $('gq').oninput=e=>{const q=norm(e.target.value);si=0;if(!q){sug=[];show();return}
-    sug=all().map(c=>{const h=norm(c.he),n=norm(c.en);const r=h.startsWith(q)||n.startsWith(q)||c.cc===q?0:h.includes(q)||n.includes(q)?1:9;return [r,c]}).filter(x=>x[0]<9)
-      .sort((a,b)=>a[0]-b[0]||(gN[b[1].cc]?1:0)-(gN[a[1].cc]?1:0)||a[1].he.localeCompare(b[1].he,'he')).slice(0,10).map(x=>x[1]);show()};
-  $('gq').onkeydown=e=>{if(!sug.length)return;if(e.key==='ArrowDown'){si=(si+1)%sug.length;show();e.preventDefault()}else if(e.key==='ArrowUp'){si=(si-1+sug.length)%sug.length;show();e.preventDefault()}
-    else if(e.key==='Enter'){e.preventDefault();$('gq').blur();gSelect(sug[si].cc,true)}};
-  $('gsug').onclick=e=>{const li=e.target.closest('[data-cc]');if(li){$('gq').value=li.textContent.split(/\d/)[0].trim();$('gq').blur();gSelect(li.dataset.cc,true)}};
-}
-
 // --- Extra channels from the Free-TV project (only https HLS streams not already listed)
 const FTV='https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
 function parseFT(text){
@@ -849,7 +746,6 @@ async function loadExtra(){
     const fresh=add.filter(c=>!urls.has(c.url)&&!names.has(nk(c))&&urls.add(c.url)&&names.add(nk(c)));
     if(!fresh.length)return;
     world=world.concat(fresh);fillCountries();if(tab==='world'||query)refresh();
-    if(G&&!$('globe').hidden){gN=gCounts();gDraw()}
   }catch{}
 }
 
@@ -868,7 +764,6 @@ async function init(){
     world=parse(txt).map(c=>ilUrls.get(c.url)||c);
     world.forEach(c=>{if(ilUrls.has(c.url))c.cc='il'});
     fillCountries();
-    if(G&&!$('globe').hidden){gN=gCounts();gDraw()}
     loadExtra();
   }catch{world=[];$('info').textContent='לא הצלחנו לטעון את רשימת הערוצים העולמית.'}
   $('load').hidden=true;
