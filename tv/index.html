@@ -508,6 +508,16 @@ for(const el of [$('v'),$('a')]){
   el.addEventListener('playing',()=>{clearTimeout(timer);srcTried=null;if(current)setHealth(current.url,true);if(audioOnly)showMsg('🎧 האזנה בלבד','הווידאו כבוי, והשידור ממשיך גם כשעוברים לאפליקציה אחרת. לחצו שוב על האוזניות כדי לחזור לצפייה.');else showMsg('');$('nlive').hidden=false;status(audioOnly?'מאזינים בשידור חי.':'בשידור חי.')});
   el.addEventListener('error',()=>{if(!hls)fail()});
 }
+// Chrome on some phones shows a white screen when coming back while a video kept playing in the background.
+// So while the app is in the background (and not in a floating window) the channel goes on as sound only,
+// and the picture comes back when returning.
+let bgAudio=false,bgT;
+document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
+  if(document.hidden){if(inApp||multi||audioOnly||!current||userPaused||$('v').paused)return;
+    bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement)return;bgAudio=true;audioOnly=true;play(current)},700)}
+  else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
+// Keep the screen in view while scrolling the channel list
+window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi);
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
 function setAudioOnly(on){
   audioOnly=on;store.set('audioOnly',on);drawQuick();
@@ -532,6 +542,7 @@ function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=fals
   sh=document.createElement('div');sh.id='csh';sh.className='csh';
   sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="שידור לטלוויזיה"><div class="csx"><h2>שידור לטלוויזיה</h2><button data-c="x" aria-label="סגירה">✕</button></div>
   <div class="cso dl" id="dlbox" hidden><b>📺 שידור ישיר לטלוויזיה חכמה (סמסונג / LG / כל טלוויזיה)</b><span id="dlstat">מחפש טלוויזיות ברשת…</span><div class="dll" id="dll"></div><div class="dlb"><button class="csc" data-c="dlscan">🔄 חיפוש מחדש</button><button class="csc dls" data-c="dlstop" id="dlstop" hidden>⏹ עצירה בטלוויזיה</button></div></div>
+  <a class="cso dl" id="dlget" hidden href="https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk" download="media-center.apk" style="text-decoration:none"><b>📺 שידור ישיר לסמסונג / LG / כל טלוויזיה חכמה</b><span>זה עובד רק באפליקציית האנדרואיד של מרכז המדיה (לא בגרסה שנפתחת דרך כרום). לחצו כאן כדי להוריד אותה, פתחו את הקובץ ואשרו התקנה. אחרי ההתקנה תמצאו כאן את הטלוויזיה שלכם.</span><span class="csc" style="display:flex;align-items:center;justify-content:center">⬇️ הורדת האפליקציה</span></a>
   <button class="cso" data-c="cast"><b>📡 Chromecast / Google TV / Android TV</b><span id="cstat">הטלפון יחפש טלוויזיות ברשת. הערוץ ימשיך לרוץ בטלוויזיה גם כשהטלפון נעול.</span></button>
   <div class="cso"><b>📺 סמסונג (Smart View) / LG / כל טלוויזיה אחרת</b><span>שיקוף מסך: החליקו מלמעלה למטה פעמיים ← Smart View (או "שיקוף מסך") ← בחרו את הטלוויזיה. אחר כך הפכו את הטלפון לרוחב והערוץ יתמלא על כל המסך.</span></div>
   <div class="cso"><b>🌐 בלי טלפון: פותחים את האפליקציה בדפדפן של הטלוויזיה</b><span>בדפדפן של הטלוויזיה כתבו את הכתובת:</span><code dir="ltr">ravigdor1-hue.github.io/radio/tv</code><button data-c="copy" class="csc">העתקת הכתובת</button></div>
@@ -544,7 +555,7 @@ function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=fals
     if(c==='dlscan')dlScan();
     if(c==='dlstop'&&dl.on){App.dlnaStop(dl.on);dl.on=null;$('dlstop').hidden=true;$('dlstat').textContent='השידור בטלוויזיה נעצר.';dlDraw()}
     if(c==='dltv')dlSend(b.dataset.id)};
-  if(App&&App.dlnaScan){$('dlbox').hidden=false;dlScan()}
+  if(App&&App.dlnaScan){$('dlbox').hidden=false;dlScan()}else if(/Android/i.test(navigator.userAgent))$('dlget').hidden=false;
   return sh}
 // Direct casting to smart TVs (DLNA) — only inside the Android app, which can talk to the TV on the home network.
 var App=window.RadioTVApp;var dl={list:[],on:null,scanning:false};
