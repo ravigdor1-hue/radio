@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>רדיו וטלוויזיה</title>
+<title>מרכז המדיה</title>
 <meta name="description" content="אפליקציית רדיו אינטרנטי בעברית: תחנות ישראליות, חיפוש תחנות מכל העולם, מועדפים ועוצמת שמע.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d2530">
@@ -297,7 +297,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 const inst=$('#inst'),instB=$('#instB'),instT=$('#instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const dismissed=store.get('radio.instX',0)>Date.now();
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את הרדיו והטלוויזיה כאפליקציה אחת בטלפון';instB.hidden=false;inst.hidden=false}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את מרכז המדיה כאפליקציה בטלפון';instB.hidden=false;inst.hidden=false}});
 instB.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')inst.hidden=true});
 addEventListener('appinstalled',()=>{inst.hidden=true});
 $('#instX').addEventListener('click',()=>{inst.hidden=true;store.set('radio.instX',Date.now()+7*864e5)});

@@ -63,6 +63,8 @@ body.apppip .screen{position:fixed;inset:0;z-index:1000;border-radius:0;aspect-r
 .cso{display:flex;flex-direction:column;gap:6px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
 button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso span{font-size:14px;color:var(--mute);line-height:1.45}
 .cso code{font-size:15px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:8px;text-align:center}.csc{min-height:40px;border-radius:10px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500}
+.dll{display:flex;flex-direction:column;gap:6px}.dlt{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:start;padding:0 12px}.dlt.on{border-color:var(--acc);font-weight:600}
+.dlb{display:flex;gap:8px}.dlb .csc{flex:1}.dlb .dls{background:#e53935}.cso.dl{border-color:var(--acc)}
 .csn{margin:0;font-size:13px;color:var(--mute);text-align:center}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
@@ -238,7 +240,7 @@ footer a{color:var(--ink)}
 
 <div class="sheet" id="guide" hidden><div role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="shd"><h2 id="gtitle">לוח שידורים</h2><button class="btn" id="gclose">סגירה</button></div><div id="glist"></div></div></div>
 
-<div class="inst" id="inst" hidden><p id="instT">התקינו את הרדיו והטלוויזיה כאפליקציה אחת בטלפון</p><button id="instB">התקנה</button><button id="instX" aria-label="סגור" style="background:transparent;color:inherit;padding:0 10px">✕</button></div>
+<div class="inst" id="inst" hidden><p id="instT">התקינו את מרכז המדיה כאפליקציה בטלפון</p><button id="instB">התקנה</button><button id="instX" aria-label="סגור" style="background:transparent;color:inherit;padding:0 10px">✕</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
 <script>
@@ -440,6 +442,7 @@ function switchSrc(auto){const c=current;if(!c)return false;const a=sources(c);i
 function play(c,keepTried){
   if(!c)return;userPaused=false;if(!keepTried)srcTried=null;
   current=c;nowBox();
+  if(typeof dl!=='undefined'&&dl.on&&App){dl.pend=dl.on;App.dlnaPlay(dl.on,srcUrl(c),c.he||c.name)}
   recent=[slim(c),...recent.filter(r=>r.url!==c.url)].slice(0,30);store.set('recent',recent);
   if(hls){hls.destroy();hls=null}
   for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}
@@ -498,6 +501,7 @@ if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventLis
 function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=false;return sh}
   sh=document.createElement('div');sh.id='csh';sh.className='csh';
   sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="שידור לטלוויזיה"><div class="csx"><h2>שידור לטלוויזיה</h2><button data-c="x" aria-label="סגירה">✕</button></div>
+  <div class="cso dl" id="dlbox" hidden><b>📺 שידור ישיר לטלוויזיה חכמה (סמסונג / LG / כל טלוויזיה)</b><span id="dlstat">מחפש טלוויזיות ברשת…</span><div class="dll" id="dll"></div><div class="dlb"><button class="csc" data-c="dlscan">🔄 חיפוש מחדש</button><button class="csc dls" data-c="dlstop" id="dlstop" hidden>⏹ עצירה בטלוויזיה</button></div></div>
   <button class="cso" data-c="cast"><b>📡 Chromecast / Google TV / Android TV</b><span id="cstat">הטלפון יחפש טלוויזיות ברשת. הערוץ ימשיך לרוץ בטלוויזיה גם כשהטלפון נעול.</span></button>
   <div class="cso"><b>📺 סמסונג (Smart View) / LG / כל טלוויזיה אחרת</b><span>שיקוף מסך: החליקו מלמעלה למטה פעמיים ← Smart View (או "שיקוף מסך") ← בחרו את הטלוויזיה. אחר כך הפכו את הטלפון לרוחב והערוץ יתמלא על כל המסך.</span></div>
   <div class="cso"><b>🌐 בלי טלפון: פותחים את האפליקציה בדפדפן של הטלוויזיה</b><span>בדפדפן של הטלוויזיה כתבו את הכתובת:</span><code dir="ltr">ravigdor1-hue.github.io/radio/tv</code><button data-c="copy" class="csc">העתקת הכתובת</button></div>
@@ -506,8 +510,23 @@ function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=fals
   sh.onclick=async e=>{if(e.target===sh)return sh.hidden=true;const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
     if(c==='x')return sh.hidden=true;
     if(c==='copy'){try{await navigator.clipboard.writeText('https://ravigdor1-hue.github.io/radio/tv/');b.textContent='הועתק ✓'}catch(err){b.textContent='לא הצלחתי להעתיק'}return}
-    if(c==='cast')castNow($('cstat'))};
+    if(c==='cast')castNow($('cstat'));
+    if(c==='dlscan')dlScan();
+    if(c==='dlstop'&&dl.on){App.dlnaStop(dl.on);dl.on=null;$('dlstop').hidden=true;$('dlstat').textContent='השידור בטלוויזיה נעצר.';dlDraw()}
+    if(c==='dltv')dlSend(b.dataset.id)};
+  if(App&&App.dlnaScan){$('dlbox').hidden=false;dlScan()}
   return sh}
+// Direct casting to smart TVs (DLNA) — only inside the Android app, which can talk to the TV on the home network.
+var App=window.RadioTVApp;var dl={list:[],on:null,scanning:false};
+function dlDraw(){const L=$('dll');if(!L)return;L.innerHTML=dl.list.map(d=>`<button class="dlt${d.id===dl.on?' on':''}" data-c="dltv" data-id="${esc(d.id)}">📺 ${esc(d.name)}${d.id===dl.on?' · משדר':''}</button>`).join('')}
+function dlScan(){if(!App||!App.dlnaScan||dl.scanning)return;dl.scanning=true;$('dlstat').textContent='מחפש טלוויזיות ברשת… (כמה שניות)';App.dlnaScan()}
+function dlSend(id){if(!current){$('dlstat').textContent='בחרו קודם ערוץ.';return}
+  $('dlstat').textContent='שולח את הערוץ לטלוויזיה…';dl.pend=id;App.dlnaPlay(id,srcUrl(current),current.he||current.name)}
+addEventListener('dlna',e=>{const d=e.detail||{};
+  if(d.type==='devices'){dl.scanning=false;dl.list=d.list||[];
+    $('dlstat').textContent=dl.list.length?'בחרו טלוויזיה. הערוץ ינוגן בה ישירות, ואפשר לנעול את הטלפון.':'לא נמצאו טלוויזיות. ודאו שהטלוויזיה דלוקה ובאותה רשת Wi-Fi, ונסו שוב.';dlDraw()}
+  else if(d.type==='played'){if(d.ok){dl.on=dl.pend;$('dlstop').hidden=false;$('dlstat').textContent=`משדר ל-${d.name}. כשמחליפים ערוץ, גם הטלוויזיה מתחלפת.`;status('משדר לטלוויזיה')}
+    else $('dlstat').textContent='הטלוויזיה לא קיבלה את הערוץ'+(d.error?` (${d.error})`:'')+'. ערוצים מסוימים לא נתמכים בכל טלוויזיה. נסו ערוץ אחר או שיקוף מסך.';dlDraw()}});
 async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;status(t)};
   if(!current){say('בחרו קודם ערוץ.');return}
   if(!v.remote||!v.remote.prompt){say('הדפדפן הזה לא תומך ב-Chromecast. נסו את שיקוף המסך (Smart View).');return}
@@ -779,7 +798,7 @@ const inst=$('inst'),instB=$('instB'),instT=$('instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const dismissed=store.get('instX',0)>Date.now();
 const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את הרדיו והטלוויזיה כאפליקציה אחת בטלפון';instB.hidden=false;inst.hidden=false}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את מרכז המדיה כאפליקציה בטלפון';instB.hidden=false;inst.hidden=false}});
 instB.onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')inst.hidden=true};
 addEventListener('appinstalled',()=>{inst.hidden=true});
 $('instX').onclick=()=>{inst.hidden=true;store.set('instX',Date.now()+7*864e5)};
