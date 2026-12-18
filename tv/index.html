@@ -91,6 +91,8 @@ select{height:44px;border-radius:12px;border:1px solid var(--line);background:va
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;cursor:pointer;transition:border-color .15s}
 .card:hover{border-color:var(--mute)}
+.card.dead{display:none}
+.okbar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:-4px 0 10px;cursor:pointer}.okbar[hidden]{display:none}.okbar input{width:18px;height:18px;accent-color:var(--acc)}
 .card.play{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card .lg{width:100%;height:64px;display:flex;align-items:center;justify-content:center}
 .card img{max-width:100%;max-height:64px;object-fit:contain}
@@ -230,6 +232,7 @@ footer a{color:var(--ink)}
   <div class="chips" id="chips"></div>
   <div class="load" id="load" hidden><i></i></div>
   <p class="info" id="info"></p>
+  <label class="okbar" id="okbar"><input type="checkbox" id="okonly"> ✅ רק ערוצים שעובדים <span id="okn"></span></label>
   <div class="sortbar" id="sortbar" hidden><span>מצב סידור: גררו ערוצים או השתמשו בחיצים.</span><button class="btn" id="sortdone">סיום</button></div>
   <div class="grid" id="grid"></div>
   <button class="btn more" id="more" hidden>הצג עוד ערוצים</button>
@@ -323,6 +326,27 @@ function source(){
   if(tab==='world'){if(region&&region.key)return regionList||[];return world?world.filter(c=>!country||c.cc===country):[]}
   return israel;
 }
+// --- Only channels that really work: each shown channel's stream is checked quietly in the background,
+// and ones that don't answer (dead link, blocked abroad, or blocked by the browser) are hidden.
+const inApp=!!(window.RadioTVApp&&RadioTVApp.isApp);
+const httpOk=inApp||location.protocol!=='https:';
+let health=store.get('health',{}),okOnly=store.get('okOnly',true),hidden=0;
+(()=>{const now=Date.now();for(const k in health)if(now-health[k][1]>(health[k][0]?864e5:2*864e5))delete health[k]})();
+let hSave;const setHealth=(u,ok)=>{if(!u)return;health[u]=[ok?1:0,Date.now()];clearTimeout(hSave);hSave=setTimeout(()=>store.set('health',health),1500)};
+// Israeli channels are a hand-picked list with backup sources, so they are never hidden.
+const isDead=c=>c.cc!=='il'&&((!httpOk&&/^http:/i.test(c.url))||(health[c.url]&&!health[c.url][0]));
+const okApplies=()=>okOnly&&!(tab==='fav'&&!query)&&!(tab==='recent'&&!query);
+const probeQ=[],probing=new Set();let probeN=0;
+async function probeOne(u){
+  const get=async x=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);try{const r=await fetch(x,{signal:ctl.signal,cache:'no-store'});if(!r.ok)return null;const tx=await r.text();return tx.includes('#EXTM3U')?tx:null}finally{clearTimeout(t)}};
+  try{const m=await get(u);if(!m)return false;
+    if(m.includes('#EXT-X-STREAM-INF')){const v=m.split('\n').map(l=>l.trim()).find(l=>l&&!l.startsWith('#'));if(v){const sub=await get(new URL(v,u).href);return !!sub}}
+    return true}catch{return false}}
+function pump(){while(probeN<4&&probeQ.length){const u=probeQ.shift();if(health[u]){probing.delete(u);continue}probeN++;
+  probeOne(u).then(ok=>{probeN--;probing.delete(u);setHealth(u,ok);if(!ok)markDead(u);pump()})}}
+function probe(c){if(!c||!c.url||health[c.url]||probing.has(c.url)||/\.(mp4|webm)(\?|$)/i.test(c.url)||(!httpOk&&/^http:/i.test(c.url)))return;probing.add(c.url);probeQ.push(c.url);pump()}
+function markDead(u){if(!okApplies())return;let n=0;document.querySelectorAll('#grid .card').forEach(el=>{const c=list[+el.dataset.i];if(c&&c.url===u&&c.cc!=='il'&&!(current&&current.url===u)){el.classList.add('dead');n++}});if(n){hidden+=n;okLine()}}
+function okLine(){const b=$('okbar');if(!b)return;b.hidden=tab==='fav'&&!query||tab==='recent'&&!query;$('okonly').checked=okOnly;$('okn').textContent=okOnly&&hidden?`(הוסתרו ${hidden} שלא עובדים)`:''}
 function refresh(){
   drawTabs();
   $('filters').hidden=!(tab==='world'&&!query);
@@ -334,6 +358,7 @@ function refresh(){
   if(cat&&!counts[cat])cat='';
   $('chips').innerHTML=keys.length>1?[`<button class="chip${!cat?' on':''}" data-c="">הכול</button>`,...keys.map(k=>`<button class="chip${k===cat?' on':''}" data-c="${esc(k)}">${esc(catHe(k))} · ${counts[k]}</button>`)].join(''):'';
   list=cat?src.filter(c=>c.cats.includes(cat)):src;
+  hidden=0;if(okApplies()){const n=list.length;list=list.filter(c=>!isDead(c)||(current&&current.url===c.url));hidden=n-list.length}
   shown=0;$('grid').innerHTML='';
   let info='';
   if(query)info=world?`${list.length} ערוצים נמצאו עבור "${query}"`:'מחפש בערוצי ישראל, שאר העולם עדיין נטען…';
@@ -349,6 +374,7 @@ function refresh(){
   if(!favMode())sorting=false;
   $('grid').classList.toggle('sorting',sorting);$('sortbar').hidden=!sorting;
   if(sorting){$('grid').innerHTML=list.map((c,i)=>card(c,i)).join('');shown=list.length;$('more').hidden=true}else more();
+  okLine();
 }
 function card(c,i){
   const f=isFav(c),p=current&&current.url===c.url;
@@ -360,8 +386,10 @@ function more(){
   const next=list.slice(shown,shown+PAGE);
   $('grid').insertAdjacentHTML('beforeend',next.map((c,j)=>card(c,shown+j)).join(''));
   shown+=next.length;$('more').hidden=shown>=list.length;
+  next.forEach(probe);
 }
 $('more').onclick=more;
+$('okonly').onchange=e=>{okOnly=e.target.checked;store.set('okOnly',okOnly);refresh()};
 // --- Favorites: long press to reorder (drag, or arrow buttons)
 let sorting=false,lp=null,lpX=0,lpY=0,suppress=false,drag=null;
 function favMode(){return tab==='fav'&&!query}
@@ -422,13 +450,14 @@ function nowBox(){
 }
 function fail(why){
   clearTimeout(timer);if(!why&&switchSrc(true)){status('המקור לא עבד, מנסים מקור אחר…');return}
+  if(current&&!/http\)/.test(why||''))setHealth(current.url,false);
   showMsg('השידור לא זמין כרגע',why||'ייתכן שהערוץ חסום מחוץ למדינה שלו או שהקישור הפסיק לעבוד. נסו ערוץ אחר.');
   $('nlive').hidden=true;status('לא הצלחנו לטעון את השידור.');
 }
 // Extra stream addresses for the same channel (some channels have more than one source).
 let alts={},srcPref=store.get('srcPref',{}),srcTried=null;
 const PREFER={'Channel13.il@SD':/cdn-redge\.media/};
-function sources(c){if(!c)return [];const a=[c.url,...(alts[c.id]||[])].filter((u,i,x)=>u&&x.indexOf(u)===i&&!(location.protocol==='https:'&&u.startsWith('http:')));
+function sources(c){if(!c)return [];const a=[c.url,...(alts[c.id]||[])].filter((u,i,x)=>u&&x.indexOf(u)===i&&!(!httpOk&&u.startsWith('http:')));
   const pr=PREFER[c.id];if(pr)a.sort((x,y)=>pr.test(y)-pr.test(x));return a.length?a:[c.url]}
 function srcUrl(c){const a=sources(c),k=srcPref[c.id||c.url];return a[k!=null&&k<a.length?k:0]}
 function srcIdx(c){return Math.max(0,sources(c).indexOf(srcUrl(c)))}
@@ -449,7 +478,7 @@ function play(c,keepTried){
   const v=audioOnly?$('a'):$('v');
   $('nlive').hidden=true;clearTimeout(timer);
   const url=srcUrl(c);srcBtn();
-  if(location.protocol==='https:'&&url.startsWith('http:')){fail('השידור הזה לא מוצפן (http), והדפדפן חוסם אותו בדף מאובטח.');return}
+  if(!httpOk&&url.startsWith('http:')){fail('השידור הזה לא מוצפן (http), והדפדפן חוסם אותו. באפליקציית האנדרואיד שלנו הוא כן עובד.');return}
   showMsg('טוען…',c.he||c.name);status('מתחבר לשידור…');
   timer=setTimeout(()=>{if(v.paused||v.readyState<2)fail()},20000);
   const native=v.canPlayType('application/vnd.apple.mpegurl');
@@ -475,7 +504,7 @@ $('a').addEventListener('pause',()=>{if(!audioOnly||userPaused||!current)return;
 $('a').addEventListener('ended',()=>{if(audioOnly&&!userPaused&&current)play(current)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!audioOnly||userPaused||!current)return;const a=$('a');if(a.paused||a.error||a.readyState<2)play(current)});
 for(const el of [$('v'),$('a')]){
-  el.addEventListener('playing',()=>{clearTimeout(timer);srcTried=null;if(audioOnly)showMsg('🎧 האזנה בלבד','הווידאו כבוי, והשידור ממשיך גם כשעוברים לאפליקציה אחרת. לחצו שוב על האוזניות כדי לחזור לצפייה.');else showMsg('');$('nlive').hidden=false;status(audioOnly?'מאזינים בשידור חי.':'בשידור חי.')});
+  el.addEventListener('playing',()=>{clearTimeout(timer);srcTried=null;if(current)setHealth(current.url,true);if(audioOnly)showMsg('🎧 האזנה בלבד','הווידאו כבוי, והשידור ממשיך גם כשעוברים לאפליקציה אחרת. לחצו שוב על האוזניות כדי לחזור לצפייה.');else showMsg('');$('nlive').hidden=false;status(audioOnly?'מאזינים בשידור חי.':'בשידור חי.')});
   el.addEventListener('error',()=>{if(!hls)fail()});
 }
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
