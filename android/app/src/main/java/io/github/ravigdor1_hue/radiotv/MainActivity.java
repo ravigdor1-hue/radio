@@ -14,7 +14,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.database.Cursor;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
 import android.webkit.ServiceWorkerClient;
@@ -48,11 +55,21 @@ public class MainActivity extends Activity {
     private final Map<String, String> fileTypes = new HashMap<>();
     private final JSONArray pending = new JSONArray();
     private int nextId = 1;
+    private Dlna dlna;
+
+    private void toPage(JSONObject o) {
+        String js = "window.dispatchEvent(new CustomEvent('dlna',{detail:" + o.toString() + "}))";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
 
     /** Called from the page: true while a video (not audio-only) is playing. */
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
         @JavascriptInterface public boolean isApp() { return true; }
+        /** Smart-TV casting (DLNA): results come back as a 'dlna' event on the page. */
+        @JavascriptInterface public void dlnaScan() { dlna.scan(MainActivity.this::toPage); }
+        @JavascriptInterface public void dlnaPlay(String id, String url, String title) { dlna.play(id, url, title, MainActivity.this::toPage); }
+        @JavascriptInterface public void dlnaStop(String id) { dlna.stop(id, MainActivity.this::toPage); }
         /** Files waiting to be played: [{url,name,type}]. Each call hands them over once. */
         @JavascriptInterface public String pendingFiles() {
             synchronized (pending) {
@@ -66,6 +83,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        dlna = new Dlna(this);
         getWindow().setStatusBarColor(Color.parseColor("#0d2530"));
         getWindow().setNavigationBarColor(Color.parseColor("#0d2530"));
         root = new FrameLayout(this);
@@ -78,7 +96,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " RadioTVApp/3");
+        s.setUserAgentString(s.getUserAgentString() + " RadioTVApp/4");
         web.addJavascriptInterface(new Bridge(), "RadioTVApp");
         if (Build.VERSION.SDK_INT >= 24) {
             ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
@@ -110,10 +128,69 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
         updatePipParams();
+        new Thread(this::checkUpdate).start();
+    }
+
+    // ---- Self-update: a newer signed APK published on the repo's apk-release branch installs over this one (data is kept).
+    private static final String UPDATE_JSON = "https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json";
+    private static final String UPDATE_DONE = "io.github.ravigdor1_hue.radiotv.UPDATE_STATUS";
+
+    private void checkUpdate() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_JSON + "?t=" + System.currentTimeMillis()).openConnection();
+            c.setConnectTimeout(6000); c.setReadTimeout(8000);
+            StringBuilder sb = new StringBuilder();
+            try (InputStream in = c.getInputStream()) { byte[] b = new byte[4096]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8")); }
+            JSONObject j = new JSONObject(sb.toString());
+            long mine = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode() : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            if (j.optLong("versionCode") <= mine) return;
+            String url = j.getString("url"), notes = j.optString("notes", "");
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                new AlertDialog.Builder(this)
+                    .setTitle("יש גרסה חדשה של מרכז המדיה")
+                    .setMessage((notes.isEmpty() ? "" : notes + "\n\n") + "העדכון שומר את כל המועדפים, הרשימות וההגדרות.")
+                    .setPositiveButton("לעדכן עכשיו", (d, w) -> new Thread(() -> installUpdate(url)).start())
+                    .setNegativeButton("אחר כך", null)
+                    .show();
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private void installUpdate(String url) {
+        runOnUiThread(() -> Toast.makeText(this, "מוריד את העדכון…", Toast.LENGTH_SHORT).show());
+        try {
+            PackageInstaller pi = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            int sid = pi.createSession(p);
+            try (PackageInstaller.Session s = pi.openSession(sid)) {
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(30000);
+                try (InputStream in = c.getInputStream(); OutputStream o = s.openWrite("update.apk", 0, -1)) {
+                    byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                    s.fsync(o);
+                }
+                Intent i = new Intent(this, MainActivity.class).setAction(UPDATE_DONE);
+                PendingIntent pend = PendingIntent.getActivity(this, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                s.commit(pend.getIntentSender());
+            }
+        } catch (Exception e) {
+            runOnUiThread(() -> Toast.makeText(this, "העדכון לא הצליח. נסו שוב מאוחר יותר.", Toast.LENGTH_LONG).show());
+        }
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (UPDATE_DONE.equals(intent.getAction())) {
+            int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) try { startActivity(confirm); } catch (Exception ignored) {}
+            } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                Toast.makeText(this, "העדכון לא הותקן.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         setIntent(intent);
         if (takeFiles(intent)) {
             String cur = web.getUrl();
