@@ -255,6 +255,9 @@ let db;
 function idb(){return db||(db=new Promise((ok,no)=>{const r=indexedDB.open('player',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function putFile(id,blob){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function getFile(id){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+// Ask the browser to keep the saved songs (otherwise Chrome may clear them when it wants space)
+function persistNow(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch{}}
+persistNow();
 async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
 const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})));
 let lists=store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
@@ -300,17 +303,27 @@ async function addFiles(list,force){
   if(!files.length){toast('לא נמצאו קבצי שמע או וידאו');return}
   files.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'he',{numeric:true}));
   toast(files.length===1?'מוסיף קובץ…':`מוסיף ${files.length} קבצים…`);
-  const first=items.length;
+  const first=items.length;let relinked=-1,failed=0;
+  persistNow();
   for(const f of files){
+    // Same song already in the library but its saved copy was lost: put it back under the same entry
+    const fb=f.name.replace(/\.[^.]+$/,'');
+    const old=items.findIndex(x=>x.src==='file'&&x.file===fb);
+    if(old>=0&&!(await getFile(items[old].id).catch(()=>null))){
+      try{await putFile(items[old].id,f);delete items[old].temp}catch(e){urls[items[old].id]=URL.createObjectURL(f);items[old].temp=true;failed++}
+      if(relinked<0)relinked=old;continue}
     const it={id:uid(),src:'file',file:f.name.replace(/\.[^.]+$/,''),lrc:f._lrc,name:f.name.replace(/\.[^.]+$/,''),kind:(f.type.startsWith('video')||/\.(mp4|mkv|webm|mov)$/i.test(f.name))?'video':'audio'};
     if(it.kind==='audio'){const t=await id3(f);if(t.title)it.name=t.title;if(t.artist)it.artist=t.artist;if(t.pic){const u=URL.createObjectURL(t.pic);it.cover=await thumbFrom(u);URL.revokeObjectURL(u)}}
     else{const t=await videoThumb(f);if(t.cover)it.cover=t.cover;if(t.dur)it.dur=t.dur}
-    try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true}
+    try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true;failed++}
     items.push(it);if(curList())curList().ids.push(it.id);
   }
   save();saveLists();draw();
-  if(force||cur<0||$('vd').paused&&$('au').paused)playAt(first);
-  toast(files.length===1?'נוסף לרשימה':`נוספו ${files.length} קבצים`);
+  const start=items.length>first?first:relinked;
+  if(start>=0&&(force||cur<0||$('vd').paused&&$('au').paused))playAt(start);
+  if(failed)toast('אין מספיק מקום בזיכרון של הדפדפן, ולכן '+failed+' שירים יישמרו רק עד שתצא מהאפליקציה');
+  else if(items.length===first)toast('השירים חזרו לספרייה');
+  else toast(files.length===1?'נוסף לרשימה':`נוספו ${files.length} קבצים`);
 }
 function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);return m?m[1]:null}
 function addUrl(){
@@ -353,7 +366,7 @@ async function playAt(i,resume=true){
   saveNow();cur=i;const it=items[i];stopAll();
   if(it.kind==='yt'){playYt(it);show();draw();setMedia(it);loadLyrics();return}
   const src=await srcFor(it);
-  if(!src){toast('הקובץ כבר לא נמצא בטלפון. אפשר להוסיף אותו שוב.');draw();return}
+  if(!src){toast('העותק השמור של השיר נמחק. בחר את הקובץ שוב והוא יחזור למקומו ברשימה.');draw();setTimeout(()=>{const f=$('files');f&&f.click()},400);return}
   const m=media();
   if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls(window.appHlsCfg?appHlsCfg({}):{});window.appHlsBest&&appHlsBest(hls,Hls);hls.loadSource(src);hls.attachMedia(m)}
   else m.src=src;
@@ -771,14 +784,14 @@ window.appOpenFiles=async()=>{
   const fs=[];for(const x of L){try{const r=await fetch(x.url);if(!r.ok)continue;const b=await r.blob();fs.push(new File([b],x.name||'שיר.mp3',{type:x.type||b.type}))}catch{}}
   if(!fs.length){toast('לא הצלחנו לפתוח את הקובץ');return}
   const base=f=>f.name.replace(/\.[^.]+$/,'');
-  const known=fs.map(f=>items.findIndex(it=>it.src==='file'&&!it.temp&&it.file===base(f)));
+  const known=[];for(const f of fs){const i=items.findIndex(it=>it.src==='file'&&!it.temp&&it.file===base(f));known.push(i>=0&&await getFile(items[i].id).catch(()=>null)?i:-1)}
   if(fs.length===1&&known[0]>=0){playAt(known[0]);return}
   const fresh=fs.filter((f,i)=>known[i]<0);
   if(fresh.length)await addFiles(fresh,true);else playAt(known[0]);
 };
 appOpenFiles();
 
-window.appFloat&&appFloat($('stage'),()=>{const it=items[cur];return !!it&&(isVideo(it)||it.kind==='yt'||(lyrShow&&!$('lyr').hidden))});
+window.appFloat&&appFloat($('stage'),()=>!!items[cur]);
 drawOpts();draw();show();$('lyr').hidden=!lyrShow;$('olyr').classList.toggle('on',lyrShow);$('olyr').setAttribute('aria-pressed',lyrShow);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 }
