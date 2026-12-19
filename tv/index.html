@@ -61,7 +61,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .fsq .fqr{display:flex;gap:10px;direction:rtl;overflow-x:auto;scrollbar-width:none;padding:3px 2px;justify-content:safe center}.fsq .fqr::-webkit-scrollbar{display:none}
 .fsq .fqr .fv{font-size:11px;line-height:1.1;text-align:center;padding:2px}
 .fsq .fsk{display:flex;align-items:center;gap:12px;font-size:14px;text-shadow:0 1px 2px #000}.fsq .fsk input{flex:1;accent-color:var(--acc);height:28px}
-.fsq .flive{border:0;border-radius:14px;padding:5px 12px;background:#0008;color:#fff;font:600 13px inherit}.fsq .flive.on{background:var(--acc)}
+.fsq .fsj{flex:none;width:46px;height:36px;border:0;border-radius:18px;background:#0008;color:#fff;font:700 14px inherit;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}.fsq .flive{border:0;border-radius:14px;padding:5px 12px;background:#0008;color:#fff;font:600 13px inherit}.fsq .flive.on{background:var(--acc)}
 .fsq .fqr button{width:50px;height:50px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font:700 16px/1 inherit;padding:0;display:grid;place-items:center;overflow:hidden;flex:none}
 .fsq .fqr button.lg{background:#fff}.fsq .fqr button img{width:84%;height:84%;object-fit:contain}.fsq .fqr button.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}.fsq .fqr button.bcm{font-size:11px}
 .fsq .ic{width:44px;height:44px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:20px;display:grid;place-items:center;padding:0;flex:none}
@@ -224,7 +224,7 @@ footer a{color:var(--ink)}
       <div class="fsq off" id="fsq">
         <div class="ft"><button class="ic" data-f="exit" id="fsexit" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill" aria-label="מילוי כל המסך"></button></div>
         <div class="fm"><button data-f="prev" aria-label="ערוץ קודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button class="fp" data-f="pp" id="fspp" aria-label="הפעלה או עצירה"></button><button data-f="next" aria-label="ערוץ הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
-        <div class="fb"><div class="fsk" dir="ltr"><span id="fst">0:00</span><input type="range" id="fsr" min="0" max="1000" value="1000" aria-label="מיקום בשידור"><button class="flive" id="fslive" data-f="live">● חי</button></div><div class="fqr" id="fsq6" aria-label="ערוצים מהירים ומועדפים"></div></div>
+        <div class="fb"><div class="fsk" dir="ltr"><button class="fsj" data-f="b10" aria-label="10 שניות אחורה">−10</button><span id="fst">0:00</span><input type="range" id="fsr" min="0" max="1000" value="1000" aria-label="מיקום בשידור"><button class="fsj" data-f="f10" aria-label="10 שניות קדימה">+10</button><button class="flive" id="fslive" data-f="live">● חי</button></div><div class="fqr" id="fsq6" aria-label="ערוצים מהירים ומועדפים"></div></div>
       </div>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
@@ -799,10 +799,18 @@ $('fsq').addEventListener('click',e=>{e.stopPropagation();const f=$('fsq');
   if(k==='prev'||k==='next'){step(k==='prev'?-1:1);setTimeout(fsDraw,60)}
   if(k==='pp'){if(v.paused)v.play().catch(()=>{});else v.pause()}
   if(k==='mute')$('gm').click();
+  if(k==='b10'||k==='f10'){if(!fsJHeld)fsJump(k==='f10'?10:-10)}
   if(k==='live'){const r=fsRange();if(r)v.currentTime=Math.max(r[0],r[1]-3)}
   if(k==='fill'){fsFill=!fsFill;store.set('fill',fsFill)}
   setTimeout(()=>fsBar(true),30)});
 // Seek bar in full screen: a normal video shows its time; a live channel shows how far back you are, with ● חי to return
+// −10 / +10 in the picture (normal and full screen); hold to keep running back or forward
+let fsJHeld=false;
+function fsJump(d){const v=$('v'),r=fsRange();if(!r)return;v.currentTime=Math.max(r[0],Math.min(r[1]-1,v.currentTime+d));fsSeek()}
+document.querySelectorAll('#fsq .fsj').forEach(b=>{let t=0,iv=0;const d=b.dataset.f==='f10'?1:-1,stop=()=>{clearTimeout(t);clearInterval(iv)};
+  b.addEventListener('pointerdown',()=>{fsJHeld=false;stop();t=setTimeout(()=>{fsJHeld=true;fsJump(d*5);iv=setInterval(()=>{fsJump(d*5);fsBar(true)},200)},400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));b.addEventListener('contextmenu',e=>e.preventDefault())});
+document.addEventListener('pointerup',()=>setTimeout(()=>{fsJHeld=false},50));
 function fsRange(){const v=$('v');if(isFinite(v.duration)&&v.duration>0)return [0,v.duration];const S=v.seekable;return S&&S.length?[S.start(0),S.end(S.length-1)]:null}
 const fmtT=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 let fsSeeking=false;function fsSeek(){const v=$('v'),r=fsRange(),R=$('fsr');if(!R)return;const live=!(isFinite(v.duration)&&v.duration>0);
