@@ -50,13 +50,18 @@ video{width:100%;height:100%;display:block;background:#000}
 .screen:fullscreen{border-radius:0!important;aspect-ratio:auto!important;width:100vw;height:100vh;border:0!important;outline:0!important;box-shadow:none!important;background:#000}
 .screen:fullscreen video{width:100%;height:100%;object-fit:contain}
 .fsq{display:none;position:absolute;inset:0;z-index:5;flex-direction:column;justify-content:space-between;background:linear-gradient(#0009,transparent 22%,transparent 55%,#000c);transition:opacity .25s;color:#fff}
-.screen:fullscreen .fsq,.screen.landfs .fsq{display:flex}.fsq.off{opacity:0}.fsq.off *{pointer-events:none}
+.screen.hasv .fsq{display:flex}body.apppip .fsq{display:none!important}
+.screen:not(.isfs) .fsq .fqr,.screen:not(.isfs) .fsq #fsname,.screen:not(.isfs) .fsq #fsfill{display:none}.screen:not(.isfs) .fsq .ft{justify-content:space-between}
+.screen:not(.isfs) .fsq .fm{gap:12vw}.screen:not(.isfs) .fsq .fm button{width:48px;height:48px}.screen:not(.isfs) .fsq .fm .fp{width:60px;height:60px}.screen:not(.isfs) .fsq .fm svg{width:26px;height:26px}.screen:not(.isfs) .fsq .ic{width:38px;height:38px}.screen:not(.isfs) .fsq .ft{padding:8px 10px}.screen:not(.isfs) .fsq .fb{padding:0 12px 8px}.fsq.off{opacity:0}.fsq.off *{pointer-events:none}
 .fsq .ft{display:flex;align-items:center;gap:10px;padding:12px 18px;direction:rtl}.fsq .ft b{flex:1;font-size:17px;font-weight:600;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fsq .fm{display:flex;align-items:center;justify-content:center;gap:9vw}
 .fsq .fm button{width:64px;height:64px;border-radius:50%;border:0;background:#0008;color:#fff;display:grid;place-items:center;padding:0}.fsq .fm .fp{width:78px;height:78px;background:#fffe;color:#111}
 .fsq .fm svg{width:34px;height:34px}
 .fsq .fb{display:flex;flex-direction:column;gap:10px;padding:0 18px 14px}
-.fsq .fqr{display:flex;justify-content:center;gap:10px;direction:rtl}
+.fsq .fqr{display:flex;gap:10px;direction:rtl;overflow-x:auto;scrollbar-width:none;padding:3px 2px;justify-content:safe center}.fsq .fqr::-webkit-scrollbar{display:none}
+.fsq .fqr .fv{font-size:11px;line-height:1.1;text-align:center;padding:2px}
+.fsq .fsk{display:flex;align-items:center;gap:12px;font-size:14px;text-shadow:0 1px 2px #000}.fsq .fsk input{flex:1;accent-color:var(--acc);height:28px}
+.fsq .flive{border:0;border-radius:14px;padding:5px 12px;background:#0008;color:#fff;font:600 13px inherit}.fsq .flive.on{background:var(--acc)}
 .fsq .fqr button{width:50px;height:50px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font:700 16px/1 inherit;padding:0;display:grid;place-items:center;overflow:hidden;flex:none}
 .fsq .fqr button.lg{background:#fff}.fsq .fqr button img{width:84%;height:84%;object-fit:contain}.fsq .fqr button.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}.fsq .fqr button.bcm{font-size:11px}
 .fsq .ic{width:44px;height:44px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:20px;display:grid;place-items:center;padding:0;flex:none}
@@ -214,12 +219,12 @@ footer a{color:var(--ink)}
   <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
   <section class="stage">
     <div class="screen">
-      <video id="v" controls controlslist="nofullscreen" playsinline autopictureinpicture></video>
+      <video id="v" playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
       <div class="fsq off" id="fsq">
-        <div class="ft"><button class="ic" data-f="exit" aria-label="יציאה ממסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill" aria-label="מילוי כל המסך"></button></div>
+        <div class="ft"><button class="ic" data-f="exit" id="fsexit" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill" aria-label="מילוי כל המסך"></button></div>
         <div class="fm"><button data-f="prev" aria-label="ערוץ קודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button class="fp" data-f="pp" id="fspp" aria-label="הפעלה או עצירה"></button><button data-f="next" aria-label="ערוץ הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
-        <div class="fb"><div class="fqr" id="fsq6" aria-label="ערוצים מהירים"></div></div>
+        <div class="fb"><div class="fsk" dir="ltr"><span id="fst">0:00</span><input type="range" id="fsr" min="0" max="1000" value="1000" aria-label="מיקום בשידור"><button class="flive" id="fslive" data-f="live">● חי</button></div><div class="fqr" id="fsq6" aria-label="ערוצים מהירים ומועדפים"></div></div>
       </div>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
@@ -561,7 +566,7 @@ $('src').onclick=()=>switchSrc(false);
 const APP=window.RadioTVApp;
 function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
 if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
-  addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');v.controls=!on;if(on&&v.paused)v.play().catch(()=>{})})}
+  addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');if(on&&v.paused)v.play().catch(()=>{})})}
 // Send the channel to a TV. Two ways: Google Cast (Chromecast / Google TV / Android TV) through the phone's cast picker,
 // or for TVs without Cast (Samsung, LG): mirror the phone screen, or open this site in the TV's own browser.
 function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=false;return sh}
@@ -772,25 +777,48 @@ const ICO={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l1
   fill:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   fit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'};
 const fsOn=()=>!!(document.fullscreenElement||document.querySelector('.screen.landfs'));
-function fsDraw(){const f=$('fsq6');if(!f)return;f.innerHTML=$('quick').innerHTML;f.querySelectorAll('[data-q]').forEach(b=>b.removeAttribute('title'));
+function fsDraw(){const f=$('fsq6');if(!f)return;
+  const inQ=new Set(quickCh.filter(q=>q.c).map(q=>q.c.url)),fv=favs.map((c,i)=>[c,i]).filter(([c])=>!inQ.has(c.url));
+  f.innerHTML=$('quick').innerHTML+fv.map(([c,i])=>`<button data-fv="${i}" class="${c.logo?'lg ':'fv '}${current&&current.url===c.url?'on':''}" aria-label="${esc(c.he||c.name)}">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.parentNode.classList.add('fv');this.replaceWith(${esc(JSON.stringify((c.he||c.name).slice(0,10)))})">`:esc((c.he||c.name).slice(0,10))}</button>`).join('');
+  f.querySelectorAll('[data-q]').forEach(b=>b.removeAttribute('title'));fsSeek();
   const v=$('v');$('fspp').innerHTML=v.paused?ICO.play:ICO.pause;$('fsmute').innerHTML=v.muted?ICO.mute:ICO.vol;$('fsfill').innerHTML=fsFill?ICO.fit:ICO.fill;
-  $('fsname').textContent=current?(current.he||current.name):'';document.querySelector('.screen').classList.toggle('fill',fsFill&&fsOn())}
+  $('fsname').textContent=current?(current.he||current.name):'';$('fsexit').innerHTML=fsOn()?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>':ICO.fill;$('fsexit').setAttribute('aria-label',fsOn()?'יציאה ממסך מלא':'מסך מלא');document.querySelector('.screen').classList.toggle('fill',fsFill&&fsOn())}
 function fsBar(show){const f=$('fsq');if(!f)return;clearTimeout(fsT);if(show)fsDraw();f.classList.toggle('off',!show);if(show)fsT=setTimeout(()=>f.classList.add('off'),4000)}
-function fsMode(){const on=fsOn(),v=$('v');v.controls=!on;document.querySelector('.screen').classList.toggle('fill',fsFill&&on);if(on)fsBar(true);else{$('fsq').classList.add('off')}}
+function fsMode(){const on=fsOn(),sc=document.querySelector('.screen');$('v').controls=false;sc.classList.toggle('isfs',on);sc.classList.toggle('fill',fsFill&&on);fsBar(true)}
 $('fsq').addEventListener('click',e=>{e.stopPropagation();const f=$('fsq');
   if(f.classList.contains('off')){fsBar(true);return}
   const q=e.target.closest('[data-q]'),b=e.target.closest('[data-f]');
   if(q&&quickCh[+q.dataset.q]?.c){pick(quickCh[+q.dataset.q].c);setTimeout(fsDraw,60);fsBar(true);return}
+  const fvb=e.target.closest('[data-fv]');if(fvb&&favs[+fvb.dataset.fv]){pick(favs[+fvb.dataset.fv]);setTimeout(fsDraw,60);fsBar(true);return}
+  if(e.target.closest('.fsk')&&!e.target.closest('[data-f]')){fsBar(true);return}
   if(!b){fsBar(false);return}
   const k=b.dataset.f,v=$('v');
+  if(k==='exit'&&!fsOn()){full();return}
   if(k==='exit'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});const sc=document.querySelector('.screen');if(sc.classList.contains('landfs')){sc.classList.remove('landfs');document.body.classList.remove('noscroll')}fsMode();return}
   if(k==='prev'||k==='next'){step(k==='prev'?-1:1);setTimeout(fsDraw,60)}
   if(k==='pp'){if(v.paused)v.play().catch(()=>{});else v.pause()}
   if(k==='mute')$('gm').click();
+  if(k==='live'){const r=fsRange();if(r)v.currentTime=Math.max(r[0],r[1]-3)}
   if(k==='fill'){fsFill=!fsFill;store.set('fill',fsFill)}
   setTimeout(()=>fsBar(true),30)});
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation?.unlock?.()}catch(e){}}fsMode()});
-$('v').addEventListener('play',()=>fsOn()&&fsDraw());$('v').addEventListener('pause',()=>fsOn()&&fsDraw());$('v').addEventListener('volumechange',()=>fsOn()&&fsDraw());
+// Seek bar in full screen: a normal video shows its time; a live channel shows how far back you are, with ● חי to return
+function fsRange(){const v=$('v');if(isFinite(v.duration)&&v.duration>0)return [0,v.duration];const S=v.seekable;return S&&S.length?[S.start(0),S.end(S.length-1)]:null}
+const fmtT=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+let fsSeeking=false;function fsSeek(){const v=$('v'),r=fsRange(),R=$('fsr');if(!R)return;const live=!(isFinite(v.duration)&&v.duration>0);
+  $('fsq').querySelector('.fsk').style.visibility=r&&r[1]-r[0]>5?'visible':'hidden';$('fslive').hidden=!live;if(!r)return;
+  if(!fsSeeking)R.value=Math.round((v.currentTime-r[0])/(r[1]-r[0])*1000);
+  const behind=r[1]-v.currentTime;$('fst').textContent=live?(behind>8?'−'+fmtT(behind):'שידור חי'):fmtT(v.currentTime)+' / '+fmtT(r[1]);$('fslive').classList.toggle('on',live&&behind<=8)}
+$('fsr').addEventListener('input',()=>{fsSeeking=true;const r=fsRange();if(r){const t=r[0]+(r[1]-r[0])*$('fsr').value/1000;$('fst').textContent=fmtT(t)}fsBar(true)});
+$('fsr').addEventListener('change',()=>{const r=fsRange(),v=$('v');if(r)v.currentTime=r[0]+(r[1]-r[0])*$('fsr').value/1000;fsSeeking=false;fsBar(true)});
+$('v').addEventListener('timeupdate',()=>{if(!$('fsq').classList.contains('off'))fsSeek()});
+{const sc=document.querySelector('.screen'),hv=()=>sc.classList.toggle('hasv',!!current&&!audioOnly);setInterval(hv,700);$('v').addEventListener('loadstart',hv);$('v').addEventListener('playing',hv)}
+document.addEventListener('fullscreenchange',()=>{const fe=document.fullscreenElement,v=$('v');
+  // The video's own full-screen button: move full screen to our box so our controls show
+  if(fe===v){const sc=document.querySelector('.screen'),ok=()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()};
+    // First try handing full screen straight to the box; if the browser refuses, leave and re-enter
+    sc.requestFullscreen({navigationUI:'hide'}).then(ok).catch(()=>document.exitFullscreen().then(()=>sc.requestFullscreen({navigationUI:'hide'})).then(ok).catch(()=>{sc.classList.add('landfs');document.body.classList.add('noscroll');fsMode()}));return}
+  if(!fe){try{screen.orientation?.unlock?.()}catch(e){}}fsMode()});
+$('v').addEventListener('play',()=>fsDraw());$('v').addEventListener('pause',()=>fsDraw());$('v').addEventListener('volumechange',()=>fsDraw());
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
@@ -891,6 +919,10 @@ async function init(){
   drawQuick();applySound();loadAlts();
   loadGuide();
   // Open on Keshet 12 by default
+  // Opened by the phone on a TV (?play=<stream>&name=…): play that channel full window
+  {const P=new URLSearchParams(location.search),pu=P.get('play');
+   if(pu&&/^https?:\/\//.test(pu)){const c=israel.find(x=>x.url===pu)||{url:pu,name:P.get('name')||'TV',he:P.get('name')||'',logo:'',cats:[],cc:''};play(c);
+     const sc=document.querySelector('.screen');sc.classList.add('landfs');document.body.classList.add('noscroll');setTimeout(fsMode,300)}}
   if(!current){const k12=israel.find(c=>c.he==='קשת 12');if(k12)play(k12)}
   try{
     const txt=await fetchText('index.m3u',got=>{if(tab==='world'||query)$('info').textContent=`טוען ערוצים מכל העולם… ${(got/1048576).toFixed(1)} MB`});
