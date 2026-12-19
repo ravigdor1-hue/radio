@@ -185,6 +185,7 @@ footer a{color:var(--ink)}
 .grid.sorting .card .mv{display:flex}
 .card .mv button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:16px}
 .card.drag{opacity:.7;transform:scale(1.06);border-color:var(--acc);z-index:2}
+.totop{position:fixed;inset-inline-end:16px;bottom:20px;z-index:37;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:22px;box-shadow:0 6px 18px #0008;display:grid;place-items:center;padding:0;transition:opacity .2s,transform .2s}.totop.off{opacity:0;transform:translateY(20px);pointer-events:none}
 </style>
 </head>
 <body>
@@ -496,7 +497,6 @@ function play(c,keepTried){
   autoMuted=false;
   v.play().catch(()=>{if(gMute)return;v.muted=true;autoMuted=true;v.play().then(()=>status('הדפדפן התחיל את הערוץ בלי קול. נגיעה במסך תפעיל את הקול.')).catch(()=>status('לחצו על נגן כדי להתחיל.'))});
   setMedia(c);
-  if(innerWidth<860)scrollTo({top:0,behavior:'smooth'});
 }
 $('gvr').oninput=e=>{gVol=+e.target.value/100;store.set('gvol',gVol);if(gMute&&gVol>0)gMute=false,store.set('gmute',false);applySound();showVol()};
 // If sound is changed with the player's own controls, remember that too.
@@ -853,6 +853,10 @@ if(!standalone&&!dismissed&&location.protocol==='https:')setTimeout(()=>{if(defe
 // Live translated subtitles: the channel's own captions (if it sends them), translated while they play
 {const V=document.getElementById('v');const subs=window.appSubs&&appSubs({video:V,box:V.parentNode,btn:document.getElementById('sub'),canDo:()=>true,
   onToggle:on=>{if(on)setTimeout(()=>{if(subs.on&&!subs.has())status('הערוץ הזה לא משדר כתוביות כרגע, ולכן אין מה לתרגם. בערוצים שמשדרים כתוביות (בעיקר ערוצים מארה״ב, מבריטניה ומקנדה) התרגום יופיע על המסך')},6000)}});}
+
+// ↑ button: back to the top of the page (changing channel no longer scrolls the page)
+{const b=document.createElement('button');b.className='totop off';b.id='totop';b.setAttribute('aria-label','חזרה לראש העמוד');b.textContent='↑';document.body.appendChild(b);
+ const f=()=>b.classList.toggle('off',scrollY<400);addEventListener('scroll',f,{passive:true});f();b.onclick=()=>scrollTo({top:0,behavior:'smooth'});}
 </script>
 </body>
 </html>
