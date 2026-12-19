@@ -593,10 +593,11 @@ var App=window.RadioTVApp;var dl={list:[],on:null,scanning:false};
 function dlDraw(){const L=$('dll');if(!L)return;L.innerHTML=dl.list.map(d=>`<button class="dlt${d.id===dl.on?' on':''}" data-c="dltv" data-id="${esc(d.id)}"><bdi translate="no">📺 ${esc(d.name)}</bdi>${d.id===dl.on?' · משדר':''}</button>`).join('')}
 function dlScan(){if(!App||!App.dlnaScan||dl.scanning)return;dl.scanning=true;$('dlstat').textContent='מחפש טלוויזיות ברשת… (כמה שניות)';App.dlnaScan()}
 function dlSend(id){if(!current){$('dlstat').textContent='בחרו קודם ערוץ.';return}
-  $('dlstat').textContent='שולח את הערוץ לטלוויזיה…';dl.pend=id;App.dlnaPlay(id,srcUrl(current),current.he||current.name)}
+  $('dlstat').textContent='שולח את הערוץ לטלוויזיה… (ב-LG זה פותח את הערוץ בדפדפן של הטלוויזיה, כמה שניות)';dl.pend=id;App.dlnaPlay(id,srcUrl(current),current.he||current.name)}
 addEventListener('dlna',e=>{const d=e.detail||{};
   if(d.type==='devices'){dl.scanning=false;dl.list=d.list||[];
     $('dlstat').textContent=dl.list.length?'בחרו טלוויזיה. הערוץ ינוגן בה ישירות, ואפשר לנעול את הטלפון.':'לא נמצאו טלוויזיות. ודאו שהטלוויזיה דלוקה ובאותה רשת Wi-Fi, ונסו שוב.';dlDraw()}
+  else if(d.type==='status'){$('dlstat').textContent=d.text||''}
   else if(d.type==='played'){if(d.ok){dl.on=dl.pend;$('dlstop').hidden=false;$('dlstat').textContent=`משדר ל-${d.name}. כשמחליפים ערוץ, גם הטלוויזיה מתחלפת.`;status('משדר לטלוויזיה')}
     else $('dlstat').textContent='הטלוויזיה לא קיבלה את הערוץ'+(d.error?` (${d.error})`:'')+'. ערוצים מסוימים לא נתמכים בכל טלוויזיה. נסו ערוץ אחר או שיקוף מסך.';dlDraw()}});
 // Google Cast (the official Cast SDK): the TV plays the stream itself with Google's standard player.
