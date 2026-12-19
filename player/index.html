@@ -114,11 +114,16 @@ body.hasmini main{padding-bottom:96px}
 .lyr p.done{color:#ffffff99}
 body.noscroll{overflow:hidden}
 .lfbtn{position:absolute;bottom:8px;inset-inline-start:8px;z-index:3;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:13px}
-.trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:25% 18px;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
-.trl p{margin:0 0 12px;font-size:19px;font-weight:600;line-height:1.35;color:#ffffff55;transition:color .25s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff)}.trl p.done{color:#ffffff88}
-.stage.lyrfull{position:fixed!important;inset:0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
+.trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:8% 18px 60%;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.trl p{margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s}.trl p.on{color:#fff;transform:scale(1.04);text-shadow:0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}.trl p.done{color:#ffffff99}
+.trlang{position:absolute;top:8px;inset-inline-start:8px;z-index:3;min-height:34px;border-radius:17px;border:1px solid #ffffff44;background:#000c;color:#fff;font:inherit;font-size:13px;padding:0 10px}
+body.lfon .pctl{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:#0a0d14;border-top:1px solid #ffffff22;padding:10px max(14px,calc(50% - 300px)) max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+body.lfon .pctl .ctl{margin:0}body.lfon .pctl .rb{width:52px;height:52px}body.lfon .pctl .rb.big{width:64px;height:64px}
+.stage.lyrfull{position:fixed!important;inset:0 0 var(--pch,190px) 0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
 .stage.lyrfull .lyr{inset:0 0 50% 0;padding:22% 18px;background:#05070b}.stage.lyrfull.lone .lyr{inset:0}.stage.lyrfull .lyr p{font-size:22px}
 .stage.lyrfull .trp,.stage.lyrfull #trbtn,.stage.lyrfull #subbtn{display:none!important}
+.stage.lyrfull .art,.stage.lyrfull video,.stage.lyrfull #yt{visibility:hidden}.stage.lyrfull{background:#05070b!important}
+.stage.lyrfull .trlang{top:max(10px,env(safe-area-inset-top))}
 .stage.lyrfull .lfbtn{top:max(10px,env(safe-area-inset-top));bottom:auto;inset-inline-start:auto;inset-inline-end:10px;font-size:15px}
 .lyr .msg{color:#ffffffaa;font-weight:400;font-size:15px}
 .lyr.plain p{color:#ffffffdd;font-weight:500;font-size:16px;cursor:default}
@@ -189,6 +194,7 @@ body.noscroll{overflow:hidden}
       <div class="lyr" id="lyr" hidden translate="no"></div>
       <div class="trp" id="trp" hidden><b id="trn"></b><span id="trx"></span></div>
       <div class="trl" id="trl" hidden translate="no"></div>
+      <select class="trlang" id="trlang" hidden aria-label="שפת התרגום"><option value="iw">עברית</option><option value="en">English</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="zh-CN">中文</option><option value="hi">हिन्दी</option></select>
       <button class="lfbtn" id="lfbtn" hidden aria-label="מילים ותרגום במסך מלא">⛶ מסך מלא</button>
       <button class="trbtn" id="trbtn" hidden aria-pressed="false">🌐 תרגום</button>
       <button class="trbtn subbtn" id="subbtn" hidden aria-pressed="false">💬 תרגום סימולטני</button>
@@ -199,6 +205,7 @@ body.noscroll{overflow:hidden}
     <div class="card" style="margin-top:12px">
       <div class="ttl" id="ttl">לא נבחר קובץ</div>
       <div class="sub" id="sub">&nbsp;</div>
+      <div class="pctl" id="pctl">
       <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="מיקום"><span id="tdur">0:00</span></div>
       <div class="ctl">
         <button class="rb" id="b10" aria-label="10 שניות אחורה"><small>−10</small></button>
@@ -208,6 +215,7 @@ body.noscroll{overflow:hidden}
         <button class="rb" id="f10" aria-label="10 שניות קדימה"><small>+10</small></button>
       </div>
       <div class="pvol"><button id="pmute" aria-pressed="false" aria-label="השתקה"></button><input type="range" id="pvr" min="0" max="100" step="1" aria-label="עוצמת שמע"><span id="pvn"></span></div>
+      </div>
       <div class="opts">
         <button class="opt" id="oshuf" aria-pressed="false"><i>🔀</i><span>ערבוב</span></button>
         <button class="opt" id="orep"><i>🔁</i><span>חזרה: כבוי</span></button>
@@ -276,7 +284,7 @@ async function getFile(id){const d=await idb();return new Promise((ok,no)=>{cons
 function persistNow(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch{}}
 persistNow();
 async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
-const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub})));
+const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT})));
 let lists=store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
 const saveLists=()=>store.set('lists',lists);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -342,7 +350,7 @@ async function addFiles(list,force){
     const sf=subsF.find(x=>x.name.toLowerCase().startsWith(it.file.toLowerCase()+'.'));if(sf&&it.kind==='video')await setSub(it,await sf.text());
     items.push(it);if(curList())curList().ids.push(it.id);
   }
-  save();saveLists();draw();
+  save();saveLists();draw();setTimeout(artQueue,500);
   const start=items.length>first?first:relinked;
   if(start>=0&&(force||cur<0||$('vd').paused&&$('au').paused))playAt(start);
   if(failed)toast('אין מספיק מקום בזיכרון של הדפדפן, ולכן '+failed+' שירים יישמרו רק עד שתצא מהאפליקציה');
@@ -644,11 +652,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!windo
   else if(pipOn&&document.pictureInPictureElement===$('pipv'))document.exitPictureInPicture().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
-function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!(on&&lyr&&!lyr.none);if(!on&&lfOn)lfSet(false);
+function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('trlang').hidden=!(on&&lyr&&!lyr.none&&(has&&trShow||lfOn));$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!(on&&lyr&&!lyr.none);if(!on&&lfOn)lfSet(false);
   $('trbtn').hidden=!has;$('trbtn').classList.toggle('on',trShow);$('trbtn').setAttribute('aria-pressed',trShow);
   const sh=has&&trShow;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);if(sh)trLoad()}
 // ---------- Translation of the lyrics into Hebrew, line by line, in step with the song (Google Translate)
-var TL=window.appLang&&appLang!=='he'?appLang:'iw';
+var TL=store.get('trl',window.appLang&&appLang!=='he'?appLang:'iw');
 let trShow=store.get('trShow',false),tr=null,trFor=null;const trCache=store.get('trc2',{});
 const lyrLines=()=>!lyr||lyr.none?[]:lyr.lines?lyr.lines.map(l=>l.x):lyr.plain.split(/\n/);
 function lyrHeb(){if(TL!=='iw')return false;const t=lyrLines().join(' ');const h=(t.match(/[\u0590-\u05ff]/g)||[]).length,a=(t.match(/[A-Za-z\u0400-\u04ff\u0600-\u06ff]/g)||[]).length;return h>a}
@@ -692,12 +700,18 @@ function lfTr(i){const L=$('trl');if(!lfOn||!lyr||lyr.none)return;
   if(!tr){if(lfFor!=='wait'){L.innerHTML='<p class="on">מתרגם…</p>';lfFor='wait'}return}
   const key=trFor+':'+tr.length;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
   if(lyr.plain)return;const ps=L.querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
-  const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
-function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);
+  const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight*0.12,behavior:'smooth'})}
+function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);document.body.classList.toggle('lfon',on);if(on)requestAnimationFrame(()=>st.style.setProperty('--pch',$('pctl').offsetHeight+'px'));
   const lone=on&&lyrHeb();st.classList.toggle('lone',lone);$('trl').hidden=!on||lone;$('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';
-  if(on){lfFor=null;if(!lone){trFor=null;trLoad();lfTr(lyrIdx)}try{st.requestFullscreen&&st.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
-  else{if(document.fullscreenElement===st)document.exitFullscreen().catch(()=>{});stageSize()}
+  if(on)$('trlang').hidden=false;
+  if(on){lfFor=null;if(!lone){trFor=null;trLoad();lfTr(lyrIdx)}try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+  else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});stageSize()}
   const box=$('lyr'),p=box.querySelector('p.on');if(p)setTimeout(()=>box.scrollTo({top:p.offsetTop-box.clientHeight/2}),60)}
+// Translation language (Hebrew, English, Arabic, Russian, Chinese, Hindi)
+function trDir(){const r=/^(iw|ar|he|fa|ur)/.test(TL);$('trl').dir=r?'rtl':'ltr';$('trp').dir=r?'rtl':'ltr'}
+$('trlang').value=[...$('trlang').options].some(o=>o.value===TL)?TL:'iw';trDir();
+$('trlang').onclick=e=>e.stopPropagation();
+$('trlang').onchange=()=>{TL=$('trlang').value;store.set('trl',TL);trDir();tr=null;trFor=null;lfFor=null;stageSize();if(lfOn){const lone=lyrHeb();$('stage').classList.toggle('lone',lone);$('trl').hidden=lone;if(!lone){trLoad();lfTr(lyrIdx)}}else if(trShow)trLoad()};
 $('lfbtn').onclick=e=>{e.stopPropagation();lfSet(!lfOn)};
 document.addEventListener('fullscreenchange',()=>{if(lfOn&&!document.fullscreenElement&&document.body.classList.contains('lfx'))lfSet(false);document.body.classList.toggle('lfx',!!document.fullscreenElement)});
 $('trl').onclick=e=>{const p=e.target.closest('p[data-i]');if(p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i]&&items[cur]&&!isVideo(items[cur]))au.currentTime=lyr.lines[+p.dataset.i].t};
@@ -861,6 +875,22 @@ window.appOpenFiles=async()=>{
   const fresh=fs.filter((f,i)=>known[i]<0);
   if(fresh.length)await addFiles(fresh,true);else playAt(known[0]);
 };
+// ---------- Pictures for songs that have none: the album cover, or at least the artist's photo (Deezer, then iTunes)
+const artQ=[];let artBusy=false,artDrawT=0;
+function artClean(t){return String(t||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/\b(official|video|audio|lyrics?|clip|hd|hq|4k|remaster(ed)?|prod\.?.*)\b/gi,' ').replace(/\b(ft|feat)\.?\s.*$/i,' ').replace(/[_|]+/g,' ').replace(/\s{2,}/g,' ').trim()}
+function artNeed(it){return it&&!it.cover&&it.kind!=='yt'&&it.src!=='url'&&!(it.artT&&Date.now()-it.artT<7*864e5)}
+function artQueue(){items.forEach(it=>{if(artNeed(it)&&!artQ.includes(it))artQ.push(it)});artRun()}
+async function artRun(){if(artBusy||!artQ.length||!navigator.onLine)return;artBusy=true;
+  while(artQ.length){const it=artQ.shift();if(!artNeed(it))continue;
+    let q=it.artist?artClean(it.artist)+' '+artClean(it.name):artClean(it.name).replace(/\s+-\s+/,' ');let url='',artistOnly='';
+    try{const j=await jsonp('https://api.deezer.com/search?limit=3&q='+encodeURIComponent(q));const t=(j.data||[])[0];
+      if(t){url=t.album&&(t.album.cover_big||t.album.cover_medium)||'';artistOnly=t.artist&&(t.artist.picture_big||t.artist.picture_medium)||''}
+      if(!url&&!artistOnly){const a=(it.artist||artClean(it.name).split(/\s+-\s+/)[0]);if(a&&a.length>1){const ja=await jsonp('https://api.deezer.com/search/artist?limit=1&q='+encodeURIComponent(artClean(a)));const ar=(ja.data||[])[0];if(ar)artistOnly=ar.picture_big||ar.picture_medium||''}}}catch(e){}
+    if(!url&&!artistOnly){try{const j=await jsonp('https://itunes.apple.com/search?entity=song&limit=1&term='+encodeURIComponent(q));const r=(j.results||[])[0];if(r&&r.artworkUrl100)url=r.artworkUrl100.replace('100x100','400x400')}catch(e){}}
+    it.artT=Date.now();const pic=url||artistOnly;if(pic&&!it.cover){it.cover=pic;if(items[cur]===it){show();try{setMedia(it)}catch(e){}}}
+    save();clearTimeout(artDrawT);artDrawT=setTimeout(draw,300);await new Promise(r=>setTimeout(r,350))}
+  artBusy=false}
+addEventListener('online',artRun);setTimeout(artQueue,1500);
 appOpenFiles();
 // ---------- Live translated subtitles (subtitle file or the stream's own captions)
 var subCues=null,subFor=null;
