@@ -69,6 +69,8 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .lh h2{margin:0;font-size:17px}
 .lh button{background:none;border:0;color:var(--mute);font-size:14px}
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.it .hd{flex:none;width:40px;height:44px;display:grid;place-items:center;font-size:20px;color:var(--mute);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.it.drag{position:relative;z-index:5;box-shadow:0 10px 26px #000a;border-color:var(--acc);opacity:.95;transition:none}.it.hold .hd{color:var(--acc)}
 .it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
 .it.cur{border-color:var(--acc)}
 .it .ic{width:40px;height:40px;border-radius:10px;flex:none;background:var(--btn,#1e2330) center/cover;display:grid;place-items:center;font-size:18px}
@@ -110,6 +112,14 @@ body.hasmini main{padding-bottom:96px}
 .lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
 .lyr p.on{color:#fff;transform:scale(1.04)}
 .lyr p.done{color:#ffffff99}
+body.noscroll{overflow:hidden}
+.lfbtn{position:absolute;bottom:8px;inset-inline-start:8px;z-index:3;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:13px}
+.trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:25% 18px;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.trl p{margin:0 0 12px;font-size:19px;font-weight:600;line-height:1.35;color:#ffffff55;transition:color .25s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff)}.trl p.done{color:#ffffff88}
+.stage.lyrfull{position:fixed!important;inset:0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
+.stage.lyrfull .lyr{inset:0 0 50% 0;padding:22% 18px;background:#05070b}.stage.lyrfull.lone .lyr{inset:0}.stage.lyrfull .lyr p{font-size:22px}
+.stage.lyrfull .trp,.stage.lyrfull #trbtn,.stage.lyrfull #subbtn{display:none!important}
+.stage.lyrfull .lfbtn{top:max(10px,env(safe-area-inset-top));bottom:auto;inset-inline-start:auto;inset-inline-end:10px;font-size:15px}
 .lyr .msg{color:#ffffffaa;font-weight:400;font-size:15px}
 .lyr.plain p{color:#ffffffdd;font-weight:500;font-size:16px;cursor:default}
 .stage #yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -178,6 +188,8 @@ body.hasmini main{padding-bottom:96px}
       <div class="art" id="art" hidden><canvas id="viz"></canvas><div class="cover" id="cover">♪</div></div>
       <div class="lyr" id="lyr" hidden translate="no"></div>
       <div class="trp" id="trp" hidden><b id="trn"></b><span id="trx"></span></div>
+      <div class="trl" id="trl" hidden translate="no"></div>
+      <button class="lfbtn" id="lfbtn" hidden aria-label="מילים ותרגום במסך מלא">⛶ מסך מלא</button>
       <button class="trbtn" id="trbtn" hidden aria-pressed="false">🌐 תרגום</button>
       <button class="trbtn subbtn" id="subbtn" hidden aria-pressed="false">💬 תרגום סימולטני</button>
       <input type="file" id="subf" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden>
@@ -436,7 +448,7 @@ function draw(){
   drawPls();const v=viewIdx(),L=curList();
   $('lcount').textContent=(L?L.name:'הרשימה שלי')+(v.length?` (${v.length})`:'');$('clear').hidden=!v.length&&!L;$('clear').textContent=L?'מחיקת הרשימה':'ניקוי הרשימה';$('addsongs').hidden=!L||!items.length;
   $('list').innerHTML=v.map(i=>{const it=items[i];const p=pos[it.id]&&it.dur?Math.min(100,pos[it.id]/it.dur*100):0;
-    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b translate="no">${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.k?'30 שניות':it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<button data-up="${i}" aria-label="הזזה למעלה">▲</button><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
+    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b translate="no">${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.k?'30 שניות':it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<span class="hd" data-h="${i}" aria-label="החזקה וגרירה לשינוי הסדר" role="button">☰</span><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
 }
 $('list').onclick=e=>{
   const pa=e.target.closest('[data-pa]');if(pa){addSheet(items[+pa.dataset.pa]);return}
@@ -496,6 +508,36 @@ $('pmute').onclick=()=>{if(!pMute&&pVol===0){pVol=0.5;store.set('vol',pVol)}else
 applyVol();
 
 // ---------- Controls
+// ---------- Reorder: hold the ☰ for a moment, then drag the row (a quick touch does nothing, so scrolling stays easy)
+{let dr=null;
+ $('list').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h)return;const li=h.closest('li');e.preventDefault();
+   dr={li,y0:e.clientY,id:e.pointerId,on:false,t:setTimeout(()=>{if(!dr)return;dr.on=true;li.classList.add('drag');navigator.vibrate&&navigator.vibrate(15)},220)};
+   li.classList.add('hold');try{h.setPointerCapture(e.pointerId)}catch(x){}});
+ $('list').addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;
+   if(!dr.on){if(Math.abs(e.clientY-dr.y0)>10){clearTimeout(dr.t);dr.li.classList.remove('hold');dr=null}return}
+   e.preventDefault();const li=dr.li;li.style.transform=`translateY(${e.clientY-dr.y0}px)`;
+   const prevEl=li.previousElementSibling,nextEl=li.nextElementSibling,r=li.getBoundingClientRect();
+   if(nextEl&&r.top+r.height/2>nextEl.getBoundingClientRect().top+nextEl.offsetHeight/2){const h0=nextEl.offsetHeight+8;li.parentNode.insertBefore(nextEl,li);dr.y0+=h0;li.style.transform=`translateY(${e.clientY-dr.y0}px)`}
+   else if(prevEl&&r.top+r.height/2<prevEl.getBoundingClientRect().top+prevEl.offsetHeight/2){const h0=prevEl.offsetHeight+8;li.parentNode.insertBefore(li,prevEl);dr.y0-=h0;li.style.transform=`translateY(${e.clientY-dr.y0}px)`}
+   const L=$('list').getBoundingClientRect();if(e.clientY<80)scrollBy(0,-12);else if(e.clientY>innerHeight-110)scrollBy(0,12)});
+ const end=e=>{if(!dr||e.pointerId!==dr.id)return;clearTimeout(dr.t);const was=dr.on,li=dr.li;dr=null;li.classList.remove('hold','drag');li.style.transform='';if(!was)return;
+   const order=[...$('list').querySelectorAll('li[data-i]')].map(x=>+x.dataset.i),L=curList(),curId=items[cur]&&items[cur].id;
+   if(L){const ids=order.map(i=>items[i].id),rest=L.ids.filter(x=>!ids.includes(x));L.ids=ids.concat(rest);saveLists()}
+   else{const slots=[...order].sort((a,b)=>a-b),moved=order.map(i=>items[i]);slots.forEach((sl,k)=>items[sl]=moved[k]);cur=curId?items.findIndex(x=>x.id===curId):cur;save()}
+   draw()};
+ $('list').addEventListener('pointerup',end);$('list').addEventListener('pointercancel',end);
+ $('list').addEventListener('click',e=>{if(e.target.closest('[data-h]'))e.stopPropagation()},true);}
+// ---------- Hold next / previous to run through the song (short tap still skips)
+function holdSeek(btn,dir){if(!btn)return;let t=0,iv=0,held=false;
+  const step=()=>{const it=items[cur];if(!it)return;held=true;
+    if(it.kind==='yt'){ytTime=Math.max(0,ytTime+dir*5);ytCmd('seekTo',[ytTime,true]);return}
+    const m=media();if(isFinite(m.duration))m.currentTime=Math.max(0,Math.min(m.duration-0.5,m.currentTime+dir*5));else m.currentTime=Math.max(0,m.currentTime+dir*5)};
+  const stop=()=>{clearTimeout(t);clearInterval(iv);t=iv=0};
+  btn.addEventListener('pointerdown',()=>{held=false;stop();t=setTimeout(()=>{step();iv=setInterval(step,180)},400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>{if(held){e.stopImmediatePropagation();e.preventDefault();held=false}},true)}
+holdSeek($('bnext'),1);holdSeek($('bprev'),-1);holdSeek($('mnext'),1);holdSeek($('mprev'),-1);
 $('bplay').onclick=toggle;$('bnext').onclick=next;$('bprev').onclick=prev;
 const jump=s=>{if(items[cur]&&items[cur].kind==='yt'){ytCmd('seekTo',[Math.max(0,ytTime+s),true]);return}media().currentTime+=s};
 $('b10').onclick=()=>jump(-10);$('f10').onclick=()=>jump(10);
@@ -602,7 +644,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!windo
   else if(pipOn&&document.pictureInPictureElement===$('pipv'))document.exitPictureInPicture().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
-function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);
+function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!(on&&lyr&&!lyr.none);if(!on&&lfOn)lfSet(false);
   $('trbtn').hidden=!has;$('trbtn').classList.toggle('on',trShow);$('trbtn').setAttribute('aria-pressed',trShow);
   const sh=has&&trShow;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);if(sh)trLoad()}
 // ---------- Translation of the lyrics into Hebrew, line by line, in step with the song (Google Translate)
@@ -620,7 +662,7 @@ async function trLoad(){const it=items[cur];if(!it||!lyr||lyr.none)return;const 
   }catch(e){if(trFor===key){trFor=null;$('trx').textContent='התרגום לא זמין כרגע (צריך חיבור לאינטרנט)'}return}
   if(trFor!==key)return;tr=src.map(x=>map[x.trim()]||'');trCache[key]=tr;
   const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc2',trCache);trShowLine(lyrIdx)}
-function trShowLine(i){if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
+function trShowLine(i){if(lfOn)lfTr(i);if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
   if(lyr.plain){$('trn').textContent='';$('trx').textContent=tr.join('\n');return}
   $('trn').textContent=i>=0?(tr[i]||'♪'):'♪';$('trx').textContent=tr[i+1]||''}
 $('trbtn').onclick=e=>{e.stopPropagation();trShow=!trShow;store.set('trShow',trShow);stageSize();if(trShow)trShowLine(lyrIdx)};
@@ -644,6 +686,21 @@ function lyrTick(t){if(!lyr||!lyr.lines)return;let i=-1;for(let k=0;k<lyr.lines.
   if(i===lyrIdx)return;lyrIdx=i;lyrNow=i>=0?lyr.lines[i].x:'';trShowLine(i);if($('lyr').hidden)return;
   const ps=$('lyr').querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
   const p=ps[i],box=$('lyr');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
+// ---------- Lyrics full screen (portrait): the words on top, the translation below, half and half, both following the song
+let lfOn=false,lfFor=null;
+function lfTr(i){const L=$('trl');if(!lfOn||!lyr||lyr.none)return;
+  if(!tr){if(lfFor!=='wait'){L.innerHTML='<p class="on">מתרגם…</p>';lfFor='wait'}return}
+  const key=trFor+':'+tr.length;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
+  if(lyr.plain)return;const ps=L.querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
+  const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
+function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);
+  const lone=on&&lyrHeb();st.classList.toggle('lone',lone);$('trl').hidden=!on||lone;$('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';
+  if(on){lfFor=null;if(!lone){trFor=null;trLoad();lfTr(lyrIdx)}try{st.requestFullscreen&&st.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+  else{if(document.fullscreenElement===st)document.exitFullscreen().catch(()=>{});stageSize()}
+  const box=$('lyr'),p=box.querySelector('p.on');if(p)setTimeout(()=>box.scrollTo({top:p.offsetTop-box.clientHeight/2}),60)}
+$('lfbtn').onclick=e=>{e.stopPropagation();lfSet(!lfOn)};
+document.addEventListener('fullscreenchange',()=>{if(lfOn&&!document.fullscreenElement&&document.body.classList.contains('lfx'))lfSet(false);document.body.classList.toggle('lfx',!!document.fullscreenElement)});
+$('trl').onclick=e=>{const p=e.target.closest('p[data-i]');if(p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i]&&items[cur]&&!isVideo(items[cur]))au.currentTime=lyr.lines[+p.dataset.i].t};
 $('lyr').onclick=e=>{const p=e.target.closest('p[data-t]');if(p&&items[cur]&&!isVideo(items[cur]))au.currentTime=+p.dataset.t};
 async function loadLyrics(force){
   lyr=null;lyrIdx=-1;lyrNow='';const it=items[cur];if(!it)return;
@@ -780,6 +837,8 @@ vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.s
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+// Inside the Android app the folder picker is the app's own (lists every song in the folder)
+$('dir').addEventListener('click',()=>{const A=window.RadioTVApp;if(A&&A.pickFolder)A.pickFolder()});
 $('vids').onchange=e=>{addFiles(e.target.files,true);e.target.value=''};
 $('addurl').onclick=addUrl;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl()});
 for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();$('add').classList.add('drop')});
