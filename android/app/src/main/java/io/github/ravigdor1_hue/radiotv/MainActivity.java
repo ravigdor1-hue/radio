@@ -35,6 +35,8 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
+import android.provider.DocumentsContract;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -56,6 +58,10 @@ public class MainActivity extends Activity {
     private final JSONArray pending = new JSONArray();
     private int nextId = 1;
     private Dlna dlna;
+    /** File picking for the page's <input type=file>; a folder pick (the page calls pickFolder first) lists every song in it. */
+    private ValueCallback<Uri[]> fileCb;
+    private volatile boolean folderNext = false;
+    private static final int REQ_FILES = 41, REQ_TREE = 42;
 
     private void toPage(JSONObject o) {
         String js = "window.dispatchEvent(new CustomEvent('dlna',{detail:" + o.toString() + "}))";
@@ -66,6 +72,7 @@ public class MainActivity extends Activity {
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
         @JavascriptInterface public boolean isApp() { return true; }
+        @JavascriptInterface public void pickFolder() { folderNext = true; }
         /** Smart-TV casting (DLNA): results come back as a 'dlna' event on the page. */
         @JavascriptInterface public void dlnaScan() { dlna.scan(MainActivity.this::toPage); }
         @JavascriptInterface public void dlnaPlay(String id, String url, String title) { dlna.play(id, url, title, MainActivity.this::toPage); }
@@ -121,6 +128,26 @@ public class MainActivity extends Activity {
                 hideBars(true);
             }
             @Override public void onHideCustomView() { exitFull(); }
+            @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                boolean folder = folderNext; folderNext = false;
+                try {
+                    if (folder) { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE); return true; }
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    List<String> mimes = new ArrayList<>();
+                    for (String a : params.getAcceptTypes()) for (String t : a.split(",")) { t = t.trim(); if (t.contains("/")) mimes.add(t); }
+                    boolean anyFile = false;
+                    for (String a : params.getAcceptTypes()) if (a.contains(".")) anyFile = true;  // extensions like .lrc / .srt: allow any file
+                    if (mimes.isEmpty() || anyFile) i.setType("*/*"); else { i.setType(mimes.size() == 1 ? mimes.get(0) : "*/*"); }
+                    if (!anyFile && mimes.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                    if (anyFile && !mimes.isEmpty()) { mimes.add("text/plain"); mimes.add("application/octet-stream"); i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0])); }
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    startActivityForResult(i, REQ_FILES);
+                } catch (Exception e) { fileCb = null; cb.onReceiveValue(null); return false; }
+                return true;
+            }
         });
         Uri data = getIntent().getData();
         boolean opened = takeFiles(getIntent());
@@ -317,5 +344,45 @@ public class MainActivity extends Activity {
         if (fullView != null) { exitFull(); return; }
         if (web.canGoBack()) { web.goBack(); return; }
         super.onBackPressed();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_FILES && req != REQ_TREE) return;
+        ValueCallback<Uri[]> cb = fileCb; fileCb = null;
+        if (cb == null) return;
+        if (res != RESULT_OK || data == null) { cb.onReceiveValue(null); return; }
+        if (req == REQ_FILES) {
+            List<Uri> out = new ArrayList<>();
+            if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) out.add(data.getClipData().getItemAt(i).getUri());
+            else if (data.getData() != null) out.add(data.getData());
+            cb.onReceiveValue(out.toArray(new Uri[0]));
+            return;
+        }
+        Uri tree = data.getData();
+        new Thread(() -> {
+            List<Uri> out = new ArrayList<>();
+            try { listTree(tree, DocumentsContract.getTreeDocumentId(tree), out, 0); } catch (Exception ignored) {}
+            runOnUiThread(() -> {
+                if (out.isEmpty()) Toast.makeText(this, "לא נמצאו שירים בתיקייה הזו", Toast.LENGTH_LONG).show();
+                cb.onReceiveValue(out.toArray(new Uri[0]));
+            });
+        }).start();
+    }
+
+    /** All songs, videos and lyric files in a picked folder (and its sub-folders, a few levels deep). */
+    private void listTree(Uri tree, String docId, List<Uri> out, int depth) {
+        if (depth > 4 || out.size() > 2000) return;
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                String id = c.getString(0), mime = c.getString(1), name = c.getString(2);
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { listTree(tree, id, out, depth + 1); continue; }
+                String n = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+                if ((mime != null && (mime.startsWith("audio/") || mime.startsWith("video/"))) || n.matches(".*\\.(mp3|m4a|aac|flac|wav|ogg|opus|mp4|mkv|webm|mov|lrc|srt|vtt)$"))
+                    out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
+            }
+        } catch (Exception ignored) {}
     }
 }
