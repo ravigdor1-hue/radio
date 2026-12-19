@@ -24,10 +24,11 @@ import org.json.JSONObject;
 /** Sends a stream address to a smart TV on the home network (DLNA / UPnP MediaRenderer), the way TV-channel apps do. */
 class Dlna {
     interface Cb { void done(JSONObject result); }
-    static class Dev { String name, control; }
+    static class Dev { String name, control, lgHost; }
     private final Context ctx;
     private final Map<String, Dev> devs = new ConcurrentHashMap<>();
-    Dlna(Context c) { ctx = c.getApplicationContext(); }
+    private final WebOs webos;
+    Dlna(Context c) { ctx = c.getApplicationContext(); webos = new WebOs(ctx); }
 
     void scan(Cb cb) {
         new Thread(() -> {
@@ -40,7 +41,7 @@ class Dlna {
                 try (DatagramSocket s = new DatagramSocket()) {
                     s.setSoTimeout(700);
                     InetAddress grp = InetAddress.getByName("239.255.255.250");
-                    String[] sts = {"urn:schemas-upnp-org:service:AVTransport:1", "urn:schemas-upnp-org:device:MediaRenderer:1"};
+                    String[] sts = {"urn:schemas-upnp-org:service:AVTransport:1", "urn:schemas-upnp-org:device:MediaRenderer:1", "urn:lge-com:service:webos-second-screen:1"};
                     for (int round = 0; round < 2; round++) for (String st : sts) {
                         byte[] m = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: " + st + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
                         s.send(new DatagramPacket(m, m.length, grp, 1900));
@@ -58,6 +59,7 @@ class Dlna {
                     }
                 }
                 JSONArray list = new JSONArray();
+                Map<String, String> byHost = new java.util.HashMap<>();
                 for (String loc : locs) {
                     try {
                         String xml = get(loc);
@@ -66,15 +68,29 @@ class Dlna {
                         Matcher sm = Pattern.compile("(?is)<service>(.*?)</service>").matcher(xml);
                         String ctl = null;
                         while (sm.find()) { String sv = sm.group(1); if (sv.contains("AVTransport")) { ctl = tag(sv, "controlURL"); break; } }
-                        if (ctl == null) continue;
-                        String base = tag(xml, "URLBase");
-                        d.control = new URL(new URL(base != null && !base.isEmpty() ? base : loc), ctl).toString();
-                        if (d.name == null || d.name.isEmpty()) d.name = new URL(loc).getHost();
+                        String host = new URL(loc).getHost();
+                        String man = String.valueOf(tag(xml, "manufacturer")) + " " + String.valueOf(tag(xml, "modelDescription")) + " " + String.valueOf(tag(xml, "modelName"));
+                        // LG webOS TVs: open the channel through the TV's own second-screen service (works better than DLNA there)
+                        if (xml.contains("webos-second-screen") || man.toLowerCase(Locale.ROOT).contains("lg electronics") || man.toLowerCase(Locale.ROOT).contains("webos")) d.lgHost = host;
+                        if (ctl == null && d.lgHost == null) continue;
+                        if (ctl != null) {
+                            String base = tag(xml, "URLBase");
+                            d.control = new URL(new URL(base != null && !base.isEmpty() ? base : loc), ctl).toString();
+                        }
+                        if (d.name == null || d.name.isEmpty()) d.name = host;
                         d.name = unxml(d.name);
+                        String prev = byHost.get(host);
+                        if (prev != null) {  // same TV seen twice (DLNA + LG service): keep one entry with both ways
+                            Dev o = devs.get(prev);
+                            if (o != null) { if (o.control == null) o.control = d.control; if (o.lgHost == null) o.lgHost = d.lgHost; }
+                            continue;
+                        }
+                        byHost.put(host, loc);
                         devs.put(loc, d);
-                        JSONObject o = new JSONObject(); o.put("id", loc); o.put("name", d.name); list.put(o);
                     } catch (Exception ignored) {}
                 }
+                for (String loc : byHost.values()) { Dev d = devs.get(loc); if (d == null) continue;
+                    JSONObject o = new JSONObject(); o.put("id", loc); o.put("name", d.name); o.put("lg", d.lgHost != null); list.put(o); }
                 res.put("type", "devices"); res.put("list", list);
             } catch (Exception e) {
                 try { res.put("type", "devices"); res.put("list", new JSONArray()); res.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
@@ -88,7 +104,14 @@ class Dlna {
             JSONObject res = new JSONObject();
             String err = "הטלוויזיה לא נמצאה. חפשו שוב.";
             Dev d = devs.get(id);
-            if (d != null) {
+            if (d != null && d.lgHost != null) {
+                try {
+                    String page = "https://ravigdor1-hue.github.io/radio/tv/?play=" + java.net.URLEncoder.encode(url, "UTF-8") + "&name=" + java.net.URLEncoder.encode(title == null ? "" : title, "UTF-8");
+                    webos.open(d.lgHost, page, t -> { try { JSONObject st = new JSONObject(); st.put("type", "status"); st.put("text", t); cb.done(st); } catch (Exception ignored) {} });
+                    err = null;
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+            }
+            if (d != null && err != null && d.control != null) {
                 boolean hls = url.toLowerCase(Locale.ROOT).contains(".m3u8");
                 String[] mimes = hls ? new String[]{"application/vnd.apple.mpegurl", "application/x-mpegURL", "video/mp4"} : new String[]{"video/mp4", "audio/mpeg"};
                 try { soap(d.control, "Stop", ""); } catch (Exception ignored) {}
