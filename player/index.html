@@ -814,7 +814,7 @@ var subs=window.appSubs?appSubs({video:vd,box:$('stage'),btn:$('subbtn'),cues:()
   canDo:()=>{const it=items[cur];return !!it&&(it.kind==='yt'||it.src==='url')},
   needFile:()=>{toast('לסרטון הזה אין כתוביות מובנות. בחר קובץ כתוביות (srt או vtt) והן יתורגמו לעברית תוך כדי צפייה');setTimeout(()=>$('subf').click(),300)},
   onToggle:on=>{const it=items[cur];if(it&&it.kind==='yt'){it._st=Math.floor(ytTime||0);playYt(it);delete it._st}
-    if(on&&it&&it.src==='url'&&it.kind!=='yt')setTimeout(()=>{if(subs.on&&!subs.has()&&items[cur]===it)toast('בשידור הזה עדיין לא הגיעו כתוביות. אם יגיעו, הן יתורגמו מיד')},8000)}}):null;
+    if(on&&it&&it.src==='url'&&it.kind!=='yt')setTimeout(()=>{if(subs.on&&!subs.has()&&items[cur]===it)subs.note('בשידור הזה אין כתוביות. אם יגיעו, הן יתורגמו מיד')},4000)}}):null;
 $('subf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const it=items[cur];if(f&&it&&isVideo(it)&&it.kind!=='yt')await setSub(it,await f.text())};
 document.addEventListener('playerItem',subLoad);subUi();
 

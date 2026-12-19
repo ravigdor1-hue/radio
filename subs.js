@@ -73,6 +73,8 @@ window.appSubs=function(o){
     if(!on&&!has()&&!(o.canDo&&o.canDo())){o.needFile&&o.needFile();return}
     set(!on)});
   hookTracks();sync();
-  return {get on(){return on},set:set,has:has,refresh:function(){hookTracks();pre=0;sync();prefetch()},translate:translate,lang:TL};
+  var noteT=0;function note(t){clearTimeout(noteT);ov.hidden=false;ov.classList.remove('wait');B.textContent=t;S.textContent='';noteT=setTimeout(function(){noteT=0;render()},7000)}
+  var r0=render;render=function(){if(noteT)return;r0()};
+  return {note:note,get on(){return on},set:set,has:has,refresh:function(){hookTracks();pre=0;sync();prefetch()},translate:translate,lang:TL};
 };
 })();

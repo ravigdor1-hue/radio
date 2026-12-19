@@ -54,19 +54,23 @@ document.addEventListener('resume',repaint);
 // "Maximum quality" (on unless turned off): streams start and stay at their best level
 // Keep the playing screen in view: once it reaches the top bar while scrolling, it stays pinned there
 // at its normal size, and only what is below it scrolls.
-window.appFloat=function(el,active){if(!el||el.__fl)return;el.__fl=1;
- var st=document.createElement('style');st.textContent='.app-pin{position:fixed!important;z-index:6!important;margin:0!important;box-shadow:0 10px 24px -8px #000c!important}';document.head.appendChild(st);
- var ph=document.createElement('div');ph.style.display='none';el.parentNode.insertBefore(ph,el);
- var on=false,raf=0;
- function top(){var h=document.querySelector('body>header');if(!h)return 0;var cs=getComputedStyle(h);return (cs.position==='sticky'||cs.position==='fixed')?Math.max(0,h.getBoundingClientRect().bottom):0}
- function place(){var r=ph.getBoundingClientRect();el.style.top=(top()+6)+'px';el.style.left=r.left+'px';el.style.width=r.width+'px'}
+// Pins the playing screen (and the rows above it, given in more) to the top of the window while the page scrolls.
+// The top header is not sticky on these pages, so it scrolls away and only the pinned group stays.
+window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
+ var els=(more||[]).filter(Boolean).concat([el]);
+ var st=document.createElement('style');st.textContent='body>header{position:relative!important}.app-pin{position:fixed!important;z-index:6!important;margin:0!important}.app-pinbg{position:fixed;inset-inline:0;top:0;z-index:5;background:var(--bg);box-shadow:0 10px 24px -8px #000c;pointer-events:none}';document.head.appendChild(st);
+ var bg=document.createElement('div');bg.className='app-pinbg';bg.hidden=true;document.body.appendChild(bg);
+ var phs=els.map(function(e){var ph=document.createElement('div');ph.style.display='none';e.parentNode.insertBefore(ph,e);return ph});
+ var on=false,raf=0,off=[];
+ function place(){var h=0;els.forEach(function(e,i){var r=phs[i].getBoundingClientRect();e.style.top=(6+off[i])+'px';e.style.left=r.left+'px';e.style.width=r.width+'px';h=Math.max(h,6+off[i]+e.offsetHeight)});bg.style.height=(h+6)+'px'}
  function set(v){if(v===on){if(v)place();return}on=v;
-  if(v){ph.style.height=el.offsetHeight+'px';ph.style.width='100%';ph.style.display='block';el.classList.add('app-pin');place()}
-  else{ph.style.display='none';el.classList.remove('app-pin');el.style.top=el.style.left=el.style.width=''}}
+  if(v){var t0=els[0].getBoundingClientRect().top;off=els.map(function(e){return e.getBoundingClientRect().top-t0});
+   els.forEach(function(e,i){var ph=phs[i],cs=getComputedStyle(e);ph.style.height=e.offsetHeight+'px';ph.style.marginBottom=cs.marginBottom;ph.style.marginTop=cs.marginTop;ph.style.width='100%';ph.style.display='block';e.classList.add('app-pin')});bg.hidden=false;place()}
+  else{els.forEach(function(e,i){phs[i].style.display='none';e.classList.remove('app-pin');e.style.top=e.style.left=e.style.width=''});bg.hidden=true}}
  function check(){raf=0;var big=/landfs/.test(el.className)||document.body.classList.contains('apppip')||document.fullscreenElement;
-  var r=(on?ph:el).getBoundingClientRect(),out=r.top<top()+6&&r.height>0;
+  var r=(on?phs[0]:els[0]).getBoundingClientRect(),out=r.top<6&&el.getBoundingClientRect().height>0;
   set(out&&!big&&!el.hidden&&!el.closest('[hidden]')&&active())}
- addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',function(){if(!raf)raf=requestAnimationFrame(check)});
+ addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',function(){if(on){set(false)}if(!raf)raf=requestAnimationFrame(check)});
  setInterval(check,1500);
  return {check:check}};
 window.appAutoPip=function(){try{return localStorage.getItem('app.autopip')!=='0'}catch(e){return true}};
@@ -77,7 +81,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.44';
+var VERSION='1.45';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;

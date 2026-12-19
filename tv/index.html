@@ -47,6 +47,13 @@ video{width:100%;height:100%;display:block;background:#000}
 .nrow{display:flex;align-items:center;gap:8px}
 .nstar{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--acc);font-size:20px;line-height:1;padding:0}
 .nstar.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.screen:fullscreen{border-radius:0!important;aspect-ratio:auto!important;width:100vw;height:100vh;border:0!important;outline:0!important;box-shadow:none!important;background:#000}
+.screen:fullscreen video{width:100%;height:100%;object-fit:contain}
+.fsq{display:none;position:absolute;top:50%;inset-inline-end:10px;transform:translateY(-50%);z-index:5;flex-direction:column;gap:8px;transition:opacity .3s}
+.screen:fullscreen .fsq,.screen.landfs .fsq{display:flex}.fsq.off{opacity:0;pointer-events:none}
+.fsq button{width:48px;height:48px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font:700 16px/1 inherit;padding:0;display:grid;place-items:center;overflow:hidden}
+.fsq .fsx{margin-top:6px;font-size:20px;border-color:#fff3}.fsq button.lg{background:#fff}.fsq button img{width:84%;height:84%;object-fit:contain}.fsq button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.fsq button.bcm{font-size:11px}
+@media(max-height:400px){.fsq{gap:5px}.fsq button{width:40px;height:40px}}
 .screen.landfs{position:fixed;inset:0;z-index:100;border-radius:0;aspect-ratio:auto}
 body.noscroll{overflow:hidden}
 /* Android app floating window: show only the video */
@@ -198,8 +205,9 @@ footer a{color:var(--ink)}
   <div class="quick" id="quick" aria-label="ערוצים מהירים"></div>
   <section class="stage">
     <div class="screen">
-      <video id="v" controls playsinline autopictureinpicture></video>
+      <video id="v" controls controlslist="nofullscreen" playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
+      <div class="fsq" id="fsq" aria-label="ערוצים מהירים במסך מלא"></div>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
     <div class="tshift" id="tshift" hidden>
@@ -274,7 +282,7 @@ function setGMute(on){gMute=on;store.set('gmute',on);if(!on)autoMuted=false;appl
 function showVol(){}
 // Phones may block sound until the first touch; the first touch anywhere turns it on.
 addEventListener('pointerdown',()=>{if(!autoMuted)return;autoMuted=false;if(gMute)return;const m=audioOnly?$('a'):$('v');m.muted=false;m.play().then(()=>status('בשידור חי.')).catch(()=>{})},true);
-function drawQuick(){
+function drawQuick(){setTimeout(fsDraw,0);
   quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
   const useLogo=q=>q.c&&q.c.logo&&q.n!=='14'&&q.n!=='קומדי';
   $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':q.n==='קומדי'?'b14 bcm ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+``;
@@ -519,7 +527,7 @@ document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
     bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement)return;bgAudio=true;audioOnly=true;play(current)},700)}
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
 // Keep the screen in view while scrolling the channel list
-window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi);
+window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi,[$('tools'),$('quick')]);
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
 function setAudioOnly(on){
   audioOnly=on;store.set('audioOnly',on);drawQuick();
@@ -530,7 +538,10 @@ const step=d=>{if(!list.length)return;let i=current?list.findIndex(c=>c.url===cu
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('favstar').onclick=()=>toggleFav(current);
 $('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
-const full=()=>{const s=$('v');(s.requestFullscreen||s.webkitEnterFullscreen||s.webkitRequestFullscreen)?.call(s)?.catch?.(()=>{})};
+// Full screen on the screen box (not the bare video), so the quick-channel bar can show on top of the picture
+const full=()=>{const sc=document.querySelector('.screen'),v=$('v');
+  if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsBar(true)}).catch(()=>{});return}
+  (v.webkitEnterFullscreen||v.webkitRequestFullscreen)?.call(v)};
 $('fs').onclick=full;
 $('src').onclick=()=>switchSrc(false);
 // Inside the Android app: tell it when video plays, so leaving the app opens the floating window.
@@ -585,8 +596,8 @@ $('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
-  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');v.requestFullscreen?.().catch(()=>{})}
-  else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===v)document.exitFullscreen().catch(()=>{})}}
+  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});fsBar(true)}
+  else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{})}}
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
@@ -611,7 +622,7 @@ else if(v0.webkitSupportsPresentationMode&&v0.webkitSupportsPresentationMode('pi
 if(togglePip){$('pip').hidden=false;$('pip').onclick=()=>{if(audioOnly){setAudioOnly(false);status('חזרנו לצפייה. לחצו שוב על חלון צף.');return}togglePip()}}
 $('gm').onclick=()=>setGMute(!gMute);
 $('tbtns').onclick=e=>{if(e.target.closest('#aud'))return setAudioOnly(!audioOnly)};
-$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
+$('quick').onclick=e=>{if(e.target.closest('[data-x]')){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
 // In the floating window, next/previous cycle through channels 11-15 when one of them is playing
 const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
 const ms=navigator.mediaSession;
@@ -719,6 +730,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)closeGuid
 // --- Split screen: up to 6 channels at once, sound from one tile
 let multi=false,mlist=store.get('multi2',[]),mPaused=new Set(),mActive=0,mh=[],mBig=-1,mMuted=false;
 const SPK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',MUT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',PLI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',PAI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',FSI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></svg>';
+// Quick channels on top of the picture in full screen: tap one to switch, the bar hides after a few seconds
+let fsT=0;function fsDraw(){const q=$('quick'),f=$('fsq');if(!q||!f)return;f.innerHTML=q.innerHTML+'<button class="fsx" data-x="1" aria-label="יציאה ממסך מלא">✕</button>';f.querySelectorAll('[data-q]').forEach(b=>{b.removeAttribute('title')})}
+function fsBar(show){const f=$('fsq');if(!f)return;clearTimeout(fsT);f.classList.toggle('off',!show);if(show)fsT=setTimeout(()=>f.classList.add('off'),4000)}
+$('fsq').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c){pick(quickCh[+b.dataset.q].c);setTimeout(fsDraw,50)}fsBar(true)};
+document.querySelector('.screen').addEventListener('pointerdown',e=>{if(document.fullscreenElement||document.querySelector('.screen.landfs'))fsBar(true)});
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){fsDraw();fsBar(true)}else{try{screen.orientation?.unlock?.()}catch(e){}}});
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
@@ -852,11 +869,12 @@ if(!standalone&&!dismissed&&location.protocol==='https:')setTimeout(()=>{if(defe
 
 // Live translated subtitles: the channel's own captions (if it sends them), translated while they play
 {const V=document.getElementById('v');const subs=window.appSubs&&appSubs({video:V,box:V.parentNode,btn:document.getElementById('sub'),canDo:()=>true,
-  onToggle:on=>{if(on)setTimeout(()=>{if(subs.on&&!subs.has())status('הערוץ הזה לא משדר כתוביות כרגע, ולכן אין מה לתרגם. בערוצים שמשדרים כתוביות (בעיקר ערוצים מארה״ב, מבריטניה ומקנדה) התרגום יופיע על המסך')},6000)}});}
+  onToggle:on=>{if(on)setTimeout(()=>{if(subs.on&&!subs.has())subs.note('הערוץ הזה לא משדר כתוביות, אז אין מה לתרגם. התרגום עובד רק בערוצים ששולחים כתוביות כטקסט, בעיקר מארה״ב, בריטניה וקנדה')},3000)}});}
 
 // ↑ button: back to the top of the page (changing channel no longer scrolls the page)
 {const b=document.createElement('button');b.className='totop off';b.id='totop';b.setAttribute('aria-label','חזרה לראש העמוד');b.textContent='↑';document.body.appendChild(b);
  const f=()=>b.classList.toggle('off',scrollY<400);addEventListener('scroll',f,{passive:true});f();b.onclick=()=>scrollTo({top:0,behavior:'smooth'});}
+
 </script>
 </body>
 </html>
