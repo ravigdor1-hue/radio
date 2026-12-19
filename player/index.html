@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
 <script src="../i18n.js"></script>
+<script src="../subs.js"></script>
 <link rel="apple-touch-icon" href="../appicon-apple-touch.png">
 <link rel="icon" href="../appicon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,7 +58,7 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .opt{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:12px;line-height:1.25;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .opt i{font-style:normal;font-size:18px}
 .opt.on{border-color:var(--acc);color:var(--acc)}
-.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}.add .vid{grid-column:1/-1}
 .add label,.add button{min-height:52px;border-radius:14px;border:1px dashed var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:500}
 .add input[type=file]{display:none}
 .link{display:flex;gap:8px;margin-top:8px}
@@ -101,6 +102,7 @@ body.hasmini main{padding-bottom:96px}
 .trp.plain{justify-content:flex-start;height:38%}.trp.plain b{display:none}.trp.plain span{color:#ffffffcc;font-size:15px;white-space:pre-line}
 .stage.trs .lyr{bottom:30%}.stage.trs.trpl .lyr{bottom:38%}
 .trbtn{position:absolute;top:8px;inset-inline-end:8px;z-index:3;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:13px}
+.subbtn{inset-inline-end:auto;inset-inline-start:8px}
 .trbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .stage.lyron{aspect-ratio:8/9;max-height:48vh;max-height:48dvh;width:100%;transition:aspect-ratio .3s}
 .stage.lyron .lyr p{font-size:23px}section:has(.stage.lyron) .opt{min-height:44px;font-size:11px}section:has(.stage.lyron) .opt i{font-size:15px}section:has(.stage.lyron) .card{padding:10px 14px}section:has(.stage.lyron) .seek{margin:6px 0 2px}section:has(.stage.lyron) .opts{margin-top:8px;gap:6px}.stage.lyron .lyr.plain p{font-size:18px}
@@ -177,6 +179,8 @@ body.hasmini main{padding-bottom:96px}
       <div class="lyr" id="lyr" hidden translate="no"></div>
       <div class="trp" id="trp" hidden><b id="trn"></b><span id="trx"></span></div>
       <button class="trbtn" id="trbtn" hidden aria-pressed="false">🌐 תרגום</button>
+      <button class="trbtn subbtn" id="subbtn" hidden aria-pressed="false">💬 תרגום סימולטני</button>
+      <input type="file" id="subf" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden>
       <div class="empty" id="empty"><div><b>הנגן שלך</b>הוסיפו שירים או סרטונים מהטלפון, או הדביקו קישור לשידור</div></div>
     </div>
     <audio id="au" hidden></audio>
@@ -208,8 +212,9 @@ body.hasmini main{padding-bottom:96px}
   </section>
   <section>
     <div class="add" id="add">
-      <label>🎵 קבצים מהטלפון<input type="file" id="files" accept="audio/*,video/*,.lrc,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.mp4,.mkv,.webm,.mov" multiple></label>
+      <label>🎵 שירים מהטלפון<input type="file" id="files" accept="audio/*,video/*,.lrc,.srt,.vtt,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.mp4,.mkv,.webm,.mov" multiple></label>
       <label>📁 תיקייה שלמה<input type="file" id="dir" webkitdirectory multiple></label>
+      <label class="vid">🎬 סרטונים מהטלפון (גלריה)<input type="file" id="vids" accept="video/*,.srt,.vtt" multiple></label>
     </div>
     <button class="yts" id="yts">🔎 חיפוש שיר ביוטיוב</button>
     <div class="link"><input id="url" type="url" inputmode="url" placeholder="קישור יוטיוב, או קישור ישיר ל-mp3 / mp4 / m3u8" aria-label="קישור לשידור או קובץ"><button id="addurl">הוספה</button></div>
@@ -259,7 +264,7 @@ async function getFile(id){const d=await idb();return new Promise((ok,no)=>{cons
 function persistNow(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch{}}
 persistNow();
 async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
-const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k})));
+const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub})));
 let lists=store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
 const saveLists=()=>store.set('lists',lists);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -294,6 +299,12 @@ function videoThumb(file){return new Promise(ok=>{const v=document.createElement
   v.onerror=()=>fin({});setTimeout(()=>fin({}),6000);v.src=u})}
 
 async function addFiles(list,force){
+  const subsF=[...list].filter(f=>/\.(srt|vtt)$/i.test(f.name));list=[...list].filter(f=>!/\.(srt|vtt)$/i.test(f.name));
+  for(const f of subsF){const b=f.name.replace(/\.[^.]+$/,'').replace(/\.[a-z]{2,3}$/i,'').toLowerCase();
+    const it=items.find(x=>(x.file||'').toLowerCase()===b)||items.find(x=>(x.file||'').toLowerCase().startsWith(b))||(list.length?null:items[cur]);
+    if(it&&isVideo(it)){await setSub(it,await f.text());if(!list.length){toast('הכתוביות נוספו לסרטון');return}}
+    else if(!list.length){toast('קודם תפעיל את הסרטון, ואז תבחר את קובץ הכתוביות');return}}
+  if(!list.length)return;
   const lrcs=[...list].filter(f=>/\.lrc$/i.test(f.name));
   const files=[...list].filter(f=>/^(audio|video)\//.test(f.type)||/\.(mp3|m4a|aac|flac|wav|ogg|opus|mp4|mkv|webm|mov)$/i.test(f.name));
   if(lrcs.length){let n=0;for(const l of lrcs){const base=l.name.replace(/\.lrc$/i,'').toLowerCase();const txt=await l.text();
@@ -316,6 +327,7 @@ async function addFiles(list,force){
     if(it.kind==='audio'){const t=await id3(f);if(t.title)it.name=t.title;if(t.artist)it.artist=t.artist;if(t.pic){const u=URL.createObjectURL(t.pic);it.cover=await thumbFrom(u);URL.revokeObjectURL(u)}}
     else{const t=await videoThumb(f);if(t.cover)it.cover=t.cover;if(t.dur)it.dur=t.dur}
     try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true;failed++}
+    const sf=subsF.find(x=>x.name.toLowerCase().startsWith(it.file.toLowerCase()+'.'));if(sf&&it.kind==='video')await setSub(it,await sf.text());
     items.push(it);if(curList())curList().ids.push(it.id);
   }
   save();saveLists();draw();
@@ -359,14 +371,14 @@ addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}
   if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){ytTime=inf.currentTime;if(inf.duration)ytDur=inf.duration;tickYt()}});
 function tickYt(){$('tcur').textContent=fmt(ytTime);$('tdur').textContent=fmt(ytDur);if(!seeking&&ytDur)$('seek').value=Math.round(ytTime/ytDur*1000);miniProg(ytDur?ytTime/ytDur:0)}
 function playYt(it){const y=$('yt');y.hidden=false;ytTime=0;ytDur=0;
-  y.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="YouTube"></iframe>`;
+  y.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0${subs&&subs.on?'&cc_load_policy=1&cc_lang_pref='+subs.lang+'&hl='+subs.lang:''}${it._st?'&start='+it._st:''}&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="YouTube"></iframe>`;
   const f=y.querySelector('iframe');f.onload=()=>{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');setTimeout(applyVol,800)}}
 async function playAt(i,resume=true){
   if(i<0||i>=items.length)return;
-  saveNow();cur=i;const it=items[i];stopAll();
+  saveNow();cur=i;const it=items[i];stopAll();document.dispatchEvent(new Event('playerItem'));
   if(it.kind==='yt'){playYt(it);show();draw();setMedia(it);loadLyrics();return}
   const src=await srcFor(it);
-  if(!src){toast('העותק השמור של השיר נמחק. בחר את הקובץ שוב והוא יחזור למקומו ברשימה.');draw();setTimeout(()=>{const f=$('files');f&&f.click()},400);return}
+  if(!src){toast('העותק השמור של השיר נמחק. בחר את הקובץ שוב והוא יחזור למקומו ברשימה.');draw();setTimeout(()=>{const f=$(isVideo(it)?'vids':'files');f&&f.click()},400);return}
   const m=media();
   if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls(window.appHlsCfg?appHlsCfg({}):{});window.appHlsBest&&appHlsBest(hls,Hls);hls.loadSource(src);hls.attachMedia(m)}
   else m.src=src;
@@ -768,6 +780,7 @@ vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.s
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('vids').onchange=e=>{addFiles(e.target.files,true);e.target.value=''};
 $('addurl').onclick=addUrl;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl()});
 for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();$('add').classList.add('drop')});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('add').classList.remove('drop')});
@@ -790,6 +803,20 @@ window.appOpenFiles=async()=>{
   if(fresh.length)await addFiles(fresh,true);else playAt(known[0]);
 };
 appOpenFiles();
+// ---------- Live translated subtitles (subtitle file or the stream's own captions)
+var subCues=null,subFor=null;
+async function setSub(it,txt){const c=appParseSubs(txt);if(!c.length){toast('לא הצלחתי לקרוא את קובץ הכתוביות');return}
+  try{await putFile('sub:'+it.id,txt)}catch{}it.hasSub=1;save();if(items[cur]===it){subCues=c;subFor=it.id;subs&&subs.on?subs.refresh():subs&&subs.set(true)}}
+async function subLoad(){const it=items[cur];subCues=null;subFor=it&&it.id;if(!it||!isVideo(it))return subUi();
+  if(it.hasSub){const t=await getFile('sub:'+it.id).catch(()=>null);if(subFor===it.id&&t)subCues=appParseSubs(t)}subUi()}
+function subUi(){const it=items[cur],b=$('subbtn');b.hidden=!(it&&isVideo(it));if(subs)subs.refresh()}
+var subs=window.appSubs?appSubs({video:vd,box:$('stage'),btn:$('subbtn'),cues:()=>subCues,
+  canDo:()=>{const it=items[cur];return !!it&&(it.kind==='yt'||it.src==='url')},
+  needFile:()=>{toast('לסרטון הזה אין כתוביות מובנות. בחר קובץ כתוביות (srt או vtt) והן יתורגמו לעברית תוך כדי צפייה');setTimeout(()=>$('subf').click(),300)},
+  onToggle:on=>{const it=items[cur];if(it&&it.kind==='yt'){it._st=Math.floor(ytTime||0);playYt(it);delete it._st}
+    if(on&&it&&it.src==='url'&&it.kind!=='yt')setTimeout(()=>{if(subs.on&&!subs.has()&&items[cur]===it)toast('בשידור הזה עדיין לא הגיעו כתוביות. אם יגיעו, הן יתורגמו מיד')},8000)}}):null;
+$('subf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const it=items[cur];if(f&&it&&isVideo(it)&&it.kind!=='yt')await setSub(it,await f.text())};
+document.addEventListener('playerItem',subLoad);subUi();
 
 window.appFloat&&appFloat($('stage'),()=>!!items[cur]);
 drawOpts();draw();show();$('lyr').hidden=!lyrShow;$('olyr').classList.toggle('on',lyrShow);$('olyr').setAttribute('aria-pressed',lyrShow);
