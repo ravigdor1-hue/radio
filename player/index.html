@@ -110,6 +110,14 @@ body.hasmini main{padding-bottom:96px}
 .lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
 .lyr p.on{color:#fff;transform:scale(1.04)}
 .lyr p.done{color:#ffffff99}
+body.noscroll{overflow:hidden}
+.lfbtn{position:absolute;bottom:8px;inset-inline-start:8px;z-index:3;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:13px}
+.trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:25% 18px;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.trl p{margin:0 0 12px;font-size:19px;font-weight:600;line-height:1.35;color:#ffffff55;transition:color .25s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff)}.trl p.done{color:#ffffff88}
+.stage.lyrfull{position:fixed!important;inset:0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
+.stage.lyrfull .lyr{inset:0 0 50% 0;padding:22% 18px;background:#05070b}.stage.lyrfull.lone .lyr{inset:0}.stage.lyrfull .lyr p{font-size:22px}
+.stage.lyrfull .trp,.stage.lyrfull #trbtn,.stage.lyrfull #subbtn{display:none!important}
+.stage.lyrfull .lfbtn{top:max(10px,env(safe-area-inset-top));bottom:auto;inset-inline-start:auto;inset-inline-end:10px;font-size:15px}
 .lyr .msg{color:#ffffffaa;font-weight:400;font-size:15px}
 .lyr.plain p{color:#ffffffdd;font-weight:500;font-size:16px;cursor:default}
 .stage #yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -178,6 +186,8 @@ body.hasmini main{padding-bottom:96px}
       <div class="art" id="art" hidden><canvas id="viz"></canvas><div class="cover" id="cover">♪</div></div>
       <div class="lyr" id="lyr" hidden translate="no"></div>
       <div class="trp" id="trp" hidden><b id="trn"></b><span id="trx"></span></div>
+      <div class="trl" id="trl" hidden translate="no"></div>
+      <button class="lfbtn" id="lfbtn" hidden aria-label="מילים ותרגום במסך מלא">⛶ מסך מלא</button>
       <button class="trbtn" id="trbtn" hidden aria-pressed="false">🌐 תרגום</button>
       <button class="trbtn subbtn" id="subbtn" hidden aria-pressed="false">💬 תרגום סימולטני</button>
       <input type="file" id="subf" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden>
@@ -602,7 +612,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!windo
   else if(pipOn&&document.pictureInPictureElement===$('pipv'))document.exitPictureInPicture().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
-function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);
+function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!(on&&lyr&&!lyr.none);if(!on&&lfOn)lfSet(false);
   $('trbtn').hidden=!has;$('trbtn').classList.toggle('on',trShow);$('trbtn').setAttribute('aria-pressed',trShow);
   const sh=has&&trShow;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);if(sh)trLoad()}
 // ---------- Translation of the lyrics into Hebrew, line by line, in step with the song (Google Translate)
@@ -620,7 +630,7 @@ async function trLoad(){const it=items[cur];if(!it||!lyr||lyr.none)return;const 
   }catch(e){if(trFor===key){trFor=null;$('trx').textContent='התרגום לא זמין כרגע (צריך חיבור לאינטרנט)'}return}
   if(trFor!==key)return;tr=src.map(x=>map[x.trim()]||'');trCache[key]=tr;
   const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc2',trCache);trShowLine(lyrIdx)}
-function trShowLine(i){if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
+function trShowLine(i){if(lfOn)lfTr(i);if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
   if(lyr.plain){$('trn').textContent='';$('trx').textContent=tr.join('\n');return}
   $('trn').textContent=i>=0?(tr[i]||'♪'):'♪';$('trx').textContent=tr[i+1]||''}
 $('trbtn').onclick=e=>{e.stopPropagation();trShow=!trShow;store.set('trShow',trShow);stageSize();if(trShow)trShowLine(lyrIdx)};
@@ -644,6 +654,21 @@ function lyrTick(t){if(!lyr||!lyr.lines)return;let i=-1;for(let k=0;k<lyr.lines.
   if(i===lyrIdx)return;lyrIdx=i;lyrNow=i>=0?lyr.lines[i].x:'';trShowLine(i);if($('lyr').hidden)return;
   const ps=$('lyr').querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
   const p=ps[i],box=$('lyr');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
+// ---------- Lyrics full screen (portrait): the words on top, the translation below, half and half, both following the song
+let lfOn=false,lfFor=null;
+function lfTr(i){const L=$('trl');if(!lfOn||!lyr||lyr.none)return;
+  if(!tr){if(lfFor!=='wait'){L.innerHTML='<p class="on">מתרגם…</p>';lfFor='wait'}return}
+  const key=trFor+':'+tr.length;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
+  if(lyr.plain)return;const ps=L.querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
+  const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
+function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);
+  const lone=on&&lyrHeb();st.classList.toggle('lone',lone);$('trl').hidden=!on||lone;$('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';
+  if(on){lfFor=null;if(!lone){trFor=null;trLoad();lfTr(lyrIdx)}try{st.requestFullscreen&&st.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+  else{if(document.fullscreenElement===st)document.exitFullscreen().catch(()=>{});stageSize()}
+  const box=$('lyr'),p=box.querySelector('p.on');if(p)setTimeout(()=>box.scrollTo({top:p.offsetTop-box.clientHeight/2}),60)}
+$('lfbtn').onclick=e=>{e.stopPropagation();lfSet(!lfOn)};
+document.addEventListener('fullscreenchange',()=>{if(lfOn&&!document.fullscreenElement&&document.body.classList.contains('lfx'))lfSet(false);document.body.classList.toggle('lfx',!!document.fullscreenElement)});
+$('trl').onclick=e=>{const p=e.target.closest('p[data-i]');if(p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i]&&items[cur]&&!isVideo(items[cur]))au.currentTime=lyr.lines[+p.dataset.i].t};
 $('lyr').onclick=e=>{const p=e.target.closest('p[data-t]');if(p&&items[cur]&&!isVideo(items[cur]))au.currentTime=+p.dataset.t};
 async function loadLyrics(force){
   lyr=null;lyrIdx=-1;lyrNow='';const it=items[cur];if(!it)return;
