@@ -780,6 +780,8 @@ vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.s
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+// Inside the Android app the folder picker is the app's own (lists every song in the folder)
+$('dir').addEventListener('click',()=>{const A=window.RadioTVApp;if(A&&A.pickFolder)A.pickFolder()});
 $('vids').onchange=e=>{addFiles(e.target.files,true);e.target.value=''};
 $('addurl').onclick=addUrl;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl()});
 for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();$('add').classList.add('drop')});
