@@ -49,11 +49,20 @@ video{width:100%;height:100%;display:block;background:#000}
 .nstar.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .screen:fullscreen{border-radius:0!important;aspect-ratio:auto!important;width:100vw;height:100vh;border:0!important;outline:0!important;box-shadow:none!important;background:#000}
 .screen:fullscreen video{width:100%;height:100%;object-fit:contain}
-.fsq{display:none;position:absolute;top:50%;inset-inline-end:10px;transform:translateY(-50%);z-index:5;flex-direction:column;gap:8px;transition:opacity .3s}
-.screen:fullscreen .fsq,.screen.landfs .fsq{display:flex}.fsq.off{opacity:0;pointer-events:none}
-.fsq button{width:48px;height:48px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font:700 16px/1 inherit;padding:0;display:grid;place-items:center;overflow:hidden}
-.fsq .fsx{margin-top:6px;font-size:20px;border-color:#fff3}.fsq button.lg{background:#fff}.fsq button img{width:84%;height:84%;object-fit:contain}.fsq button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.fsq button.bcm{font-size:11px}
-@media(max-height:400px){.fsq{gap:5px}.fsq button{width:40px;height:40px}}
+.fsq{display:none;position:absolute;inset:0;z-index:5;flex-direction:column;justify-content:space-between;background:linear-gradient(#0009,transparent 22%,transparent 55%,#000c);transition:opacity .25s;color:#fff}
+.screen:fullscreen .fsq,.screen.landfs .fsq{display:flex}.fsq.off{opacity:0}.fsq.off *{pointer-events:none}
+.fsq .ft{display:flex;align-items:center;gap:10px;padding:12px 18px;direction:rtl}.fsq .ft b{flex:1;font-size:17px;font-weight:600;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsq .fm{display:flex;align-items:center;justify-content:center;gap:9vw}
+.fsq .fm button{width:64px;height:64px;border-radius:50%;border:0;background:#0008;color:#fff;display:grid;place-items:center;padding:0}.fsq .fm .fp{width:78px;height:78px;background:#fffe;color:#111}
+.fsq .fm svg{width:34px;height:34px}
+.fsq .fb{display:flex;flex-direction:column;gap:10px;padding:0 18px 14px}
+.fsq .fqr{display:flex;justify-content:center;gap:10px;direction:rtl}
+.fsq .fqr button{width:50px;height:50px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font:700 16px/1 inherit;padding:0;display:grid;place-items:center;overflow:hidden;flex:none}
+.fsq .fqr button.lg{background:#fff}.fsq .fqr button img{width:84%;height:84%;object-fit:contain}.fsq .fqr button.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}.fsq .fqr button.bcm{font-size:11px}
+.fsq .ic{width:44px;height:44px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:20px;display:grid;place-items:center;padding:0;flex:none}
+.fsq .ic svg{width:24px;height:24px}
+@media(max-height:420px){.fsq .fqr button{width:42px;height:42px}.fsq .fm button{width:54px;height:54px}.fsq .fm .fp{width:64px;height:64px}.fsq .ft{padding:8px 14px}.fsq .fb{padding-bottom:8px}}
+.screen.fill video{object-fit:cover!important}
 .screen.landfs{position:fixed;inset:0;z-index:100;border-radius:0;aspect-ratio:auto}
 body.noscroll{overflow:hidden}
 /* Android app floating window: show only the video */
@@ -207,7 +216,11 @@ footer a{color:var(--ink)}
     <div class="screen">
       <video id="v" controls controlslist="nofullscreen" playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
-      <div class="fsq" id="fsq" aria-label="ערוצים מהירים במסך מלא"></div>
+      <div class="fsq off" id="fsq">
+        <div class="ft"><button class="ic" data-f="exit" aria-label="יציאה ממסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill" aria-label="מילוי כל המסך"></button></div>
+        <div class="fm"><button data-f="prev" aria-label="ערוץ קודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button class="fp" data-f="pp" id="fspp" aria-label="הפעלה או עצירה"></button><button data-f="next" aria-label="ערוץ הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+        <div class="fb"><div class="fqr" id="fsq6" aria-label="ערוצים מהירים"></div></div>
+      </div>
       <div class="msg" id="msg"><b>בחרו ערוץ כדי להתחיל לצפות</b><span>ערוצי ישראל מופיעים למטה, ושאר העולם בלשונית "כל העולם"</span></div>
     </div>
     <div class="tshift" id="tshift" hidden>
@@ -480,7 +493,7 @@ function srcBtn(){const b=$('src');if(!b)return;const a=sources(current);b.hidde
 function switchSrc(auto){const c=current;if(!c)return false;const a=sources(c);if(a.length<2)return false;const k=(srcIdx(c)+1)%a.length;
   if(auto){srcTried=srcTried||new Set();srcTried.add(srcIdx(c));if(srcTried.size>=a.length)return false}
   srcPref[c.id||c.url]=k;store.set('srcPref',srcPref);play(c,true);if(!auto)status(`עברנו למקור ${k+1} מתוך ${a.length}.`);return true}
-function play(c,keepTried){
+function play(c,keepTried){if(gcSess())gcSend(c,false).then(()=>status('הערוץ הוחלף גם בטלוויזיה')).catch(()=>status('הטלוויזיה לא הצליחה לנגן את הערוץ הזה'));
   if(!c)return;userPaused=false;if(!keepTried)srcTried=null;
   current=c;nowBox();
   if(typeof dl!=='undefined'&&dl.on&&App){dl.pend=dl.on;App.dlnaPlay(dl.on,srcUrl(c),c.he||c.name)}
@@ -540,7 +553,7 @@ $('favstar').onclick=()=>toggleFav(current);
 $('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 // Full screen on the screen box (not the bare video), so the quick-channel bar can show on top of the picture
 const full=()=>{const sc=document.querySelector('.screen'),v=$('v');
-  if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsBar(true)}).catch(()=>{});return}
+  if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()}).catch(()=>{});return}
   (v.webkitEnterFullscreen||v.webkitRequestFullscreen)?.call(v)};
 $('fs').onclick=full;
 $('src').onclick=()=>switchSrc(false);
@@ -581,8 +594,29 @@ addEventListener('dlna',e=>{const d=e.detail||{};
     $('dlstat').textContent=dl.list.length?'בחרו טלוויזיה. הערוץ ינוגן בה ישירות, ואפשר לנעול את הטלפון.':'לא נמצאו טלוויזיות. ודאו שהטלוויזיה דלוקה ובאותה רשת Wi-Fi, ונסו שוב.';dlDraw()}
   else if(d.type==='played'){if(d.ok){dl.on=dl.pend;$('dlstop').hidden=false;$('dlstat').textContent=`משדר ל-${d.name}. כשמחליפים ערוץ, גם הטלוויזיה מתחלפת.`;status('משדר לטלוויזיה')}
     else $('dlstat').textContent='הטלוויזיה לא קיבלה את הערוץ'+(d.error?` (${d.error})`:'')+'. ערוצים מסוימים לא נתמכים בכל טלוויזיה. נסו ערוץ אחר או שיקוף מסך.';dlDraw()}});
+// Google Cast (the official Cast SDK): the TV plays the stream itself with Google's standard player.
+// Every channel that plays here allows other sites to load it, so the Chromecast can load it too.
+var gcOk=false;
+window.__onGCastApiAvailable=ok=>{if(!ok||!window.cast||!cast.framework)return;gcOk=true;
+  const ctx=cast.framework.CastContext.getInstance();ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+  ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,e=>{const st=e.sessionState,S=cast.framework.SessionState;
+    if(st===S.SESSION_STARTED||st===S.SESSION_RESUMED){status('משדר ל-'+gcName());$('cast').classList.add('on')}
+    if(st===S.SESSION_ENDED){status('השידור לטלוויזיה הסתיים.');$('cast').classList.remove('on')}})};
+if(/Chrome/.test(navigator.userAgent)&&!/Edg|OPR|SamsungBrowser/.test(navigator.userAgent)){const sc=document.createElement('script');sc.async=true;sc.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';document.head.appendChild(sc)}
+function gcReady(){return gcOk&&window.cast&&cast.framework}
+function gcSess(){return gcReady()&&cast.framework.CastContext.getInstance().getCurrentSession()}
+function gcName(){const s=gcSess();try{return s.getCastDevice().friendlyName||'הטלוויזיה'}catch(e){return 'הטלוויזיה'}}
+async function gcSend(c,ask){const ctx=cast.framework.CastContext.getInstance();
+  if(!ctx.getCurrentSession()){if(!ask)return;await ctx.requestSession()}
+  const u=srcUrl(c),mi=new chrome.cast.media.MediaInfo(u,/\.mpd(\?|$)/i.test(u)?'application/dash+xml':/\.mp4(\?|$)/i.test(u)?'video/mp4':'application/x-mpegurl');
+  mi.streamType=chrome.cast.media.StreamType.LIVE;mi.metadata=new chrome.cast.media.GenericMediaMetadata();mi.metadata.title=c.he||c.name;if(c.logo&&/^https:/.test(c.logo))mi.metadata.images=[new chrome.cast.Image(c.logo)];
+  const r=new chrome.cast.media.LoadRequest(mi);r.autoplay=true;const err=await ctx.getCurrentSession().loadMedia(r);if(err)throw err;
+  const v=$('v');if(!v.paused)v.pause()}
 async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;status(t)};
   if(!current){say('בחרו קודם ערוץ.');return}
+  if(gcReady()){try{await gcSend(current,true);say('משדר ל-'+gcName()+'. כשמחליפים ערוץ בטלפון, גם הטלוויזיה מתחלפת.')}
+    catch(e){const c=e&&(e.code||e);say(c==='cancel'?'החיפוש בוטל.':c==='receiver_unavailable'?'לא נמצא ברשת מכשיר Chromecast. בסמסונג או LG בלי Chromecast השתמשו בשיקוף מסך (Smart View) או באפליקציית האנדרואיד.':'הטלוויזיה לא הצליחה לנגן את הערוץ הזה ('+c+'). נסו ערוץ אחר.')}
+    return}
   if(!v.remote||!v.remote.prompt){say('הדפדפן הזה לא תומך ב-Chromecast. נסו את שיקוף המסך (Smart View).');return}
   if(audioOnly)setAudioOnly(false);
   // Cast needs the stream's own address, not the in-page player, so switch to it first
@@ -596,8 +630,8 @@ $('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
-  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});fsBar(true)}
-  else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{})}}
+  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});fsMode()}
+  else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{});fsMode()}}
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
@@ -730,12 +764,33 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)closeGuid
 // --- Split screen: up to 6 channels at once, sound from one tile
 let multi=false,mlist=store.get('multi2',[]),mPaused=new Set(),mActive=0,mh=[],mBig=-1,mMuted=false;
 const SPK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',MUT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',PLI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',PAI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',FSI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></svg>';
-// Quick channels on top of the picture in full screen: tap one to switch, the bar hides after a few seconds
-let fsT=0;function fsDraw(){const q=$('quick'),f=$('fsq');if(!q||!f)return;f.innerHTML=q.innerHTML+'<button class="fsx" data-x="1" aria-label="יציאה ממסך מלא">✕</button>';f.querySelectorAll('[data-q]').forEach(b=>{b.removeAttribute('title')})}
-function fsBar(show){const f=$('fsq');if(!f)return;clearTimeout(fsT);f.classList.toggle('off',!show);if(show)fsT=setTimeout(()=>f.classList.add('off'),4000)}
-$('fsq').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c){pick(quickCh[+b.dataset.q].c);setTimeout(fsDraw,50)}fsBar(true)};
-document.querySelector('.screen').addEventListener('pointerdown',e=>{if(document.fullscreenElement||document.querySelector('.screen.landfs'))fsBar(true)});
-document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){fsDraw();fsBar(true)}else{try{screen.orientation?.unlock?.()}catch(e){}}});
+// Full screen controls (our own, so they can hold the quick channels): tap the picture to show them, they hide after 4s
+let fsT=0,fsFill=store.get('fill',true);
+const ICO={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+  vol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
+  fill:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  fit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'};
+const fsOn=()=>!!(document.fullscreenElement||document.querySelector('.screen.landfs'));
+function fsDraw(){const f=$('fsq6');if(!f)return;f.innerHTML=$('quick').innerHTML;f.querySelectorAll('[data-q]').forEach(b=>b.removeAttribute('title'));
+  const v=$('v');$('fspp').innerHTML=v.paused?ICO.play:ICO.pause;$('fsmute').innerHTML=v.muted?ICO.mute:ICO.vol;$('fsfill').innerHTML=fsFill?ICO.fit:ICO.fill;
+  $('fsname').textContent=current?(current.he||current.name):'';document.querySelector('.screen').classList.toggle('fill',fsFill&&fsOn())}
+function fsBar(show){const f=$('fsq');if(!f)return;clearTimeout(fsT);if(show)fsDraw();f.classList.toggle('off',!show);if(show)fsT=setTimeout(()=>f.classList.add('off'),4000)}
+function fsMode(){const on=fsOn(),v=$('v');v.controls=!on;document.querySelector('.screen').classList.toggle('fill',fsFill&&on);if(on)fsBar(true);else{$('fsq').classList.add('off')}}
+$('fsq').addEventListener('click',e=>{e.stopPropagation();const f=$('fsq');
+  if(f.classList.contains('off')){fsBar(true);return}
+  const q=e.target.closest('[data-q]'),b=e.target.closest('[data-f]');
+  if(q&&quickCh[+q.dataset.q]?.c){pick(quickCh[+q.dataset.q].c);setTimeout(fsDraw,60);fsBar(true);return}
+  if(!b){fsBar(false);return}
+  const k=b.dataset.f,v=$('v');
+  if(k==='exit'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});const sc=document.querySelector('.screen');if(sc.classList.contains('landfs')){sc.classList.remove('landfs');document.body.classList.remove('noscroll')}fsMode();return}
+  if(k==='prev'||k==='next'){step(k==='prev'?-1:1);setTimeout(fsDraw,60)}
+  if(k==='pp'){if(v.paused)v.play().catch(()=>{});else v.pause()}
+  if(k==='mute')$('gm').click();
+  if(k==='fill'){fsFill=!fsFill;store.set('fill',fsFill)}
+  setTimeout(()=>fsBar(true),30)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation?.unlock?.()}catch(e){}}fsMode()});
+$('v').addEventListener('play',()=>fsOn()&&fsDraw());$('v').addEventListener('pause',()=>fsOn()&&fsDraw());$('v').addEventListener('volumechange',()=>fsOn()&&fsDraw());
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
