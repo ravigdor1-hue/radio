@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#0c0e13">
 <script src="../theme.js"></script>
 <script src="../i18n.js"></script>
+<script src="../subs.js"></script>
 <script src="../world.js" defer></script>
 <link rel="apple-touch-icon" href="../appicon-apple-touch.png">
 <link rel="icon" href="../appicon-192.png">
@@ -73,7 +74,7 @@ button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso spa
 .ctrls:has(#pip[hidden]) #fs,.ctrls:has(#pip[hidden]) #gd{grid-column:span 3}
 .ctrls #prev{order:1}.ctrls #next{order:2}.ctrls #fs{order:3}.ctrls #pip{order:4}.ctrls #gd{order:5}.ctrls #fav{order:6}.ctrls #mv{order:7}.ctrls #cast{order:8}
 .ctrls #fav,.ctrls #mv,.ctrls #cast{grid-column:span 2}
-.ctrls #src{order:9;grid-column:1/-1}
+.ctrls #src{order:10;grid-column:1/-1}.ctrls #sub{order:9;grid-column:1/-1}.ctrls:has(#src:not([hidden])) #src,.ctrls:has(#src:not([hidden])) #sub{grid-column:span 3}
 .ctrls .btn[hidden]{display:none}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);display:inline-flex;align-items:center;gap:8px}
 .btn:hover{background:var(--btn-h,#262c3b)}
@@ -214,6 +215,7 @@ footer a{color:var(--ink)}
         <button class="btn" id="pip" hidden>חלון צף</button>
         <button class="btn" id="gd">לוח שידורים</button>
         <button class="btn" id="mv">מסך מפוצל</button>
+        <button class="btn" id="sub" aria-pressed="false" title="כתוביות מתורגמות לעברית בזמן אמת, בערוצים שמשדרים כתוביות">💬 תרגום סימולטני</button>
         <button class="btn" id="src" hidden title="אם הערוץ לא עובד או מציג הודעה, נסו מקור אחר">🔄 מקור</button>
         <button class="btn" id="cast" aria-label="שידור לטלוויזיה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><circle cx="2.5" cy="19.5" r=".6" fill="currentColor"/></svg>לטלוויזיה</button>
       </div>
@@ -847,6 +849,10 @@ if(!standalone&&!dismissed&&location.protocol==='https:')setTimeout(()=>{if(defe
  if(ios){instT.textContent='להתקנה באייפון: לחצו על כפתור השיתוף ⬆︎ בספארי ובחרו "הוספה למסך הבית".';instB.hidden=true;inst.hidden=false}
  else if(/Android/i.test(navigator.userAgent)){instT.textContent='להתקנה: פתחו בכרום, לחצו על ⋮ ובחרו "התקנת אפליקציה".';instB.hidden=true;inst.hidden=false}},4000);
 }
+
+// Live translated subtitles: the channel's own captions (if it sends them), translated while they play
+{const V=document.getElementById('v');const subs=window.appSubs&&appSubs({video:V,box:V.parentNode,btn:document.getElementById('sub'),canDo:()=>true,
+  onToggle:on=>{if(on)setTimeout(()=>{if(subs.on&&!subs.has())status('הערוץ הזה לא משדר כתוביות כרגע, ולכן אין מה לתרגם. בערוצים שמשדרים כתוביות (בעיקר ערוצים מארה״ב, מבריטניה ומקנדה) התרגום יופיע על המסך')},6000)}});}
 </script>
 </body>
 </html>

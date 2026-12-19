@@ -52,24 +52,22 @@ addEventListener('pageshow',function(e){if(e.persisted)repaint()});
 document.addEventListener('resume',repaint);
 // Settings: gear button at the top-left with color themes and "check for updates"
 // "Maximum quality" (on unless turned off): streams start and stay at their best level
-// Keep the playing screen in view: once it scrolls off the top, it floats in a corner (✕ closes the float, ⤢ goes back up).
+// Keep the playing screen in view: once it reaches the top bar while scrolling, it stays pinned there
+// at its normal size, and only what is below it scrolls.
 window.appFloat=function(el,active){if(!el||el.__fl)return;el.__fl=1;
- var st=document.createElement('style');st.textContent='.app-float{position:fixed!important;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important;inset-inline-end:10px!important;top:auto!important;left:auto;width:min(58vw,360px)!important;height:auto!important;aspect-ratio:16/9!important;max-height:none!important;z-index:70!important;border-radius:12px!important;box-shadow:0 10px 32px #000c!important;animation:appfl .2s ease-out}'+
-  '@keyframes appfl{from{opacity:0;transform:translateY(16px)}}.app-flb{display:none;position:absolute;top:4px;z-index:9;width:30px;height:30px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:15px;line-height:30px;padding:0;cursor:pointer}'+
-  '.app-float :not(.app-flb):not(video):not(iframe):not(canvas){font-size:12px!important;line-height:1.3!important}.app-float .app-flb{display:block}.app-flx{inset-inline-end:4px}.app-flu{inset-inline-start:4px}';document.head.appendChild(st);
+ var st=document.createElement('style');st.textContent='.app-pin{position:fixed!important;z-index:6!important;margin:0!important;box-shadow:0 10px 24px -8px #000c!important}';document.head.appendChild(st);
  var ph=document.createElement('div');ph.style.display='none';el.parentNode.insertBefore(ph,el);
- var x=document.createElement('button');x.type='button';x.className='app-flb app-flx';x.textContent='✕';x.setAttribute('aria-label','סגירת החלון הצף');
- var u=document.createElement('button');u.type='button';u.className='app-flb app-flu';u.textContent='⤢';u.setAttribute('aria-label','חזרה למסך הניגון');
- el.appendChild(x);el.appendChild(u);
- var on=false,closed=false,raf=0;
- function set(v){if(v===on)return;on=v;if(v){ph.style.height=el.offsetHeight+'px';ph.style.display='block'}else ph.style.display='none';el.classList.toggle('app-float',v)}
+ var on=false,raf=0;
+ function top(){var h=document.querySelector('body>header');if(!h)return 0;var cs=getComputedStyle(h);return (cs.position==='sticky'||cs.position==='fixed')?Math.max(0,h.getBoundingClientRect().bottom):0}
+ function place(){var r=ph.getBoundingClientRect();el.style.top=(top()+6)+'px';el.style.left=r.left+'px';el.style.width=r.width+'px'}
+ function set(v){if(v===on){if(v)place();return}on=v;
+  if(v){ph.style.height=el.offsetHeight+'px';ph.style.width='100%';ph.style.display='block';el.classList.add('app-pin');place()}
+  else{ph.style.display='none';el.classList.remove('app-pin');el.style.top=el.style.left=el.style.width=''}}
  function check(){raf=0;var big=/landfs/.test(el.className)||document.body.classList.contains('apppip')||document.fullscreenElement;
-  var r=(on?ph:el).getBoundingClientRect(),out=r.bottom<40&&r.height>0;if(!out)closed=false;
-  var want=out&&!closed&&!big&&!el.hidden&&!(el.closest('[hidden]'))&&active();if(!want&&on&&r.height===0){set(false);return}set(want)}
+  var r=(on?ph:el).getBoundingClientRect(),out=r.top<top()+6&&r.height>0;
+  set(out&&!big&&!el.hidden&&!el.closest('[hidden]')&&active())}
  addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',function(){if(!raf)raf=requestAnimationFrame(check)});
  setInterval(check,1500);
- x.onclick=function(e){e.stopPropagation();closed=true;set(false)};
- u.onclick=function(e){e.stopPropagation();set(false);closed=false;el.scrollIntoView({behavior:'smooth',block:'center'})};
  return {check:check}};
 window.appAutoPip=function(){try{return localStorage.getItem('app.autopip')!=='0'}catch(e){return true}};
 window.appHQ=function(){try{return localStorage.getItem('app.hq')!=='0'}catch(e){return true}};
@@ -79,7 +77,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.39';
+var VERSION='1.43';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
