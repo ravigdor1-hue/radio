@@ -1,5 +1,20 @@
 // Shared color themes and the settings panel (gear) for the radio and TV pages. Loaded in <head> so colors apply before first paint.
 // Bump VERSION on every release: the "check for updates" button compares it with the published file.
+/* In the Android app: favorites, settings and the player's library are also kept by the app itself, so they
+   come back even if the page's storage was lost or the app was closed before the browser saved it. */
+(function(){var A=window.RadioTVApp;if(!A||!A.kvSet||!A.kvAll)return;
+ var SKIP=/^(tv\.health|pl\.(lyrc2|trc2|tData|pos)|i18n\.|sub\.tr\.|wake\.st|app\.sleepAt)/;
+ var LS=window.localStorage,P=Storage.prototype,set0=P.setItem,rm0=P.removeItem,pend={},t=0;
+ function flush(){t=0;for(var k in pend){try{A.kvSet(k,pend[k])}catch(e){}}pend={}}
+ function q(k,v){if(SKIP.test(k))return;pend[k]=v;if(!t)t=setTimeout(flush,800)}
+ try{var all=JSON.parse(A.kvAll()||'{}'),n=0,seeded=all['app.kvseed']==='1';
+  if(seeded){for(var k in all){if(k==='app.kvseed')continue;try{if(LS.getItem(k)!==all[k]){set0.call(LS,k,all[k]);n++}}catch(e){}}}
+  else{for(var i=0;i<LS.length;i++){var key=LS.key(i);if(!SKIP.test(key))try{A.kvSet(key,LS.getItem(key))}catch(e){}}A.kvSet('app.kvseed','1')}
+ }catch(e){}
+ P.setItem=function(k,v){set0.call(this,k,v);if(this===LS)q(String(k),String(v))};
+ P.removeItem=function(k){rm0.call(this,k);if(this===LS)q(String(k),null)};
+ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',function(){if(document.hidden)flush()});
+})();
 (function(){
 var THEMES=[
  {id:'',name:'מקורי',sw:['#0d2530','#ff5a4e','#f3ecdf']},
@@ -94,7 +109,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.57';
+var VERSION='1.59';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -111,7 +126,7 @@ function settings(){
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד. החלון הצף האוטומטי עובד באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
-  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
+  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
@@ -255,5 +270,6 @@ addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnec
  if(d.type==='settings'){toast('הטלפון לא נותן להתחבר ישירות. בחר את הרמקול ברשימה שנפתחה');return}
  if(d.type==='perm'&&btList){showList();return}
  appBtDraw(btEl)});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){p||navigator.storage.persist()})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
 })();

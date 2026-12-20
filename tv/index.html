@@ -367,7 +367,7 @@ const inApp=!!(window.RadioTVApp&&RadioTVApp.isApp);
 const httpOk=inApp||location.protocol!=='https:';
 let health=store.get('health',{}),okOnly=store.get('okOnly',true),hidden=0;
 (()=>{const now=Date.now();for(const k in health)if(now-health[k][1]>(health[k][0]?864e5:2*864e5))delete health[k]})();
-let hSave;const setHealth=(u,ok)=>{if(!u)return;health[u]=[ok?1:0,Date.now()];clearTimeout(hSave);hSave=setTimeout(()=>store.set('health',health),1500)};
+let hSave=0;const setHealth=(u,ok)=>{if(!u)return;health[u]=[ok?1:0,Date.now()];clearTimeout(hSave);if(!hSave)hSave=setTimeout(()=>{hSave=0;const ks=Object.keys(health);if(ks.length>600)ks.sort((x,y)=>health[x][1]-health[y][1]).slice(0,ks.length-600).forEach(k=>delete health[k]);store.set('health',health)},60000)};
 // Israeli channels are a hand-picked list with backup sources, so they are never hidden.
 const isDead=c=>c.cc!=='il'&&((!httpOk&&/^http:/i.test(c.url))||(health[c.url]&&!health[c.url][0]));
 const okApplies=()=>okOnly&&!(tab==='fav'&&!query)&&!(tab==='recent'&&!query);
