@@ -175,6 +175,8 @@ const EU=[
  {id:'ser',name:'Cadena SER',cc:'ES',country:'ספרד · חדשות',q:'Cadena SER',urls:[]},
  {id:'rtp',name:'Antena 1',cc:'PT',country:'פורטוגל',q:'Antena 1',urls:[]}
 ];
+/* stations offered for the alarm clock (theme.js, on every page) */
+try{const fv=JSON.parse(localStorage.getItem('radio.favs')||'[]');const L=[...fv,...IL,...US,...EU].filter(x=>x&&x.urls&&x.urls.length).map(x=>({id:x.id,name:x.name,urls:x.urls}));localStorage.setItem('wake.st',JSON.stringify(L.filter((x,i)=>L.findIndex(y=>y.id===x.id)===i)))}catch(e){}
 const API=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://de2.api.radio-browser.info'];
 const $=s=>document.querySelector(s);
 const au=$('#au'),play=$('#play'),titleEl=$('#title'),statusEl=$('#status'),grid=$('#grid'),vol=$('#vol');
