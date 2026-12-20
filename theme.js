@@ -50,7 +50,7 @@ css+='html[data-app-theme] .sw b,html[data-app-theme] .play,html[data-app-theme]
  '.btv{display:flex;align-items:center;gap:10px;margin-top:12px}.btv input{flex:1;accent-color:var(--acc);height:32px}.btv b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}'+
  '.wkl{display:grid;gap:8px}.wk{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px}.wk.off{opacity:.55}.wk .t{flex:1;min-width:0}.wk .t b{font-size:26px;font-variant-numeric:tabular-nums;display:block;line-height:1.1}.wk .t small{color:var(--mute);display:block}.wk input{width:26px;height:26px;accent-color:var(--acc);flex:none}.wk button{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;cursor:pointer}'+
  '.wkf{border:1px solid var(--acc);border-radius:14px;padding:12px;display:grid;gap:10px;margin-top:8px}.wkf input[type=time]{font:600 34px Rubik,system-ui,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:4px 12px;width:100%;box-sizing:border-box;text-align:center}.wkf select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:0 10px}'+
- '.wktm{display:flex;align-items:center;justify-content:center;gap:6px}.wktm select{font:700 44px Rubik,system-ui,sans-serif;min-height:76px;width:120px;text-align:center;text-align-last:center;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 6px;appearance:none;-webkit-appearance:none;cursor:pointer}.wktm b{font-size:40px}.wksp{width:100%}'+
+ '.wktm{display:flex;align-items:center;justify-content:center;gap:6px}.wktm select{font:700 44px Rubik,system-ui,sans-serif;min-height:76px;width:120px;text-align:center;text-align-last:center;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 6px;appearance:none;-webkit-appearance:none;cursor:pointer}.wktm b{font-size:40px}.wktb{font:700 44px Rubik,system-ui,sans-serif;min-height:76px;width:120px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}.wktb.on{border:3px solid var(--acc)}.wkgr{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.wkgr button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 19px Rubik,system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums;padding:0}.wkgr button.cur{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}.wkold{border:1px solid #e5484d;border-radius:12px;padding:10px 12px;color:var(--ink);font-size:15px;line-height:1.45}.wkold a{color:var(--acc);font-weight:600}.wksp{width:100%}'+
  '.wkmb{min-height:40px;border:0;background:none;color:var(--acc);font:inherit;font-size:15px;cursor:pointer;text-align:start;padding:0}.wkml{display:grid;gap:6px}.wkml div{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 4px 4px 12px;min-height:48px}.wkml div span{flex:1}.wkml div button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;font-size:16px;cursor:pointer}'+
  '.wkd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.wkd button{min-height:44px;border-radius:50%;aspect-ratio:1;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0}.wkd button[aria-pressed=true]{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}.wkc{display:flex;align-items:center;gap:10px;min-height:44px}.wkc input{width:24px;height:24px;accent-color:var(--acc)}'+
  '.wkring{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;font:18px Rubik,system-ui,sans-serif}.wkring[hidden]{display:none}.wkring h2{font-size:34px;margin:0}.wkring .clk{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums}.wkring button{min-height:64px;width:min(320px,90vw);border-radius:20px;border:1px solid var(--line);background:var(--panel);color:inherit;font:600 22px Rubik,system-ui,sans-serif;cursor:pointer}.wkring .pri{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}'+
@@ -115,7 +115,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.61';
+var VERSION='1.62';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -207,7 +207,7 @@ function p2(n){return (n<10?'0':'')+n}
 function wkDays(d){if(!d)return 'פעם אחת';if(d===127)return 'כל יום';if(d===31)return 'ראשון עד חמישי';if(d===62)return 'שני עד שישי';if(d===65)return 'סוף שבוע';if(d===63)return 'ראשון עד שישי';var o=[];for(var i=0;i<7;i++)if(d&1<<i)o.push(DAYN[i]+'׳');return o.join(' ')}
 function wkWhen(t){if(!t)return '';var l=t-Date.now(),h=Math.floor(l/3600000),m=Math.round(l%3600000/60000);if(m===60){h++;m=0}return 'בעוד '+(h?(h===1?'שעה':h+' שעות')+(m?' ו-':''):'')+(m||!h?(m===1?'דקה':m+' דקות'):'')}
 function wkBt(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
-function wkDraw(el){if(!el)return;
+function wkDraw(el){if(!el)return;if(!wkEdit)wkPick='';
  if(!wkApp){var dl='<div class="slr" style="margin-top:8px"><a class="pri" href="'+APK_URL+'" style="flex:1;min-height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600">📥 '+(window.RadioTVApp?'הורדת הגרסה החדשה':'הורדת האפליקציה')+'</a></div>';
   el.innerHTML=window.RadioTVApp
    ?'<p class="sln" style="margin:0">השעון המעורר נמצא כאן, אבל הוא צריך את הגרסה החדשה של האפליקציה (גרסה 11). סגרו את האפליקציה לגמרי ופתחו אותה שוב, ובחלון "יש גרסה חדשה" לחצו "לעדכן עכשיו". אם החלון לא מופיע, לחצו על הכפתור למטה ופתחו את הקובץ שירד. הכול נשמר.</p>'+dl
@@ -215,31 +215,36 @@ function wkDraw(el){if(!el)return;
  var L=wkList(),bt=wkBt();
  var h=(L.length?'<div class="wkl">'+L.map(function(w){return '<div class="wk'+(w.on===false?' off':'')+'"><div class="t"><b>'+p2(w.h)+':'+p2(w.m)+'</b><small><span translate="no">'+esc(w.name||'')+'</span> · '+wkDays(w.days)+(w.addr?' · 🔊 <span translate="no">'+esc(w.aname||'')+'</span>':'')+(w.on!==false&&w.next?' · '+wkWhen(w.next):'')+'</small></div><input type="checkbox" data-wt="'+w.id+'" aria-label="השכמה פעילה"'+(w.on!==false?' checked':'')+'><button type="button" data-we="'+w.id+'" aria-label="עריכה">✎</button></div>'}).join('')+'</div>':'<p class="sln" style="margin:0 0 8px">אין עדיין השכמות.</p>');
  if(wkEdit){var w=wkEdit,st=wkStations();if(w.sid&&!st.some(function(x){return x.id===w.sid}))st.unshift({id:w.sid,name:w.name,urls:w.urls});
-  var hs='',ms='';for(var i=0;i<24;i++)hs+='<option value="'+i+'"'+(i===w.h?' selected':'')+'>'+p2(i)+'</option>';for(var j=0;j<60;j++)ms+='<option value="'+j+'"'+(j===w.m?' selected':'')+'>'+p2(j)+'</option>';
+  var gr='';if(wkPick){var nn=wkPick==='h'?24:60,cv=wkPick==='h'?w.h:w.m;gr='<div class="wkgr'+(wkPick==='m'?' m':'')+'" dir="ltr" role="group" aria-label="'+(wkPick==='h'?'בחירת שעה':'בחירת דקות')+'">';for(var i=0;i<nn;i++)gr+='<button type="button" data-wv="'+i+'"'+(i===cv?' class="cur" aria-pressed="true"':'')+'>'+p2(i)+'</button>';gr+='</div>'}
+  var vw=0;try{vw=RadioTVApp.appVersion?RadioTVApp.appVersion():0}catch(e){}
   var sp=wkSpk(),so='<option value="">📱 רמקול הטלפון</option>';
   if(sp==='perm')so+='<option disabled>צריך לאשר גישה לבלוטות\' (חלון האישור נפתח)</option>';else if(typeof sp==='string')so+='<option disabled>הבלוטות\' כבוי או לא זמין</option>';
   else{if(w.addr&&!sp.some(function(d){return d.addr===w.addr}))sp.unshift({addr:w.addr,name:w.aname||w.addr});so+=sp.map(function(d){return '<option value="'+esc(d.addr)+'"'+(d.addr===w.addr?' selected':'')+' translate="no">🔊 '+esc(d.name)+'</option>'}).join('')}
-  h+='<div class="wkf"><div class="wktm" dir="ltr"><select class="wkh" aria-label="שעה">'+hs+'</select><b>:</b><select class="wkm" aria-label="דקות">'+ms+'</select></div>'+
+  h+='<div class="wkf">'+(vw<14?'<div class="wkold">⚠️ כדי שהרדיו יתנגן בהשכמה צריך את גרסה 14 של האפליקציה (מותקנת: '+(vw||'ישנה')+'). <a href="'+APK_URL+'">📥 להורדה והתקנה</a></div>':'')+'<div class="wktm" dir="ltr"><button type="button" class="wktb'+(wkPick==='h'?' on':'')+'" data-wp="h" aria-label="שעה '+p2(w.h)+', לחיצה לבחירה">'+p2(w.h)+'</button><b>:</b><button type="button" class="wktb'+(wkPick==='m'?' on':'')+'" data-wp="m" aria-label="דקות '+p2(w.m)+', לחיצה לבחירה">'+p2(w.m)+'</button></div>'+gr+
    '<div class="wkd" role="group" aria-label="ימים">'+DAYN.map(function(d,i){return '<button type="button" data-wd="'+i+'" aria-label="'+DAYL[i]+'" aria-pressed="'+(!!(w.days&1<<i))+'">'+d+'</button>'}).join('')+'</div>'+
    '<small class="sln" style="margin:0">'+(w.days?wkDays(w.days):'בלי ימים מסומנים: פעם אחת, בפעם הבאה שהשעה מגיעה')+'</small>'+
    '<select class="wkst" aria-label="תחנה">'+st.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===w.sid?' selected':'')+' translate="no">'+esc(x.name)+'</option>'}).join('')+'</select>'+
    '<label class="btv" style="margin:0"><span>ווליום</span><input type="range" class="wkvol" min="5" max="100" value="'+w.vol+'"><b>'+w.vol+'%</b></label>'+
    '<label class="wkc" style="display:grid;gap:4px"><span>לאן להשמיע</span><select class="wksp" aria-label="רמקול ההשכמה">'+so+'</select></label>'+
+   '<button type="button" class="wkmb" data-wa="pair">＋ קישור מכשיר בלוטות\' חדש</button>'+
    (typeof sp!=='string'?'<button type="button" class="wkmb" data-wa="mng">'+(wkMng?'סיום עריכת הרשימה':'✎ עריכת רשימת המכשירים')+'</button>'+(wkMng?'<div class="wkml">'+sp.map(function(d){return '<div><span translate="no">🔊 '+esc(d.name)+'</span><button type="button" data-wx="'+esc(d.addr)+'" aria-label="הסרה מהרשימה">✕</button></div>'}).join('')+(wkHid().length?'<button type="button" class="wkmb" data-wa="unhide">הצגת כל המכשירים שהוסרו ('+wkHid().length+')</button>':'')+'</div>':''):'')+
    '<div class="slr"><button type="button" class="pri" data-wa="save">שמירה</button><button type="button" data-wa="test">'+(wkTesting?'⏹ עצירת הניסיון':'▶ ניסיון')+'</button>'+(w.id?'<button type="button" data-wa="del">מחיקה</button>':'')+'<button type="button" data-wa="cancel">ביטול</button></div></div>';
  }else h+='<div class="slr" style="margin-top:8px"><button type="button" class="pri" data-wa="new">＋ השכמה חדשה</button></div>';
  h+='<p class="sln">בשעת ההשכמה האפליקציה מתחברת לרמקול, גם אם הטלפון מחובר באותו רגע לאוזניות או לרכב, מעלה את הקול בהדרגה במשך דקה ומנגנת את התחנה. אם התחנה לא עולה, יתנגן צליל ההשכמה של הטלפון. אפשר לכבות או לדחות ב-9 דקות מההתראה.</p>';
  el.innerHTML=h;
- el.onclick=function(e){if(e.target.closest('.btbox'))return;var t=e.target.closest('[data-wt],[data-we],[data-wd],[data-wa],[data-wx]');if(!t)return;
+ el.onclick=function(e){if(e.target.closest('.btbox'))return;var t=e.target.closest('[data-wt],[data-we],[data-wd],[data-wa],[data-wx],[data-wp],[data-wv]');if(!t)return;
+  if(t.hasAttribute('data-wp')){wkRead(el);var k=t.getAttribute('data-wp');wkPick=wkPick===k?'':k;wkDraw(el);var g=el.querySelector('.wkgr .cur');if(g)g.focus();return}
+  if(t.hasAttribute('data-wv')){wkRead(el);var v0=+t.getAttribute('data-wv');if(wkPick==='h'){wkEdit.h=v0;wkPick='m'}else{wkEdit.m=v0;wkPick=''}wkDraw(el);var g2=el.querySelector(wkPick?'.wkgr .cur':'[data-wp="m"]');if(g2)g2.focus();return}
   if(t.hasAttribute('data-wx')){wkRead(el);var hd=wkHid(),ad=t.getAttribute('data-wx');if(hd.indexOf(ad)<0)hd.push(ad);try{localStorage.setItem('wake.hide',JSON.stringify(hd))}catch(err){}if(wkEdit&&wkEdit.addr===ad){wkEdit.addr='';wkEdit.aname=''}wkDraw(el);return}
   if(t.hasAttribute('data-wt')){var o=wkList().filter(function(x){return x.id===t.getAttribute('data-wt')})[0];if(o){o.on=t.checked;delete o.next;RadioTVApp.wakeSave(JSON.stringify(o))}wkDraw(el);return}
-  if(t.hasAttribute('data-we')){var o2=wkList().filter(function(x){return x.id===t.getAttribute('data-we')})[0];if(o2){wkEdit=o2;if(o2.vol==null)o2.vol=60}wkDraw(el);return}
+  if(t.hasAttribute('data-we')){var o2=wkList().filter(function(x){return x.id===t.getAttribute('data-we')})[0];if(o2){wkEdit=o2;if(o2.vol==null)o2.vol=100}wkDraw(el);return}
   if(t.hasAttribute('data-wd')){wkRead(el);wkEdit.days^=1<<+t.getAttribute('data-wd');wkDraw(el);return}
   var a=t.getAttribute('data-wa');
   if(a==='mng'){wkRead(el);wkMng=!wkMng;wkDraw(el);return}
+  if(a==='pair'){wkRead(el);wkPair(el);return}
   if(a==='unhide'){wkRead(el);try{localStorage.removeItem('wake.hide')}catch(err){}wkDraw(el);return}
-  if(a==='new'){var s0=wkStations()[0]||{};var b0=wkBt();var ls0={};try{ls0=JSON.parse(localStorage.getItem('wake.spk')||'null')||{addr:b0.addr||'',aname:b0.name||''}}catch(err){}wkEdit={h:7,m:0,days:31,sid:s0.id,name:s0.name,urls:s0.urls,vol:50,addr:ls0.addr||'',aname:ls0.aname||'',bt:true,on:true};wkDraw(el);return}
-  if(a==='cancel'){wkStop();wkEdit=null;wkDraw(el);return}
+  if(a==='new'){var s0=wkStations()[0]||{};var b0=wkBt();var ls0={};try{ls0=JSON.parse(localStorage.getItem('wake.spk')||'null')||{addr:b0.addr||'',aname:b0.name||''}}catch(err){}wkEdit={h:7,m:0,days:31,sid:s0.id,name:s0.name,urls:s0.urls,vol:100,addr:ls0.addr||'',aname:ls0.aname||'',bt:true,on:true};wkDraw(el);return}
+  if(a==='cancel'){wkStop();wkEdit=null;wkPick='';wkDraw(el);return}
   wkRead(el);
   if(a==='save'){try{localStorage.setItem('wake.spk',JSON.stringify({addr:wkEdit.addr||'',aname:wkEdit.aname||''}));if(wkEdit.addr)RadioTVApp.btPick(wkEdit.addr,wkEdit.aname);else if(RadioTVApp.btForget)RadioTVApp.btForget()}catch(err){}var o3=JSON.parse(JSON.stringify(wkEdit));o3.on=true;delete o3.next;delete o3.snooze;RadioTVApp.wakeSave(JSON.stringify(o3));wkStop();wkEdit=null;wkDraw(el);var n=wkList().filter(function(x){return x.h===o3.h&&x.m===o3.m})[0];if(n&&n.next)toast('⏰ ההשכמה תצלצל '+wkWhen(n.next));return}
   if(a==='del'){RadioTVApp.wakeDel(wkEdit.id);wkStop();wkEdit=null;wkDraw(el);return}
@@ -249,8 +254,16 @@ function wkStop(){if(wkTesting){wkTesting=false;try{RadioTVApp.wakeStop()}catch(
 function wkHid(){try{return JSON.parse(localStorage.getItem('wake.hide')||'[]')}catch(e){return []}}
 function wkSpkAll(){try{var r=RadioTVApp.btList();if(r==='perm'||r==='off'||r==='none'||r==='err')return r;var a=JSON.parse(r),seen={};return a.filter(function(d){if(seen[d.addr])return false;seen[d.addr]=1;return true})}catch(e){return 'err'}}
 function wkSpk(){var a=wkSpkAll();if(typeof a==='string')return a;var hd=wkHid();return a.filter(function(d){return hd.indexOf(d.addr)<0})}
-var wkMng=false;
-function wkRead(el){if(!wkEdit)return;var hh=el.querySelector('.wkh'),mm2=el.querySelector('.wkm');if(hh)wkEdit.h=+hh.value;if(mm2)wkEdit.m=+mm2.value;
+var wkMng=false,wkPick='',wkPairEl=null;
+/* opens the phone's Bluetooth settings to pair a new device; the list refreshes on return */
+function wkPair(el){wkPairEl=el;
+ if(RadioTVApp.btSettings){RadioTVApp.btSettings();return}
+ /* older app: the connect call opens the Bluetooth settings when it can't connect, so aim it at no device, then put the saved speaker back */
+ var b=wkBt();try{RadioTVApp.btPick('00:00:00:00:00:00','');RadioTVApp.btConnect()}catch(e){}
+ setTimeout(function(){try{if(b.addr)RadioTVApp.btPick(b.addr,b.name||'');else RadioTVApp.btForget()}catch(e){}},4000);
+ toast('נפתחות הגדרות הבלוטות\'. מצמידים שם את המכשיר וחוזרים לכאן')}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&wkPairEl&&wkPairEl.isConnected&&wkEdit){var e=wkPairEl;setTimeout(function(){wkRead(e);wkDraw(e)},600)}});
+function wkRead(el){if(!wkEdit)return;
  var sp=el.querySelector('.wksp');if(sp){wkEdit.addr=sp.value;var op=sp.options[sp.selectedIndex];wkEdit.aname=sp.value&&op?op.textContent.replace(/^🔊 /,''):''}
  var s=el.querySelector('.wkst');if(s){var st=wkStations().filter(function(x){return x.id===s.value})[0];if(st){wkEdit.sid=st.id;wkEdit.name=st.name;wkEdit.urls=st.urls}}
  var v=el.querySelector('.wkvol');if(v)wkEdit.vol=+v.value;wkEdit.bt=true}
