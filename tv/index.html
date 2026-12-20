@@ -88,12 +88,16 @@ button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso spa
 .cso code{font-size:15px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:8px;text-align:center}.csc{min-height:40px;border-radius:10px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500}
 .dll{display:flex;flex-direction:column;gap:6px}.dlt{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:start;padding:0 12px}.dlt.on{border-color:var(--acc);font-weight:600}
 .dlb{display:flex;gap:8px}.dlb .csc{flex:1}.dlb .dls{background:#e53935}.cso.dl{border-color:var(--acc)}
+.rsh .rrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rsh select,.rsh input{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 10px;flex:1;min-width:0}
+.rsh .rj{display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.rsh .rj .t{flex:1;min-width:0}.rsh .rj b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rsh .rj small{color:var(--mute)}
+.rsh .rj button{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font:inherit;padding:0 10px;flex:none}.rsh .rj.on{border-color:#e53935}.rsh .rj.on small{color:#ff6b6b}
+.gnext .grec{margin-inline-start:8px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;font-size:12px;padding:2px 8px}
 .csn{margin:0;font-size:13px;color:var(--mute);text-align:center}
 .ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ctrls .btn{justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:span 3}
 .ctrls #fs,.ctrls #pip,.ctrls #gd{grid-column:span 2}
 .ctrls:has(#pip[hidden]) #fs,.ctrls:has(#pip[hidden]) #gd{grid-column:span 3}
-.ctrls #prev{order:1}.ctrls #next{order:2}.ctrls #fs{order:3}.ctrls #pip{order:4}.ctrls #gd{order:5}.ctrls #fav{order:6}.ctrls #mv{order:7}.ctrls #cast{order:8}
+.ctrls #prev{order:1}.ctrls #next{order:2}.ctrls #fs{order:3}.ctrls #pip{order:4}.ctrls #gd{order:5}.ctrls #fav{order:6}.ctrls #mv{order:7}.ctrls #cast{order:8}.ctrls #rec{order:9;grid-column:1/-1}.ctrls #sub{order:9}
 .ctrls #fav,.ctrls #mv,.ctrls #cast{grid-column:span 2}
 .ctrls #src{order:10;grid-column:1/-1}.ctrls #sub{order:9;grid-column:1/-1}.ctrls:has(#src:not([hidden])) #src,.ctrls:has(#src:not([hidden])) #sub{grid-column:span 3}
 .ctrls .btn[hidden]{display:none}
@@ -244,6 +248,7 @@ footer a{color:var(--ink)}
         <button class="btn" id="mv">מסך מפוצל</button>
         <button class="btn" id="sub" aria-pressed="false" title="כתוביות מתורגמות לעברית בזמן אמת, בערוצים שמשדרים כתוביות">💬 תרגום סימולטני</button>
         <button class="btn" id="src" hidden title="אם הערוץ לא עובד או מציג הודעה, נסו מקור אחר">🔄 מקור</button>
+        <button class="btn" id="rec" aria-label="הקלטה">⏺ הקלטה</button>
         <button class="btn" id="cast" aria-label="שידור לטלוויזיה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4"/><circle cx="2.5" cy="19.5" r=".6" fill="currentColor"/></svg>לטלוויזיה</button>
       </div>
       <div class="sub" id="nstatus">טיפ: חיצים למעלה/למטה מחליפים ערוץ, F למסך מלא.</div>
@@ -759,8 +764,9 @@ async function openGuide(){
     const pct=n.now?Math.round((t-n.now.s)/(n.now.e-n.now.s)*100):0;
     return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
       (n.now?`<div class="gnow">${hm(n.now.s)} · ${esc(n.now.t)}</div><div class="gbar"><i style="width:${pct}%"></i></div>`:'<div class="gnow">אין מידע על התוכנית הנוכחית</div>')+
-      n.next.map(p=>`<div class="gnext"><b>${hm(p.s)}</b>${esc(p.t)}</div>`).join('')+'</div>'}).join('')+'<p class="info">לוח השידורים זמין לערוצים 11, 12, 13, 14, הכנסת, החינוכית ומכאן 33.</p>';
-  $('glist').onclick=e=>{const h=e.target.closest('[data-g]');const c=h&&chans[+h.dataset.g];if(c&&c.url){closeGuide();pick(c)}};
+      n.next.map(p=>`<div class="gnext"><b>${hm(p.s)}</b>${esc(p.t)}${recOk()&&c.url?`<button class="grec" data-rc="${i}" data-rs="${p.s}" data-re="${p.e}" data-rt="${esc(p.t)}">⏺ הקלטה</button>`:''}</div>`).join('')+'</div>'}).join('')+'<p class="info">לוח השידורים זמין לערוצים 11, 12, 13, 14, הכנסת, החינוכית ומכאן 33.</p>';
+  $('glist').onclick=e=>{const rb=e.target.closest('[data-rc]');if(rb){const c=chans[+rb.dataset.rc];recAdd(c,+rb.dataset.rs-120000,Math.ceil((+rb.dataset.re-+rb.dataset.rs)/60000)+7,(c.he||c.name)+' - '+rb.dataset.rt);rb.textContent='✓ תוזמן';rb.disabled=true;return}
+  const h=e.target.closest('[data-g]');const c=h&&chans[+h.dataset.g];if(c&&c.url){closeGuide();pick(c)}};
 }
 function closeGuide(){$('guide').hidden=true;$('gd').focus()}
 $('gd').onclick=openGuide;$('gclose').onclick=closeGuide;
@@ -828,6 +834,41 @@ document.addEventListener('fullscreenchange',()=>{const fe=document.fullscreenEl
     sc.requestFullscreen({navigationUI:'hide'}).then(ok).catch(()=>document.exitFullscreen().then(()=>sc.requestFullscreen({navigationUI:'hide'})).then(ok).catch(()=>{sc.classList.add('landfs');document.body.classList.add('noscroll');fsMode()}));return}
   if(!fe){try{screen.orientation?.unlock?.()}catch(e){}}fsMode()});
 $('v').addEventListener('play',()=>fsDraw());$('v').addEventListener('pause',()=>fsDraw());$('v').addEventListener('volumechange',()=>fsDraw());
+// ---------- Recording (Android app): records the channel in the background, also with the app closed
+const recOk=()=>!!(window.RadioTVApp&&RadioTVApp.recAdd);
+function recAdd(c,start,minutes,name){if(!recOk())return '';return RadioTVApp.recAdd(srcUrl(c),name||(c.he||c.name),start||0,minutes)}
+function recSheet(){let sh=$('rsh');
+  if(!sh){sh=document.createElement('div');sh.id='rsh';sh.className='csh rsh';document.body.appendChild(sh);
+    sh.onclick=e=>{if(e.target===sh){sh.hidden=true;return}const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r,id=b.dataset.id;
+      if(k==='x')sh.hidden=true;
+      if(k==='now'){if(!current)return;recAdd(current,0,+$('rdur').value);recDraw()}
+      if(k==='at'){if(!current)return;const t=Date.parse($('rat').value);if(!t||t<Date.now()-60000){$('rmsg').textContent='בחרו תאריך ושעה בעתיד.';return}recAdd(current,t,+$('rdur2').value);$('rmsg').textContent='ההקלטה תוזמנה ✓';recDraw()}
+      if(k==='stop'||k==='cancel'){RadioTVApp.recCancel(id);setTimeout(recDraw,600)}
+      if(k==='open')RadioTVApp.recOpen(id);
+      if(k==='forget'){RadioTVApp.recForget(id);recDraw()}}}
+  sh.hidden=false;
+  if(!recOk()){sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקלטה"><div class="csx"><h2>⏺ הקלטה</h2><button data-r="x" aria-label="סגירה">✕</button></div>
+    <div class="cso"><b>ההקלטה עובדת באפליקציית האנדרואיד של מרכז המדיה</b><span>היא מקליטה ברקע, גם כשהאפליקציה סגורה ואפילו בשעה שקבעתם מראש. בדפדפן אי אפשר להקליט כשהדף סגור.</span></div>
+    <a class="cso dl" href="https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk" download="media-center.apk" style="text-decoration:none"><b>📥 הורדת האפליקציה</b><span>אחרי ההתקנה פותחים בה את הטלוויזיה ולוחצים שוב על "הקלטה".</span></a></div>`;return}
+  const d=new Date(Date.now()+3600e3);d.setMinutes(0,0,0);const loc=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const durs=[[30,'חצי שעה'],[60,'שעה'],[90,'שעה וחצי'],[120,'שעתיים'],[180,'3 שעות'],[360,'6 שעות']].map(([m,t])=>`<option value="${m}"${m===60?' selected':''}>${t}</option>`).join('');
+  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקלטה"><div class="csx"><h2>⏺ הקלטה</h2><button data-r="x" aria-label="סגירה">✕</button></div>
+    <div class="cso"><b>הקלטה עכשיו: <bdi translate="no">${esc(current?(current.he||current.name):'בחרו ערוץ')}</bdi></b><div class="rrow"><select id="rdur" aria-label="אורך ההקלטה">${durs}</select><button class="csc" data-r="now">⏺ להתחיל</button></div></div>
+    <div class="cso"><b>הקלטה מתוזמנת של הערוץ הזה</b><div class="rrow"><input type="datetime-local" id="rat" value="${loc}" aria-label="מתי"><select id="rdur2" aria-label="אורך ההקלטה">${durs}</select></div><button class="csc" data-r="at">⏰ לתזמן</button><span id="rmsg" class="csn"></span></div>
+    <p class="csn">ההקלטה רצה ברקע גם כשהאפליקציה סגורה, ונשמרת בתיקיית הסרטונים של הטלפון (MediaCenter). אפשר גם להקליט תוכנית ישר מלוח השידורים.</p>
+    <div id="rlist" class="dll"></div></div>`;
+  recDraw()}
+const recSt={scheduled:'מתוזמנת',recording:'● מקליט עכשיו',done:'הסתיימה',failed:'נכשלה'};
+function recDraw(){const L=$('rlist');if(!L||!recOk())return;let a=[];try{a=JSON.parse(RadioTVApp.recList())}catch(e){}
+  a.sort((x,y)=>(y.start||0)-(x.start||0));
+  const when=t=>new Date(t).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  const mb=b=>b>1e9?(b/1073741824).toFixed(1)+' GB':Math.round((b||0)/1048576)+' MB';
+  L.innerHTML=a.length?a.map(j=>`<div class="rj${j.status==='recording'?' on':''}"><div class="t"><b translate="no">${esc(j.name||'')}</b><small>${recSt[j.status]||j.status} · ${when(j.start)} עד ${new Date(j.end).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}${j.bytes?' · '+mb(j.bytes):''}${j.error&&j.status==='failed'?' · '+esc(j.error):''}</small></div>`+
+    (j.status==='recording'?`<button data-r="stop" data-id="${j.id}">⏹ עצירה</button>`:j.status==='scheduled'?`<button data-r="cancel" data-id="${j.id}">ביטול</button>`:
+     `${j.status==='done'?`<button data-r="open" data-id="${j.id}">▶ צפייה</button>`:''}<button data-r="forget" data-id="${j.id}" aria-label="הסרה מהרשימה">✕</button>`)+'</div>').join(''):'<p class="csn">אין עדיין הקלטות.</p>'}
+setInterval(()=>{const sh=$('rsh');if(sh&&!sh.hidden)recDraw()},3000);
+$('rec').onclick=recSheet;
+if(new URLSearchParams(location.search).get('rec'))setTimeout(recSheet,800);
 function pick(c){if(multi)addMulti(c);else play(c)}
 function stopMain(){if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
