@@ -90,7 +90,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.55';
+var VERSION='1.56';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -106,7 +106,6 @@ function settings(){
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
-  '<h3>🔊 רמקול בלוטות\' של האפליקציה</h3><div class="btbox"></div>'+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
@@ -114,7 +113,7 @@ function settings(){
  var sl=sh.querySelector('.setlang');if(window.appLangs){sl.innerHTML=window.appLangs.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===window.appLangChoice?' selected':'')+'>'+l[1]+'</option>'}).join('');sl.onchange=function(){window.appSetLang(sl.value)}}else sl.parentNode.removeChild(sl);
  var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
- function open(){draw();if(window.appBtDraw)appBtDraw(sh.querySelector('.btbox'));msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
+ function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}
  g.onclick=open;sh.querySelector('.setx').onclick=close;
  sh.onclick=function(e){if(e.target===sh)close()};
@@ -185,19 +184,19 @@ function wkBt(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
 function wkDraw(el){if(!el)return;
  if(!wkApp){el.innerHTML='<p class="sln" style="margin:0">שעון מעורר שמעיר עם תחנת רדיו, גם כשהאפליקציה סגורה ודרך רמקול הבלוטות\', זמין באפליקציית האנדרואיד של מרכז המדיה.</p>';return}
  var L=wkList(),bt=wkBt();
- var h=L.length?'<div class="wkl">'+L.map(function(w){return '<div class="wk'+(w.on===false?' off':'')+'"><div class="t"><b>'+p2(w.h)+':'+p2(w.m)+'</b><small><span translate="no">'+esc(w.name||'')+'</span> · '+wkDays(w.days)+(w.bt?' · 🔊':'')+(w.on!==false&&w.next?' · '+wkWhen(w.next):'')+'</small></div><input type="checkbox" data-wt="'+w.id+'" aria-label="השכמה פעילה"'+(w.on!==false?' checked':'')+'><button type="button" data-we="'+w.id+'" aria-label="עריכה">✎</button></div>'}).join('')+'</div>':'<p class="sln" style="margin:0 0 8px">אין עדיין השכמות.</p>';
+ var h='<div class="btbox"></div>'+(L.length?'<div class="wkl">'+L.map(function(w){return '<div class="wk'+(w.on===false?' off':'')+'"><div class="t"><b>'+p2(w.h)+':'+p2(w.m)+'</b><small><span translate="no">'+esc(w.name||'')+'</span> · '+wkDays(w.days)+(bt.addr?' · 🔊':'')+(w.on!==false&&w.next?' · '+wkWhen(w.next):'')+'</small></div><input type="checkbox" data-wt="'+w.id+'" aria-label="השכמה פעילה"'+(w.on!==false?' checked':'')+'><button type="button" data-we="'+w.id+'" aria-label="עריכה">✎</button></div>'}).join('')+'</div>':'<p class="sln" style="margin:0 0 8px">אין עדיין השכמות.</p>');
  if(wkEdit){var w=wkEdit,st=wkStations();if(w.sid&&!st.some(function(x){return x.id===w.sid}))st.unshift({id:w.sid,name:w.name,urls:w.urls});
   h+='<div class="wkf"><input type="time" class="wktime" value="'+p2(w.h)+':'+p2(w.m)+'" aria-label="שעת השכמה">'+
    '<div class="wkd" role="group" aria-label="ימים">'+DAYN.map(function(d,i){return '<button type="button" data-wd="'+i+'" aria-label="'+DAYL[i]+'" aria-pressed="'+(!!(w.days&1<<i))+'">'+d+'</button>'}).join('')+'</div>'+
    '<small class="sln" style="margin:0">'+(w.days?wkDays(w.days):'בלי ימים מסומנים: פעם אחת, בפעם הבאה שהשעה מגיעה')+'</small>'+
    '<select class="wkst" aria-label="תחנה">'+st.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===w.sid?' selected':'')+' translate="no">'+esc(x.name)+'</option>'}).join('')+'</select>'+
    '<label class="btv" style="margin:0"><span>ווליום</span><input type="range" class="wkvol" min="5" max="100" value="'+w.vol+'"><b>'+w.vol+'%</b></label>'+
-   '<label class="wkc"><input type="checkbox" class="wkbt"'+(w.bt?' checked':'')+(bt.addr?'':' disabled')+'><span>🔊 דרך רמקול הבלוטות\''+(bt.addr?' (<span translate="no">'+esc(bt.name)+'</span>)':': קודם בוחרים רמקול בהגדרות')+'</span></label>'+
+   '<p class="sln" style="margin:0">'+(bt.addr?'🔊 ההשכמה תתנגן ברמקול <b translate="no">'+esc(bt.name)+'</b>':'🔊 בלי רמקול נבחר, ההשכמה תתנגן מהטלפון')+'</p>'+
    '<div class="slr"><button type="button" class="pri" data-wa="save">שמירה</button><button type="button" data-wa="test">'+(wkTesting?'⏹ עצירת הניסיון':'▶ ניסיון')+'</button>'+(w.id?'<button type="button" data-wa="del">מחיקה</button>':'')+'<button type="button" data-wa="cancel">ביטול</button></div></div>';
  }else h+='<div class="slr" style="margin-top:8px"><button type="button" class="pri" data-wa="new">＋ השכמה חדשה</button></div>';
- h+='<p class="sln">בשעת ההשכמה האפליקציה מתחברת לרמקול (אם סימנת), מעלה את הקול בהדרגה במשך דקה ומנגנת את התחנה. אם התחנה לא עולה, יתנגן צליל ההשכמה של הטלפון. אפשר לכבות או לדחות ב-9 דקות מההתראה.</p>';
- el.innerHTML=h;
- el.onclick=function(e){var t=e.target.closest('[data-wt],[data-we],[data-wd],[data-wa]');if(!t)return;
+ h+='<p class="sln">בשעת ההשכמה האפליקציה מתחברת לרמקול, גם אם הטלפון מחובר באותו רגע לאוזניות או לרכב, מעלה את הקול בהדרגה במשך דקה ומנגנת את התחנה. אם התחנה לא עולה, יתנגן צליל ההשכמה של הטלפון. אפשר לכבות או לדחות ב-9 דקות מההתראה.</p>';
+ el.innerHTML=h;appBtDraw(el.querySelector('.btbox'));
+ el.onclick=function(e){if(e.target.closest('.btbox'))return;var t=e.target.closest('[data-wt],[data-we],[data-wd],[data-wa]');if(!t)return;
   if(t.hasAttribute('data-wt')){var o=wkList().filter(function(x){return x.id===t.getAttribute('data-wt')})[0];if(o){o.on=t.checked;delete o.next;RadioTVApp.wakeSave(JSON.stringify(o))}wkDraw(el);return}
   if(t.hasAttribute('data-we')){var o2=wkList().filter(function(x){return x.id===t.getAttribute('data-we')})[0];if(o2){wkEdit=o2;if(o2.vol==null)o2.vol=60}wkDraw(el);return}
   if(t.hasAttribute('data-wd')){wkRead(el);wkEdit.days^=1<<+t.getAttribute('data-wd');wkDraw(el);return}
@@ -212,7 +211,7 @@ function wkDraw(el){if(!el)return;
 function wkStop(){if(wkTesting){wkTesting=false;try{RadioTVApp.wakeStop()}catch(e){}}}
 function wkRead(el){if(!wkEdit)return;var t=el.querySelector('.wktime');if(t&&t.value){var p=t.value.split(':');wkEdit.h=+p[0];wkEdit.m=+p[1]}
  var s=el.querySelector('.wkst');if(s){var st=wkStations().filter(function(x){return x.id===s.value})[0];if(st){wkEdit.sid=st.id;wkEdit.name=st.name;wkEdit.urls=st.urls}}
- var v=el.querySelector('.wkvol');if(v)wkEdit.vol=+v.value;var b=el.querySelector('.wkbt');if(b)wkEdit.bt=b.checked}
+ var v=el.querySelector('.wkvol');if(v)wkEdit.vol=+v.value;wkEdit.bt=true}
 /* the "good morning" screen while the alarm rings */
 var ringEl=null;
 window.appWakeShow=function(){if(!wkApp)return;if(!ringEl){ringEl=document.createElement('div');ringEl.className='wkring';ringEl.setAttribute('role','alertdialog');ringEl.setAttribute('aria-label','השכמה');document.body.appendChild(ringEl);
@@ -226,18 +225,16 @@ function btS(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
 window.appBtDraw=function(el){btEl=el;if(!el)return;
  if(!(window.RadioTVApp&&RadioTVApp.btState)){el.innerHTML='<p class="sln" style="margin:0">בחירת רמקול קבוע עם ווליום משלו זמינה באפליקציית האנדרואיד של מרכז המדיה.</p>';return}
  var s=btS(),has=!!s.addr,v=s.vol>=0?s.vol:(s.now||50);
- el.innerHTML='<div class="btst'+(s.connected?' on':'')+'"><i></i><span>'+(has?'<b translate="no">'+esc(s.name)+'</b> · '+(s.connected?'מחובר, הצליל יוצא ממנו':'לא מחובר'):'עוד לא נבחר רמקול')+'</span></div>'+
-  '<div class="btr">'+(has&&!s.connected?'<button type="button" class="pri" data-bt="con">🔗 התחברות לרמקול</button>':'')+'<button type="button" data-bt="list">'+(has?'החלפת רמקול':'בחירת רמקול')+'</button>'+(has?'<button type="button" data-bt="del">הסרה</button>':'')+'</div>'+
+ el.innerHTML='<div class="btst'+(s.connected?' on':'')+'"><i></i><span>'+'🔊 רמקול ההשכמה: '+(has?'<b translate="no">'+esc(s.name)+'</b> · '+(s.connected?'מחובר':'לא מחובר כרגע (יתחבר לבד בהשכמה)'):'עוד לא נבחר')+'</span></div>'+
+  '<div class="btr">'+'<button type="button" data-bt="list">'+(has?'החלפת רמקול':'בחירת רמקול')+'</button>'+(has?'<button type="button" data-bt="del">הסרה</button>':'')+'</div>'+
   '<div class="btl"></div>'+
-  (has?'<label class="btv"><span>ווליום ברמקול</span><input type="range" min="0" max="100" step="1" value="'+v+'" aria-label="ווליום ברמקול"><b>'+v+'%</b></label>':'')+
-  '<p class="sln">'+(has?'כשהרמקול מתחבר, הווליום קופץ לרמה שלו, וכשהוא מתנתק הטלפון חוזר לרמה הרגילה. גם לחיצה על כפתורי הווליום בזמן שהוא מחובר נשמרת כרמה שלו.':'בוחרים רמקול שכבר צומד לטלפון, ומאז אפשר להתחבר אליו מכאן, והוא יקבל ווליום משלו.')+'</p>';
+  (has?'':'<p class="sln">בוחרים רמקול שכבר צומד לטלפון, ומאז כל ההשכמות יתנגנו דרכו.</p>');
  el.onclick=function(e){var b=e.target.closest('[data-bt]'),d=e.target.closest('[data-addr]');
-  if(d){RadioTVApp.btPick(d.getAttribute('data-addr'),d.getAttribute('data-name'));btList=null;setTimeout(function(){appBtDraw(el)},300);return}
+  if(d){RadioTVApp.btPick(d.getAttribute('data-addr'),d.getAttribute('data-name'));btList=null;setTimeout(function(){appBtDraw(el)},300);if(slpSh&&!slpSh.hidden)setTimeout(draw,350);return}
   if(!b)return;var k=b.getAttribute('data-bt');
   if(k==='con'){RadioTVApp.btConnect();b.textContent='מתחבר…'}
-  if(k==='del'){RadioTVApp.btForget();setTimeout(function(){appBtDraw(el)},200)}
+  if(k==='del'){RadioTVApp.btForget();setTimeout(function(){appBtDraw(el);if(slpSh&&!slpSh.hidden)draw()},200)}
   if(k==='list')showList()};
- var r=el.querySelector('.btv input');if(r){r.oninput=function(){r.nextElementSibling.textContent=r.value+'%'};r.onchange=function(){RadioTVApp.btSetVol(+r.value)}}
  if(btList)showList()};
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function showList(){var L=btEl&&btEl.querySelector('.btl');if(!L)return;btList=1;var r=RadioTVApp.btList(),s=btS();
@@ -249,6 +246,6 @@ function showList(){var L=btEl&&btEl.querySelector('.btl');if(!L)return;btList=1
 addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnected)return;
  if(d.type==='settings'){toast('הטלפון לא נותן להתחבר ישירות. בחר את הרמקול ברשימה שנפתחה');return}
  if(d.type==='perm'&&btList){showList();return}
- var r=btEl.querySelector('.btv input');if(r&&document.activeElement===r)return;appBtDraw(btEl)});
+ appBtDraw(btEl)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
 })();
