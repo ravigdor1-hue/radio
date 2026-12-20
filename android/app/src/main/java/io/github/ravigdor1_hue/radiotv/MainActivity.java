@@ -58,6 +58,12 @@ public class MainActivity extends Activity {
     private final JSONArray pending = new JSONArray();
     private int nextId = 1;
     private Dlna dlna;
+    private Bt bt;
+    private final android.os.Handler sleepH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable sleepRun = () -> {
+        web.evaluateJavascript("window.appSleepFire&&appSleepFire()", null);
+        sleepH.postDelayed(() -> { try { web.loadUrl("about:blank"); } catch (Exception ignored) {} finishAndRemoveTask(); }, 2500);
+    };
     /** File picking for the page's <input type=file>; a folder pick (the page calls pickFolder first) lists every song in it. */
     private ValueCallback<Uri[]> fileCb;
     private volatile boolean folderNext = false;
@@ -87,6 +93,21 @@ public class MainActivity extends Activity {
                 startActivity(Intent.createChooser(v, "פתיחת ההקלטה"));
             } catch (Exception e) { Toast.makeText(MainActivity.this, "אין בטלפון נגן שפותח את הקובץ. אפשר למצוא אותו בגלריה, בתיקייה MediaCenter.", Toast.LENGTH_LONG).show(); } });
         }
+        /** App-wide sleep timer: at this time (ms since epoch) playback stops and the app closes. 0 cancels. */
+        @JavascriptInterface public void sleepSet(double at) {
+            runOnUiThread(() -> {
+                sleepH.removeCallbacksAndMessages(null);
+                long d = (long) at - System.currentTimeMillis();
+                if (at > 0) sleepH.postDelayed(sleepRun, Math.max(0, d));
+            });
+        }
+        /** The app's Bluetooth speaker; changes come back as an 'appbt' event on the page. */
+        @JavascriptInterface public String btState() { return bt.state().toString(); }
+        @JavascriptInterface public String btList() { return bt.list(); }
+        @JavascriptInterface public void btPick(String addr, String name) { runOnUiThread(() -> bt.pick(addr, name)); }
+        @JavascriptInterface public void btForget() { runOnUiThread(bt::forget); }
+        @JavascriptInterface public void btConnect() { runOnUiThread(bt::connect); }
+        @JavascriptInterface public void btSetVol(int v) { runOnUiThread(() -> bt.setVol(v)); }
         /** Smart-TV casting (DLNA): results come back as a 'dlna' event on the page. */
         @JavascriptInterface public void dlnaScan() { dlna.scan(MainActivity.this::toPage); }
         @JavascriptInterface public void dlnaPlay(String id, String url, String title) { dlna.play(id, url, title, MainActivity.this::toPage); }
@@ -105,6 +126,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         dlna = new Dlna(this);
+        bt = new Bt(this, o -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.dispatchEvent(new CustomEvent('appbt',{detail:" + o.toString() + "}))", null); }));
         getWindow().setStatusBarColor(Color.parseColor("#0d2530"));
         getWindow().setNavigationBarColor(Color.parseColor("#0d2530"));
         root = new FrameLayout(this);
@@ -398,6 +420,11 @@ public class MainActivity extends Activity {
                     out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
             }
         } catch (Exception ignored) {}
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 78 && bt != null) { org.json.JSONObject o = bt.state(); try { o.put("type", "perm"); } catch (Exception ignored) {} String js = "window.dispatchEvent(new CustomEvent('appbt',{detail:" + o + "}))"; web.evaluateJavascript(js, null); }
     }
 
     private void askNotify() {
