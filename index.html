@@ -96,6 +96,9 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 .note{color:var(--mute);font-size:13px;margin-top:26px}
 @media(max-width:600px){.player{grid-template-columns:auto minmax(0,1fr)}.vol{grid-column:1/-1}.vol input{flex:1;width:auto}.dial{height:120px}}
 @media(prefers-reduced-motion:reduce){.needle{transition:none}.eq i{animation:none;height:8px}}
+
+/* Android app floating window: only the station and the play button */
+body.apppip{overflow:hidden}body.apppip .player{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 12px}body.apppip .player .vol{display:none}
 </style>
 </head>
 <body>
@@ -129,6 +132,8 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 <p class="note">בלשונית החיפוש אפשר למצוא כל תחנה מכל מדינה. החיפוש והגיבוי האוטומטי לכתובות שידור מגיעים ממאגר התחנות הפתוח Radio Browser. אם תחנה לא עולה, האפליקציה מחפשת לה כתובת חלופית לבד.</p>
 </div>
 <audio id="au" preload="none"></audio>
+<script>/* Android app: leaving the app while a station plays opens the floating window */
+(function(){var a=document.getElementById('au');function f(){if(window.appPipState)appPipState(!a.paused&&!a.ended)}['playing','pause','ended','emptied'].forEach(function(e){a.addEventListener(e,f)})})();</script>
 <script>
 {
 const IL=[

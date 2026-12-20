@@ -98,6 +98,10 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
  setInterval(check,1500);
  return {check:check}};
 window.appAutoPip=function(){try{return localStorage.getItem('app.autopip')!=='0'}catch(e){return true}};
+/* Inside the Android app: tell it whether something is playing, so leaving the app opens the floating window (radio, TV, player). Follows the setting. */
+var APK_URL='https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk',flNow=false;
+window.appPipState=function(on){flNow=!!on;var A=window.RadioTVApp;if(!A||!A.setVideoPlaying)return;try{A.setVideoPlaying(flNow&&window.appAutoPip())}catch(e){}};
+addEventListener('pagehide',function(){var A=window.RadioTVApp;if(A&&A.setVideoPlaying)try{A.setVideoPlaying(false)}catch(e){}});
 window.appHQ=function(){try{return localStorage.getItem('app.hq')!=='0'}catch(e){return true}};
 window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var o={};for(var k in base)o[k]=base[k];
  o.capLevelToPlayerSize=false;o.startLevel=-1;o.abrEwmaDefaultEstimate=12e6;o.abrBandWidthFactor=0.95;o.abrBandWidthUpFactor=0.9;o.testBandwidth=false;
@@ -105,7 +109,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.58';
+var VERSION='1.59';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -121,12 +125,13 @@ function settings(){
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
+  (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד. החלון הצף האוטומטי עובד באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
  var sl=sh.querySelector('.setlang');if(window.appLangs){sl.innerHTML=window.appLangs.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===window.appLangChoice?' selected':'')+'>'+l[1]+'</option>'}).join('');sl.onchange=function(){window.appSetLang(sl.value)}}else sl.parentNode.removeChild(sl);
- var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}};
+ var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}window.appPipState(flNow)};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}
@@ -197,7 +202,10 @@ function wkDays(d){if(!d)return 'פעם אחת';if(d===127)return 'כל יום';
 function wkWhen(t){if(!t)return '';var l=t-Date.now(),h=Math.floor(l/3600000),m=Math.round(l%3600000/60000);if(m===60){h++;m=0}return 'בעוד '+(h?(h===1?'שעה':h+' שעות')+(m?' ו-':''):'')+(m||!h?(m===1?'דקה':m+' דקות'):'')}
 function wkBt(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
 function wkDraw(el){if(!el)return;
- if(!wkApp){el.innerHTML='<p class="sln" style="margin:0">שעון מעורר שמעיר עם תחנת רדיו, גם כשהאפליקציה סגורה ודרך רמקול הבלוטות\', זמין באפליקציית האנדרואיד של מרכז המדיה.</p>';return}
+ if(!wkApp){var dl='<div class="slr" style="margin-top:8px"><a class="pri" href="'+APK_URL+'" style="flex:1;min-height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600">📥 '+(window.RadioTVApp?'הורדת הגרסה החדשה':'הורדת האפליקציה')+'</a></div>';
+  el.innerHTML=window.RadioTVApp
+   ?'<p class="sln" style="margin:0">השעון המעורר נמצא כאן, אבל הוא צריך את הגרסה החדשה של האפליקציה (גרסה 11). סגרו את האפליקציה לגמרי ופתחו אותה שוב, ובחלון "יש גרסה חדשה" לחצו "לעדכן עכשיו". אם החלון לא מופיע, לחצו על הכפתור למטה ופתחו את הקובץ שירד. הכול נשמר.</p>'+dl
+   :'<p class="sln" style="margin:0">השעון המעורר (מעיר עם תחנת רדיו, גם כשהטלפון נעול, דרך רמקול הבלוטות\') עובד רק באפליקציית האנדרואיד של מרכז המדיה, כי דפדפן לא יכול להעיר את הטלפון. מורידים את האפליקציה, פותחים את הקובץ שירד ומתקינים. אחר כך פותחים בה את הכפתור ⏰😴, וכאן יופיע "＋ השכמה חדשה".</p>'+dl;return}
  var L=wkList(),bt=wkBt();
  var h='<div class="btbox"></div>'+(L.length?'<div class="wkl">'+L.map(function(w){return '<div class="wk'+(w.on===false?' off':'')+'"><div class="t"><b>'+p2(w.h)+':'+p2(w.m)+'</b><small><span translate="no">'+esc(w.name||'')+'</span> · '+wkDays(w.days)+(bt.addr?' · 🔊':'')+(w.on!==false&&w.next?' · '+wkWhen(w.next):'')+'</small></div><input type="checkbox" data-wt="'+w.id+'" aria-label="השכמה פעילה"'+(w.on!==false?' checked':'')+'><button type="button" data-we="'+w.id+'" aria-label="עריכה">✎</button></div>'}).join('')+'</div>':'<p class="sln" style="margin:0 0 8px">אין עדיין השכמות.</p>');
  if(wkEdit){var w=wkEdit,st=wkStations();if(w.sid&&!st.some(function(x){return x.id===w.sid}))st.unshift({id:w.sid,name:w.name,urls:w.urls});
