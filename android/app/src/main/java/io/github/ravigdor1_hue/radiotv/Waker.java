@@ -18,6 +18,10 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -169,6 +173,7 @@ public class Waker {
         static volatile boolean ringing = false;
         private final Handler h = new Handler(Looper.getMainLooper());
         private MediaPlayer mp;
+        private ExoPlayer xp;
         private Ringtone ring;
         private PowerManager.WakeLock wl;
         private AudioManager am;
@@ -206,9 +211,9 @@ public class Waker {
             wl.acquire(65 * 60000L);
             target = Math.max(5, Math.min(100, o.optInt("vol", 60)));
             SharedPreferences bt = getSharedPreferences("bt", MODE_PRIVATE);
-            String addr = bt.getString("addr", ""), name = bt.getString("name", "");
+            String addr = o.has("addr") ? o.optString("addr") : bt.getString("addr", ""), name = o.has("addr") ? o.optString("aname") : bt.getString("name", "");
             spAddr = addr; spName = name;
-            boolean useBt = !addr.isEmpty() && o.optBoolean("bt", true);
+            boolean useBt = !addr.isEmpty();
             if (useBt) {
                 // connect (or re-take) the alarm speaker, whatever else the phone is connected to
                 connectSpeaker(this, addr);
@@ -219,7 +224,7 @@ public class Waker {
         }
 
         private void waitSpeaker(String addr, String name, int n) {
-            if (speakerOn(this, addr, name) || n >= 30) { h.postDelayed(this::start, 1500); return; }
+            if (speakerOn(this, addr, name) || n >= 15) { h.postDelayed(this::start, 1000); return; }
             h.postDelayed(() -> waitSpeaker(addr, name, n + 1), 1000);
         }
 
@@ -282,28 +287,41 @@ public class Waker {
             if (urls == null || urlIx >= urls.length()) { fallback(); return; }
             String u = urls.optString(urlIx++);
             try {
-                if (mp != null) { mp.release(); mp = null; }
-                mp = new MediaPlayer();
-                mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-                mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-                Map<String, String> hd = new HashMap<>();
-                hd.put("User-Agent", Recorder.UA);
-                mp.setDataSource(this, Uri.parse(u), hd);
+                releasePlayer();
+                androidx.media3.datasource.DefaultHttpDataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                        .setUserAgent(Recorder.UA).setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(8000).setReadTimeoutMs(10000);
+                ExoPlayer p = new ExoPlayer.Builder(this)
+                        .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(new androidx.media3.datasource.DefaultDataSource.Factory(this, http)))
+                        .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
+                        .build();
+                p.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC).build(), false);
                 AudioDeviceInfo sp = speakerDev();
-                if (sp != null && Build.VERSION.SDK_INT >= 28) try { mp.setPreferredDevice(sp); } catch (Exception ignored) {}
-                final MediaPlayer me = mp;
+                if (sp != null && Build.VERSION.SDK_INT >= 28) try { p.setPreferredAudioDevice(sp); } catch (Throwable ignored) {}
                 final boolean[] ok = {false};
-                mp.setOnPreparedListener(p -> { ok[0] = true; p.start(); });
-                mp.setOnErrorListener((p, w, x) -> { if (p == mp) playNext(); return true; });
-                mp.setOnCompletionListener(p -> { if (p == mp) { urlIx = Math.max(0, urlIx - 1); playNext(); } });
-                mp.prepareAsync();
-                h.postDelayed(() -> { if (mp == me && !ok[0]) playNext(); }, 20000);
-            } catch (Exception e) { playNext(); }
+                p.addListener(new Player.Listener() {
+                    @Override public void onPlaybackStateChanged(int st) {
+                        if (st == Player.STATE_READY) ok[0] = true;
+                        if (st == Player.STATE_ENDED && xp == p) { urlIx = Math.max(0, urlIx - 1); playNext(); }
+                    }
+                    @Override public void onPlayerError(PlaybackException e) { if (xp == p) playNext(); }
+                });
+                p.setMediaItem(MediaItem.fromUri(u));
+                p.setPlayWhenReady(true);
+                p.prepare();
+                xp = p;
+                // a station that doesn't start within 10 seconds: try the next source, then the alarm sound
+                h.postDelayed(() -> { if (xp == p && !ok[0]) playNext(); }, 10000);
+            } catch (Throwable e) { playNext(); }
+        }
+
+        private void releasePlayer() {
+            if (xp != null) { try { xp.release(); } catch (Throwable ignored) {} xp = null; }
+            if (mp != null) { try { mp.release(); } catch (Throwable ignored) {} mp = null; }
         }
 
         /** The station didn't play: use the phone's alarm sound so the user still wakes up. */
         private void fallback() {
-            if (mp != null) { mp.release(); mp = null; }
+            releasePlayer();
             try {
                 Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
                 if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
@@ -319,7 +337,7 @@ public class Waker {
 
         private void release() {
             h.removeCallbacksAndMessages(null);
-            if (mp != null) { try { mp.stop(); } catch (Exception ignored) {} mp.release(); mp = null; }
+            releasePlayer();
             if (ring != null) { try { ring.stop(); } catch (Exception ignored) {} ring = null; }
         }
 
