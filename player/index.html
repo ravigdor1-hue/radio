@@ -179,6 +179,9 @@ body.lfon .pctl .ctl{margin:0}body.lfon .pctl .rb{width:52px;height:52px}body.lf
 .lh .acts{display:flex;gap:6px;align-items:center}.lh button.addsongs{background:var(--acc);color:var(--on-acc,#fff);border-radius:16px;min-height:34px;padding:0 12px;font-weight:500}
 .it button.pa{color:var(--acc);font-size:18px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+
+/* Android app floating window: only the picture / cover */
+body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important}body.apppip .stage>button,body.apppip .stage>select{display:none!important}
 </style>
 </head>
 <body>
@@ -427,6 +430,7 @@ for(const m of [vd,au]){
   m.addEventListener('ended',()=>{if(m!==media())return;if(items[cur])delete pos[items[cur].id],store.set('pos',pos);if(rep==='one'){m.currentTime=0;m.play();return}if(sleepEnd==='track'){stopSleep(true);return}next()});
   m.addEventListener('timeupdate',()=>{if(m!==media())return;tick()});
   m.addEventListener('play',()=>{if(m===media())show()});
+  for(const ev of ['playing','pause','ended','emptied'])m.addEventListener(ev,()=>{if(m===media()&&window.appPipState)appPipState(!m.paused&&!m.ended)});
   m.addEventListener('pause',()=>{if(m===media()){show();saveNow()}});
   m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src')&&!(items[cur].k&&!items[cur]._re))toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
 }

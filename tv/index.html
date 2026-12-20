@@ -569,7 +569,7 @@ $('fs').onclick=full;
 $('src').onclick=()=>switchSrc(false);
 // Inside the Android app: tell it when video plays, so leaving the app opens the floating window.
 const APP=window.RadioTVApp;
-function appPlaying(){if(!APP)return;try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
+function appPlaying(){if(!APP)return;if(window.appPipState)appPipState(!audioOnly&&!multi&&!$('v').paused);else try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
 if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
   addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');if(on&&v.paused)v.play().catch(()=>{})})}
 // Send the channel to a TV. Two ways: Google Cast (Chromecast / Google TV / Android TV) through the phone's cast picker,
