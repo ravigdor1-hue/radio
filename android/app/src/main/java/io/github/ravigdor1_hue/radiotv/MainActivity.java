@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -93,6 +94,19 @@ public class MainActivity extends Activity {
                 startActivity(Intent.createChooser(v, "פתיחת ההקלטה"));
             } catch (Exception e) { Toast.makeText(MainActivity.this, "אין בטלפון נגן שפותח את הקובץ. אפשר למצוא אותו בגלריה, בתיקייה MediaCenter.", Toast.LENGTH_LONG).show(); } });
         }
+        /** Safe copy of the page's settings, favorites and library list, kept by the app itself
+         *  so they survive even if the WebView loses its storage or the app is closed before it saved. */
+        @JavascriptInterface public void kvSet(String k, String v) {
+            SharedPreferences.Editor e = getSharedPreferences("kv", MODE_PRIVATE).edit();
+            if (v == null) e.remove(k); else e.putString(k, v);
+            e.apply();
+        }
+        @JavascriptInterface public String kvAll() {
+            JSONObject o = new JSONObject();
+            try { for (Map.Entry<String, ?> en : getSharedPreferences("kv", MODE_PRIVATE).getAll().entrySet()) o.put(en.getKey(), String.valueOf(en.getValue())); } catch (Exception ignored) {}
+            return o.toString();
+        }
+        @JavascriptInterface public int appVersion() { try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode; } catch (Throwable e) { return 0; } }
         /** App-wide sleep timer: at this time (ms since epoch) playback stops and the app closes. 0 cancels. */
         @JavascriptInterface public void sleepSet(double at) {
             runOnUiThread(() -> {
