@@ -144,6 +144,8 @@ public class Waker {
             ad.getProfileProxy(c, new BluetoothProfile.ServiceListener() {
                 @Override public void onServiceConnected(int profile, BluetoothProfile proxy) {
                     try { Method m = proxy.getClass().getMethod("connect", BluetoothDevice.class); m.invoke(proxy, dev); } catch (Throwable ignored) {}
+                    // make it the active speaker even if headphones / a car are connected too (where the phone allows it)
+                    try { Method m = proxy.getClass().getMethod("setActiveDevice", BluetoothDevice.class); m.invoke(proxy, dev); } catch (Throwable ignored) {}
                     try { ad.closeProfileProxy(BluetoothProfile.A2DP, proxy); } catch (Throwable ignored) {}
                 }
                 @Override public void onServiceDisconnected(int profile) {}
@@ -174,6 +176,7 @@ public class Waker {
         private JSONObject cur;
         private int urlIx = 0;
         private int target = 60;
+        private String spAddr = "", spName = "";
 
         @Override public IBinder onBind(Intent i) { return null; }
 
@@ -204,8 +207,10 @@ public class Waker {
             target = Math.max(5, Math.min(100, o.optInt("vol", 60)));
             SharedPreferences bt = getSharedPreferences("bt", MODE_PRIVATE);
             String addr = bt.getString("addr", ""), name = bt.getString("name", "");
-            boolean useBt = o.optBoolean("bt", false) && !addr.isEmpty();
-            if (useBt && !speakerOn(this, addr, name)) {
+            spAddr = addr; spName = name;
+            boolean useBt = !addr.isEmpty() && o.optBoolean("bt", true);
+            if (useBt) {
+                // connect (or re-take) the alarm speaker, whatever else the phone is connected to
                 connectSpeaker(this, addr);
                 waitSpeaker(addr, name, 0);
             } else start();
@@ -214,7 +219,7 @@ public class Waker {
         }
 
         private void waitSpeaker(String addr, String name, int n) {
-            if (speakerOn(this, addr, name) || n >= 20) { h.postDelayed(this::start, n > 0 ? 1500 : 0); return; }
+            if (speakerOn(this, addr, name) || n >= 30) { h.postDelayed(this::start, 1500); return; }
             h.postDelayed(() -> waitSpeaker(addr, name, n + 1), 1000);
         }
 
@@ -246,6 +251,17 @@ public class Waker {
             else startForeground(9, n);
         }
 
+        private AudioDeviceInfo speakerDev() {
+            if (spAddr.isEmpty()) return null;
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                if (d.getType() != AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) continue;
+                if (Build.VERSION.SDK_INT >= 28 && spAddr.equalsIgnoreCase(d.getAddress())) return d;
+                CharSequence pn = d.getProductName();
+                if (pn != null && pn.toString().equals(spName)) return d;
+            }
+            return null;
+        }
+
         private void setVol(int pct) {
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             try { am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(pct * max / 100f)), 0); } catch (Exception ignored) {}
@@ -273,6 +289,8 @@ public class Waker {
                 Map<String, String> hd = new HashMap<>();
                 hd.put("User-Agent", Recorder.UA);
                 mp.setDataSource(this, Uri.parse(u), hd);
+                AudioDeviceInfo sp = speakerDev();
+                if (sp != null && Build.VERSION.SDK_INT >= 28) try { mp.setPreferredDevice(sp); } catch (Exception ignored) {}
                 final MediaPlayer me = mp;
                 final boolean[] ok = {false};
                 mp.setOnPreparedListener(p -> { ok[0] = true; p.start(); });
@@ -292,6 +310,7 @@ public class Waker {
                 ring = RingtoneManager.getRingtone(this, u);
                 if (ring != null) {
                     ring.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
+                    if (Build.VERSION.SDK_INT >= 28) { AudioDeviceInfo sp = speakerDev(); if (sp != null) try { Method m = ring.getClass().getMethod("setPreferredDevice", AudioDeviceInfo.class); m.invoke(ring, sp); } catch (Throwable ignored) {} }
                     if (Build.VERSION.SDK_INT >= 28) ring.setLooping(true);
                     ring.play();
                 }

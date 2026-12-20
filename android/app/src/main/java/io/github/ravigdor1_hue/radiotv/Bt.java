@@ -49,7 +49,6 @@ public class Bt {
         a.getContentResolver().registerContentObserver(Settings.System.CONTENT_URI, true, new ContentObserver(h) {
             @Override public void onChange(boolean self) {
                 if (!on || applying) return;
-                p.edit().putInt("vol", pct()).apply();
                 send();
             }
         });
@@ -93,8 +92,7 @@ public class Bt {
         on = now;
         if (on) {
             phoneVol = pct();
-            int v = p.getInt("vol", -1);
-            if (v >= 0) h.postDelayed(() -> { if (on) setPct(v); send(); }, 700);
+            // the speaker is used for the alarm only: no volume change on connect
         } else if (phoneVol >= 0) {
             // back on the phone: Android already restores the phone's own level, nothing to force
             phoneVol = -1;
