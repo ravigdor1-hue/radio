@@ -30,6 +30,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import java.lang.reflect.Method;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -82,6 +85,21 @@ public class Waker {
         return a.toString();
     }
 
+    /** Short log of what the alarm did, shown in the app ("יומן ההשכמה האחרונה"). */
+    static synchronized void log(Context c, String msg) {
+        try {
+            SharedPreferences p = prefs(c);
+            String t = new java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+            String old = p.getString("log", "");
+            String[] lines = old.isEmpty() ? new String[0] : old.split("\n");
+            StringBuilder b = new StringBuilder();
+            for (int i = Math.max(0, lines.length - 39); i < lines.length; i++) b.append(lines[i]).append('\n');
+            b.append(t).append("  ").append(msg);
+            p.edit().putString("log", b.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+    static String logOut(Context c) { return prefs(c).getString("log", ""); }
+
     static AlarmManager am(Context c) { return (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); }
     static PendingIntent fireIntent(Context c, String id) {
         Intent i = new Intent(c, Fire.class).setAction("io.github.ravigdor1_hue.radiotv.WAKE").putExtra("id", id);
@@ -113,8 +131,8 @@ public class Waker {
         if (t <= 0) return;
         Intent open = new Intent(c, MainActivity.class).setData(Uri.parse("https://ravigdor1-hue.github.io/radio/?wake=1"));
         PendingIntent show = PendingIntent.getActivity(c, 5, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        try { am(c).setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), pi); }
-        catch (SecurityException e) { am(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi); }
+        try { am(c).setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), pi); log(c, "נקבעה השכמה ל-" + new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date(t))); }
+        catch (SecurityException e) { am(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi); log(c, "אין הרשאת שעון מעורר מדויק, נקבעה השכמה לא מדויקת"); }
     }
     static void scheduleAll(Context c) {
         JSONArray a = list(c);
@@ -128,6 +146,7 @@ public class Waker {
             if (!act.endsWith(".WAKE")) { scheduleAll(c); return; }
             String id = in.getStringExtra("id");
             JSONObject o = id == null ? null : find(c, id);
+            log(c, "⏰ ההשכמה הופעלה" + (o == null ? " (לא נמצאה ברשימה)" : ""));
             if (o == null) return;
             try {
                 o.remove("snooze");
@@ -135,8 +154,27 @@ public class Waker {
                 save(c, o.toString());
             } catch (Exception ignored) {}
             Intent s = new Intent(c, Service.class).putExtra("alarm", o.toString());
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s);
+            try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); }
+            catch (Throwable e) { log(c, "הטלפון חסם את הפעלת ההשכמה: " + e.getClass().getSimpleName()); ringNow(c); }
         }
+    }
+
+    /** Last resort when the service can't start: the phone's alarm sound, straight from the receiver. */
+    static void ringNow(Context c) {
+        try {
+            Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            Ringtone r = RingtoneManager.getRingtone(c, u);
+            if (r != null) { r.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); r.play(); }
+        } catch (Throwable ignored) {}
+    }
+
+    static boolean online(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Throwable e) { return true; }
     }
 
     /** Connects to a paired Bluetooth speaker (works where the phone allows it). */
@@ -179,7 +217,7 @@ public class Waker {
         private AudioManager am;
         private int prevVol = -1;
         private JSONObject cur;
-        private int urlIx = 0;
+        private int urlIx = 0, round = 0;
         private int target = 60;
         private String spAddr = "", spName = "";
 
@@ -204,7 +242,8 @@ public class Waker {
             release();
             cur = o;
             ringing = true;
-            foreground(o);
+            try { foreground(o); } catch (Throwable e) { log(this, "שגיאה בהתראה: " + e.getClass().getSimpleName()); }
+            log(this, "מתחיל לנגן: " + o.optString("name"));
             am = (AudioManager) getSystemService(AUDIO_SERVICE);
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "radiotv:wake");
@@ -218,14 +257,21 @@ public class Waker {
                 // connect (or re-take) the alarm speaker, whatever else the phone is connected to
                 connectSpeaker(this, addr);
                 waitSpeaker(addr, name, 0);
-            } else start();
+            } else waitNet(0);
             h.postDelayed(this::stopAll, 60 * 60000L);
             return START_NOT_STICKY;
         }
 
         private void waitSpeaker(String addr, String name, int n) {
-            if (speakerOn(this, addr, name) || n >= 15) { h.postDelayed(this::start, 1000); return; }
+            if (speakerOn(this, addr, name) || n >= 15) { log(this, speakerOn(this, addr, name) ? "הרמקול מחובר: " + name : "הרמקול לא התחבר, מנגן בטלפון"); h.postDelayed(() -> waitNet(0), 1000); return; }
             h.postDelayed(() -> waitSpeaker(addr, name, n + 1), 1000);
+        }
+
+        /** After the phone wakes, Wi-Fi / data can take a while to come back: wait up to 40 s for internet. */
+        private void waitNet(int n) {
+            if (cur == null) return;
+            if (online(this) || n >= 40) { if (n > 0) log(this, online(this) ? "האינטרנט חזר אחרי " + n + " שניות" : "אין אינטרנט אחרי 40 שניות"); start(); return; }
+            h.postDelayed(() -> waitNet(n + 1), 1000);
         }
 
         private void foreground(JSONObject o) {
@@ -278,13 +324,14 @@ public class Waker {
             setVol(Math.max(5, target / 4));
             // raise the volume slowly over a minute
             for (int i = 1; i <= 12; i++) { final int k = i; h.postDelayed(() -> { if (cur != null) setVol(target / 4 + (target - target / 4) * k / 12); }, i * 5000L); }
-            urlIx = 0;
+            urlIx = 0; round = 0;
             playNext();
         }
 
         private void playNext() {
             JSONArray urls = cur.optJSONArray("urls");
-            if (urls == null || urlIx >= urls.length()) { fallback(); return; }
+            if (urls != null && urlIx >= urls.length() && round < 2) { round++; urlIx = 0; log(this, "התחנה לא עלתה, מנסה שוב (" + (round + 1) + "/3)"); h.postDelayed(this::playNext, 3000); return; }
+            if (urls == null || urlIx >= urls.length()) { log(this, "התחנה לא עלתה, מנגן צליל השכמה"); fallback(); return; }
             String u = urls.optString(urlIx++);
             try {
                 releasePlayer();
@@ -300,18 +347,18 @@ public class Waker {
                 final boolean[] ok = {false};
                 p.addListener(new Player.Listener() {
                     @Override public void onPlaybackStateChanged(int st) {
-                        if (st == Player.STATE_READY) ok[0] = true;
+                        if (st == Player.STATE_READY && !ok[0]) { ok[0] = true; log(Service.this, "🎵 הרדיו מתנגן"); }
                         if (st == Player.STATE_ENDED && xp == p) { urlIx = Math.max(0, urlIx - 1); playNext(); }
                     }
-                    @Override public void onPlayerError(PlaybackException e) { if (xp == p) playNext(); }
+                    @Override public void onPlayerError(PlaybackException e) { log(Service.this, "שגיאת שידור: " + e.getErrorCodeName()); if (xp == p) playNext(); }
                 });
                 p.setMediaItem(MediaItem.fromUri(u));
                 p.setPlayWhenReady(true);
                 p.prepare();
                 xp = p;
-                // a station that doesn't start within 10 seconds: try the next source, then the alarm sound
-                h.postDelayed(() -> { if (xp == p && !ok[0]) playNext(); }, 10000);
-            } catch (Throwable e) { playNext(); }
+                // a station that doesn't start within 20 seconds: try the next source, then again, then the alarm sound
+                h.postDelayed(() -> { if (xp == p && !ok[0]) { log(Service.this, "השידור לא התחיל תוך 20 שניות"); playNext(); } }, 20000);
+            } catch (Throwable e) { log(this, "שגיאה בנגן: " + e.getClass().getSimpleName()); playNext(); }
         }
 
         private void releasePlayer() {
@@ -342,6 +389,7 @@ public class Waker {
         }
 
         private void stopAll() {
+            if (cur != null) log(this, "ההשכמה כובתה");
             release();
             cur = null;
             ringing = false;

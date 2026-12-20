@@ -124,9 +124,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void btSetVol(int v) { runOnUiThread(() -> bt.setVol(v)); }
         /** Alarm clock (radio wake-up through the app's speaker). Lists come back as JSON with each alarm's next time. */
         @JavascriptInterface public String wakeList() { return Waker.listOut(MainActivity.this); }
-        @JavascriptInterface public String wakeSave(String json) { askNotify(); return Waker.save(MainActivity.this, json); }
+        @JavascriptInterface public String wakeSave(String json) { askNotify(); askAlarmPerms(); return Waker.save(MainActivity.this, json); }
+        @JavascriptInterface public String wakeLog() { return Waker.logOut(MainActivity.this); }
+        /** Opens the phone's Bluetooth settings to pair a new device. */
+        @JavascriptInterface public void btSettings() { runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }); }
         @JavascriptInterface public String wakeDel(String id) { return Waker.del(MainActivity.this, id); }
-        @JavascriptInterface public void wakeTest(String json) { askNotify(); wakeCmd(null, json); }
+        @JavascriptInterface public void wakeTest(String json) { askNotify(); Waker.log(MainActivity.this, "▶ ניסיון מהאפליקציה"); wakeCmd(null, json); }
         @JavascriptInterface public boolean wakeRinging() { return Waker.Service.ringing; }
         @JavascriptInterface public void wakeStop() { wakeCmd("stop", null); }
         @JavascriptInterface public void wakeSnooze() { wakeCmd("snooze", null); }
@@ -456,6 +459,27 @@ public class MainActivity extends Activity {
         if (act != null) i.setAction(act);
         if (json != null) i.putExtra("alarm", json);
         try { if (act == null && Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception ignored) {}
+    }
+
+    /** Once per install: let the alarm run while the phone sleeps (battery), and show over the lock screen (Android 14). */
+    private void askAlarmPerms() {
+        runOnUiThread(() -> {
+            SharedPreferences sp = getSharedPreferences("wake", MODE_PRIVATE);
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (!pm.isIgnoringBatteryOptimizations(getPackageName()) && !sp.getBoolean("askedBattery", false)) {
+                    sp.edit().putBoolean("askedBattery", true).apply();
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                    return;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                if (Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager.class).canUseFullScreenIntent() && !sp.getBoolean("askedFull", false)) {
+                    sp.edit().putBoolean("askedFull", true).apply();
+                    startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName())));
+                }
+            } catch (Throwable ignored) {}
+        });
     }
 
     private void askNotify() {
