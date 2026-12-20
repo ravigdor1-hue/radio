@@ -73,6 +73,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public void pickFolder() { folderNext = true; }
+        /** TV recording (keeps going with the app closed). start = 0 for now; times in ms. */
+        @JavascriptInterface public String recAdd(String url, String name, double start, double minutes) { askNotify(); return Recorder.add(MainActivity.this, url, name, (long) start, (long) minutes); }
+        @JavascriptInterface public String recList() { return Recorder.jobs(MainActivity.this).toString(); }
+        @JavascriptInterface public void recCancel(String id) { Recorder.cancel(MainActivity.this, id); }
+        @JavascriptInterface public void recForget(String id) { Recorder.remove(MainActivity.this, id); }
+        @JavascriptInterface public void recOpen(String id) {
+            org.json.JSONObject j = Recorder.job(MainActivity.this, id); if (j == null) return;
+            String u = j.optString("uri"), f = j.optString("file");
+            if (u.isEmpty()) return;
+            runOnUiThread(() -> { try {
+                Intent v = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(u), f.endsWith(".mp4") ? "video/mp4" : "video/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(v, "פתיחת ההקלטה"));
+            } catch (Exception e) { Toast.makeText(MainActivity.this, "אין בטלפון נגן שפותח את הקובץ. אפשר למצוא אותו בגלריה, בתיקייה MediaCenter.", Toast.LENGTH_LONG).show(); } });
+        }
         /** Smart-TV casting (DLNA): results come back as a 'dlna' event on the page. */
         @JavascriptInterface public void dlnaScan() { dlna.scan(MainActivity.this::toPage); }
         @JavascriptInterface public void dlnaPlay(String id, String url, String title) { dlna.play(id, url, title, MainActivity.this::toPage); }
@@ -384,5 +398,10 @@ public class MainActivity extends Activity {
                     out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
             }
         } catch (Exception ignored) {}
+    }
+
+    private void askNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77));
     }
 }
