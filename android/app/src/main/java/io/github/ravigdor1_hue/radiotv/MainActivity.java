@@ -108,6 +108,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void btForget() { runOnUiThread(bt::forget); }
         @JavascriptInterface public void btConnect() { runOnUiThread(bt::connect); }
         @JavascriptInterface public void btSetVol(int v) { runOnUiThread(() -> bt.setVol(v)); }
+        /** Alarm clock (radio wake-up through the app's speaker). Lists come back as JSON with each alarm's next time. */
+        @JavascriptInterface public String wakeList() { return Waker.listOut(MainActivity.this); }
+        @JavascriptInterface public String wakeSave(String json) { askNotify(); return Waker.save(MainActivity.this, json); }
+        @JavascriptInterface public String wakeDel(String id) { return Waker.del(MainActivity.this, id); }
+        @JavascriptInterface public void wakeTest(String json) { askNotify(); wakeCmd(null, json); }
+        @JavascriptInterface public boolean wakeRinging() { return Waker.Service.ringing; }
+        @JavascriptInterface public void wakeStop() { wakeCmd("stop", null); }
+        @JavascriptInterface public void wakeSnooze() { wakeCmd("snooze", null); }
         /** Smart-TV casting (DLNA): results come back as a 'dlna' event on the page. */
         @JavascriptInterface public void dlnaScan() { dlna.scan(MainActivity.this::toPage); }
         @JavascriptInterface public void dlnaPlay(String id, String url, String title) { dlna.play(id, url, title, MainActivity.this::toPage); }
@@ -262,6 +270,7 @@ public class MainActivity extends Activity {
             return;
         }
         Uri data = intent.getData();
+        if (data != null && "1".equals(data.getQueryParameter("wake")) && web.getUrl() != null && web.getUrl().contains("ravigdor1-hue.github.io")) { web.evaluateJavascript("window.appWakeShow&&appWakeShow()", null); return; }
         if (data != null && "ravigdor1-hue.github.io".equals(data.getHost())) web.loadUrl(data.toString());
     }
 
@@ -425,6 +434,13 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
         if (req == 78 && bt != null) { org.json.JSONObject o = bt.state(); try { o.put("type", "perm"); } catch (Exception ignored) {} String js = "window.dispatchEvent(new CustomEvent('appbt',{detail:" + o + "}))"; web.evaluateJavascript(js, null); }
+    }
+
+    private void wakeCmd(String act, String json) {
+        Intent i = new Intent(this, Waker.Service.class);
+        if (act != null) i.setAction(act);
+        if (json != null) i.putExtra("alarm", json);
+        try { if (act == null && Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception ignored) {}
     }
 
     private void askNotify() {
