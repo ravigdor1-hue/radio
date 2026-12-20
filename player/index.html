@@ -440,7 +440,7 @@ for(const m of [vd,au]){
 let lastSave=0;
 function saveNow(){const it=items[cur];if(!it)return;const m=media();if(m.currentTime>5&&isFinite(m.duration)&&m.currentTime<m.duration-5)pos[it.id]=m.currentTime;store.set('pos',pos)}
 function tick(){const m=media();const d=m.duration;$('tcur').textContent=fmt(m.currentTime);$('tdur').textContent=fmt(d);if(!seeking)$('seek').value=isFinite(d)&&d?Math.round(m.currentTime/d*1000):0;miniProg(isFinite(d)&&d?m.currentTime/d:0);lyrTick(m.currentTime);
-  if(Date.now()-lastSave>5000){lastSave=Date.now();saveNow();const bar=document.querySelector('.it.cur .pr i');if(bar&&isFinite(d))bar.style.width=(m.currentTime/d*100)+'%'}}
+  if(Date.now()-lastSave>20000){lastSave=Date.now();saveNow();const bar=document.querySelector('.it.cur .pr i');if(bar&&isFinite(d))bar.style.width=(m.currentTime/d*100)+'%'}}
 let seeking=false;
 $('seek').addEventListener('input',()=>{seeking=true;const m=media();if(isFinite(m.duration))$('tcur').textContent=fmt($('seek').value/1000*m.duration)});
 $('seek').addEventListener('change',()=>{if(items[cur]&&items[cur].kind==='yt'){if(ytDur)ytCmd('seekTo',[$('seek').value/1000*ytDur,true]);seeking=false;return}const m=media();if(isFinite(m.duration))m.currentTime=$('seek').value/1000*m.duration;seeking=false});
