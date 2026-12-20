@@ -563,7 +563,7 @@ $('favstar').onclick=()=>toggleFav(current);
 $('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 // Full screen on the screen box (not the bare video), so the quick-channel bar can show on top of the picture
 const full=()=>{const sc=document.querySelector('.screen'),v=$('v');
-  if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()}).catch(()=>{});return}
+  if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'show'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()}).catch(()=>{});return}
   (v.webkitEnterFullscreen||v.webkitRequestFullscreen)?.call(v)};
 $('fs').onclick=full;
 $('src').onclick=()=>switchSrc(false);
@@ -641,7 +641,7 @@ $('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
-  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});fsMode()}
+  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'show'}).catch(()=>{});fsMode()}
   else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{});fsMode()}}
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
@@ -831,7 +831,7 @@ document.addEventListener('fullscreenchange',()=>{const fe=document.fullscreenEl
   // The video's own full-screen button: move full screen to our box so our controls show
   if(fe===v){const sc=document.querySelector('.screen'),ok=()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()};
     // First try handing full screen straight to the box; if the browser refuses, leave and re-enter
-    sc.requestFullscreen({navigationUI:'hide'}).then(ok).catch(()=>document.exitFullscreen().then(()=>sc.requestFullscreen({navigationUI:'hide'})).then(ok).catch(()=>{sc.classList.add('landfs');document.body.classList.add('noscroll');fsMode()}));return}
+    sc.requestFullscreen({navigationUI:'show'}).then(ok).catch(()=>document.exitFullscreen().then(()=>sc.requestFullscreen({navigationUI:'show'})).then(ok).catch(()=>{sc.classList.add('landfs');document.body.classList.add('noscroll');fsMode()}));return}
   if(!fe){try{screen.orientation?.unlock?.()}catch(e){}}fsMode()});
 $('v').addEventListener('play',()=>fsDraw());$('v').addEventListener('pause',()=>fsDraw());$('v').addEventListener('volumechange',()=>fsDraw());
 // ---------- Recording (Android app): records the channel in the background, also with the app closed
