@@ -28,6 +28,11 @@ THEMES.forEach(function(t){if(!t.v)return;var s='html[data-app-theme="'+t.id+'"]
 css+='html[data-app-theme] .sw b,html[data-app-theme] .play,html[data-app-theme] .btn.on,html[data-app-theme] .inst button:first-of-type{color:var(--on-acc)}\n'+
  '.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.topbar .sw{margin-bottom:0}'+
  'header .gear{order:2}header #q{order:3}.gear{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;margin-inline-start:auto}'+
+ '.gearw{display:flex;gap:6px;align-items:center;flex:none;margin-inline-start:auto}header .gearw{order:2}.gearw .gear{margin:0}.slp{flex:none;min-width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:2px;padding:0 8px;cursor:pointer;font:600 14px Rubik,system-ui,sans-serif}.slp.on{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}.slp b{font-weight:600;font-variant-numeric:tabular-nums}'+
+ '.slg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.slg button,.slr button,.btr button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;font-weight:500;cursor:pointer}.slg button.cur{outline:2px solid var(--acc)}'+
+ '.slbig{font-size:40px;font-weight:700;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}.slr,.btr{display:flex;gap:8px;flex-wrap:wrap}.slr button,.btr button{flex:1;padding:0 12px}.slr .pri,.btr .pri{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}.sln{color:var(--mute);font-size:14px;margin:10px 0 0}'+
+ '.btst{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}.btst i{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}.btst.on i{background:#22c55e}.btl{display:grid;gap:6px;margin-top:8px}.btl button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;text-align:start;padding:0 12px;cursor:pointer}.btl button.cur{outline:2px solid var(--acc)}'+
+ '.btv{display:flex;align-items:center;gap:10px;margin-top:12px}.btv input{flex:1;accent-color:var(--acc);height:32px}.btv b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}'+
  '.setsh{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.setsh[hidden]{display:none}'+
  '.setsh>div{background:var(--bg);color:var(--ink);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px;font:16px/1.5 Rubik,system-ui,sans-serif}'+
  '.seth{display:flex;justify-content:space-between;align-items:center}.seth h2{margin:0;font-size:22px}.setsh h3{margin:18px 0 8px;font-size:16px;color:var(--mute);font-weight:500}'+
@@ -81,7 +86,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.53';
+var VERSION='1.54';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -90,13 +95,14 @@ function settings(){
  // put the gear on the left end of the top row
  var row=nav.parentElement;
  if(row.tagName!=='HEADER'){row=document.createElement('div');row.className='topbar';nav.parentElement.insertBefore(row,nav);row.appendChild(nav)}
- row.appendChild(g);
+ var gw=document.createElement('div');gw.className='gearw';gw.appendChild(g);row.appendChild(gw);if(window.appSleepBtn)gw.appendChild(window.appSleepBtn());
  var sh=document.createElement('div');sh.className='setsh';sh.hidden=true;
  sh.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="setT"><div class="seth"><h2 id="setT">הגדרות</h2><button type="button" class="setx" aria-label="סגירה">✕</button></div>'+
   '<h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
+  '<h3>🔊 רמקול בלוטות\' של האפליקציה</h3><div class="btbox"></div>'+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
@@ -104,7 +110,7 @@ function settings(){
  var sl=sh.querySelector('.setlang');if(window.appLangs){sl.innerHTML=window.appLangs.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===window.appLangChoice?' selected':'')+'>'+l[1]+'</option>'}).join('');sl.onchange=function(){window.appSetLang(sl.value)}}else sl.parentNode.removeChild(sl);
  var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
- function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
+ function open(){draw();if(window.appBtDraw)appBtDraw(sh.querySelector('.btbox'));msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}
  g.onclick=open;sh.querySelector('.setx').onclick=close;
  sh.onclick=function(e){if(e.target===sh)close()};
@@ -123,5 +129,72 @@ function settings(){
   }).then(function(){setTimeout(function(){location.reload()},600)});
  };
 }
+
+/* ---------- App-wide sleep timer (radio, TV and player) ---------- */
+var SK='app.sleepAt',isApp=!!(window.RadioTVApp&&RadioTVApp.sleepSet),slpBtn=null,slpSh=null,fadeOn=false;
+function sAt(){try{return +localStorage.getItem(SK)||0}catch(e){return 0}}
+function sSet(t){try{if(t)localStorage.setItem(SK,String(t));else localStorage.removeItem(SK)}catch(e){}if(isApp)try{RadioTVApp.sleepSet(t||0)}catch(e){}if(!t)unfade();tick()}
+function mm(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+function medias(){return Array.prototype.slice.call(document.querySelectorAll('video,audio'))}
+function unfade(){if(!fadeOn)return;fadeOn=false;medias().forEach(function(m){if(m.__sv!=null){m.volume=m.__sv;m.__sv=null}})}
+function fade(k){fadeOn=true;medias().forEach(function(m){if(m.__sv==null)m.__sv=m.volume;try{m.volume=Math.max(0,Math.min(1,m.__sv*k))}catch(e){}})}
+window.appSleepFire=function(){var had=sAt();try{localStorage.removeItem(SK)}catch(e){}
+ medias().forEach(function(m){try{m.pause()}catch(e){}});unfade();
+ Array.prototype.forEach.call(document.querySelectorAll('iframe'),function(f){try{f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}','*')}catch(e){}});
+ try{window.dispatchEvent(new Event('appsleep'))}catch(e){}
+ if(had||isApp)toast('😴 טיימר השינה כיבה את הנגינה. לילה טוב');tick()};
+function toast(t){var d=document.createElement('div');d.textContent=t;d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--panel,#222);color:var(--ink,#fff);border:1px solid var(--line,#444);padding:12px 18px;border-radius:14px;font:16px Rubik,system-ui,sans-serif;max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove()},5000)}
+function tick(){var at=sAt(),left=at-Date.now();
+ if(at&&left<=0){window.appSleepFire();return}
+ if(at&&left<30000)fade(left/30000);else unfade();
+ if(slpBtn){slpBtn.classList.toggle('on',!!at);slpBtn.innerHTML=at?'😴 <b>'+mm(left)+'</b>':'😴';slpBtn.setAttribute('aria-label',at?'טיימר שינה: נשארו '+mm(left):'טיימר שינה')}
+ if(slpSh&&!slpSh.hidden){var b=slpSh.querySelector('.slbig');if(b)b.textContent=at?mm(left):''}}
+setInterval(tick,1000);addEventListener('storage',function(e){if(e.key===SK)tick()});
+if(isApp&&sAt())try{RadioTVApp.sleepSet(sAt())}catch(e){}
+window.appSleepBtn=function(){slpBtn=document.createElement('button');slpBtn.type='button';slpBtn.className='slp';slpBtn.title='טיימר שינה';slpBtn.onclick=sheet;tick();return slpBtn};
+var MINS=[10,15,20,30,45,60,90,120];
+function sheet(){if(!slpSh){slpSh=document.createElement('div');slpSh.className='setsh';slpSh.hidden=true;document.body.appendChild(slpSh);
+  slpSh.onclick=function(e){if(e.target===slpSh){close();return}var x=e.target.closest('[data-m]');if(x){var m=+x.getAttribute('data-m');sSet(m>0?Date.now()+m*60000:0);if(m<=0){close();return}draw();return}
+   var y=e.target.closest('[data-add]');if(y){sSet(Math.max(sAt(),Date.now())+15*60000);draw();return}if(e.target.closest('.setx'))close()};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!slpSh.hidden)close()})}
+ draw();slpSh.hidden=false;slpSh.querySelector('.setx').focus()}
+function close(){slpSh.hidden=true;if(slpBtn)slpBtn.focus()}
+function draw(){var at=sAt();
+ slpSh.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="slT"><div class="seth"><h2 id="slT">😴 טיימר שינה</h2><button type="button" class="setx" aria-label="סגירה">✕</button></div>'+
+  (at?'<p class="slbig" aria-live="off"></p><div class="slr"><button type="button" data-add>עוד 15 דקות</button><button type="button" class="pri" data-m="0">ביטול הטיימר</button></div><h3>או זמן אחר</h3>':'<h3>לכבות בעוד</h3>')+
+  '<div class="slg">'+MINS.map(function(m){return '<button type="button" data-m="'+m+'">'+(m<60?m+' דקות':m===60?'שעה':m===90?'שעה וחצי':'שעתיים')+'</button>'}).join('')+'</div>'+
+  '<p class="sln">'+(isApp?'בסוף הזמן הקול יורד בהדרגה, הנגינה נעצרת והאפליקציה נסגרת. עובד ברדיו, בטלוויזיה ובנגן, גם כשהאפליקציה ברקע. הקלטות ממשיכות.':'בסוף הזמן הקול יורד בהדרגה והנגינה נעצרת, ברדיו, בטלוויזיה ובנגן.')+'</p></div>';
+ tick()}
+
+/* ---------- The app's own Bluetooth speaker (Android app only) ---------- */
+var btEl=null,btList=null;
+function btS(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
+window.appBtDraw=function(el){btEl=el;if(!el)return;
+ if(!(window.RadioTVApp&&RadioTVApp.btState)){el.innerHTML='<p class="sln" style="margin:0">בחירת רמקול קבוע עם ווליום משלו זמינה באפליקציית האנדרואיד של מרכז המדיה.</p>';return}
+ var s=btS(),has=!!s.addr,v=s.vol>=0?s.vol:(s.now||50);
+ el.innerHTML='<div class="btst'+(s.connected?' on':'')+'"><i></i><span>'+(has?'<b translate="no">'+esc(s.name)+'</b> · '+(s.connected?'מחובר, הצליל יוצא ממנו':'לא מחובר'):'עוד לא נבחר רמקול')+'</span></div>'+
+  '<div class="btr">'+(has&&!s.connected?'<button type="button" class="pri" data-bt="con">🔗 התחברות לרמקול</button>':'')+'<button type="button" data-bt="list">'+(has?'החלפת רמקול':'בחירת רמקול')+'</button>'+(has?'<button type="button" data-bt="del">הסרה</button>':'')+'</div>'+
+  '<div class="btl"></div>'+
+  (has?'<label class="btv"><span>ווליום ברמקול</span><input type="range" min="0" max="100" step="1" value="'+v+'" aria-label="ווליום ברמקול"><b>'+v+'%</b></label>':'')+
+  '<p class="sln">'+(has?'כשהרמקול מתחבר, הווליום קופץ לרמה שלו, וכשהוא מתנתק הטלפון חוזר לרמה הרגילה. גם לחיצה על כפתורי הווליום בזמן שהוא מחובר נשמרת כרמה שלו.':'בוחרים רמקול שכבר צומד לטלפון, ומאז אפשר להתחבר אליו מכאן, והוא יקבל ווליום משלו.')+'</p>';
+ el.onclick=function(e){var b=e.target.closest('[data-bt]'),d=e.target.closest('[data-addr]');
+  if(d){RadioTVApp.btPick(d.getAttribute('data-addr'),d.getAttribute('data-name'));btList=null;setTimeout(function(){appBtDraw(el)},300);return}
+  if(!b)return;var k=b.getAttribute('data-bt');
+  if(k==='con'){RadioTVApp.btConnect();b.textContent='מתחבר…'}
+  if(k==='del'){RadioTVApp.btForget();setTimeout(function(){appBtDraw(el)},200)}
+  if(k==='list')showList()};
+ var r=el.querySelector('.btv input');if(r){r.oninput=function(){r.nextElementSibling.textContent=r.value+'%'};r.onchange=function(){RadioTVApp.btSetVol(+r.value)}}
+ if(btList)showList()};
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function showList(){var L=btEl&&btEl.querySelector('.btl');if(!L)return;btList=1;var r=RadioTVApp.btList(),s=btS();
+ if(r==='perm'){L.innerHTML='<p class="sln">צריך לאשר לאפליקציה גישה למכשירים בקרבת מקום (בלוטות\'). אחרי האישור הרשימה תופיע.</p>';return}
+ if(r==='off'){L.innerHTML='<p class="sln">הבלוטות\' בטלפון כבוי. מדליקים אותו ובוחרים שוב.</p>';return}
+ if(r==='none'||r==='err'){L.innerHTML='<p class="sln">אין גישה לבלוטות\' בטלפון הזה.</p>';return}
+ var a=[];try{a=JSON.parse(r)}catch(e){}
+ L.innerHTML=a.length?a.map(function(d){return '<button type="button" class="'+(d.addr===s.addr?'cur':'')+'" data-addr="'+esc(d.addr)+'" data-name="'+esc(d.name)+'">🔊 <span translate="no">'+esc(d.name)+'</span></button>'}).join(''):'<p class="sln">אין רמקולים מצומדים. מצמידים את הרמקול פעם אחת בהגדרות הבלוטות\' של הטלפון, וחוזרים לכאן.</p>'}
+addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnected)return;
+ if(d.type==='settings'){toast('הטלפון לא נותן להתחבר ישירות. בחר את הרמקול ברשימה שנפתחה');return}
+ if(d.type==='perm'&&btList){showList();return}
+ var r=btEl.querySelector('.btv input');if(r&&document.activeElement===r)return;appBtDraw(btEl)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
 })();
