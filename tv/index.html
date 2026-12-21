@@ -534,7 +534,7 @@ $('gvr').oninput=e=>{gVol=+e.target.value/100;store.set('gvol',gVol);if(gMute&&g
 $('v').addEventListener('volumechange',()=>{const v=$('v');if(autoMuted)return;if(v.muted!==gMute||Math.abs(v.volume-gVol)>.01){gMute=v.muted;gVol=v.volume;store.set('gmute',gMute);store.set('gvol',gVol);applySound()}});
 // Keep listening when the screen is off or another app is open: if the phone pauses the audio on its own, start it again.
 let keepT;
-$('a').addEventListener('pause',()=>{if(!audioOnly||userPaused||!current)return;clearTimeout(keepT);keepT=setTimeout(()=>{if(audioOnly&&!userPaused&&$('a').paused)$('a').play().catch(()=>{})},800)});
+$('a').addEventListener('pause',()=>{if(!audioOnly||userPaused||!current||window.appBgAway)return;clearTimeout(keepT);keepT=setTimeout(()=>{if(audioOnly&&!userPaused&&$('a').paused)$('a').play().catch(()=>{})},800)});
 $('a').addEventListener('ended',()=>{if(audioOnly&&!userPaused&&current)play(current)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!audioOnly||userPaused||!current)return;const a=$('a');if(a.paused||a.error||a.readyState<2)play(current)});
 for(const el of [$('v'),$('a')]){
@@ -549,6 +549,12 @@ document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
   if(document.hidden){if(inApp||multi||audioOnly||!current||userPaused||$('v').paused)return;
     bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement)return;bgAudio=true;audioOnly=true;play(current)},700)}
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
+// Android app: tell it what is playing, so the sound goes on in the background (also after the app is closed), and take it back on return.
+window.appBgKind='tv';
+{const bgRep=()=>{if(!window.appBgNow)return;const m=audioOnly?$('a'):$('v');appBgNow(current&&!multi&&!m.paused&&!window.appBgAway?{url:srcUrl(current),title:current.he||current.name,sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',item:slim(current)}:null)};
+ for(const el of [$('v'),$('a')])for(const ev of ['playing','pause','emptied'])el.addEventListener(ev,bgRep);
+ addEventListener('appbgout',()=>{clearTimeout(keepT);clearTimeout(bgT);clearTimeout(timer);if(hls)hls.stopLoad();for(const el of [$('v'),$('a')])el.pause()});
+ addEventListener('appbgin',e=>{const it=e.detail&&e.detail.item;if(!it||!it.url)return;play(israel.find(x=>x.url===it.url)||(current&&current.url===it.url?current:it))});}
 // Keep the screen in view while scrolling the channel list
 window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi,[$('tools'),$('quick')]);
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
@@ -973,6 +979,8 @@ async function init(){
   {const P=new URLSearchParams(location.search),pu=P.get('play');
    if(pu&&/^https?:\/\//.test(pu)){const c=israel.find(x=>x.url===pu)||{url:pu,name:P.get('name')||'TV',he:P.get('name')||'',logo:'',cats:[],cc:''};play(c);
      const sc=document.querySelector('.screen');sc.classList.add('landfs');document.body.classList.add('noscroll');setTimeout(fsMode,300)}}
+  // the app kept playing a channel in the background while closed: go on with it
+  if(!current&&window.appBgIn)appBgIn();
   if(!current){const k12=israel.find(c=>c.he==='קשת 12');if(k12)play(k12)}
   try{
     const txt=await fetchText('index.m3u',got=>{if(tab==='world'||query)$('info').textContent=`טוען ערוצים מכל העולם… ${(got/1048576).toFixed(1)} MB`});
