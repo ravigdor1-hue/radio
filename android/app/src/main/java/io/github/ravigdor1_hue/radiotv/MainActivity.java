@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private volatile String bgNow = "";
     private volatile boolean shown = false;
     private boolean wasPip = false;
+    private final android.os.Handler bgIdle = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final String FILE_PATH = "/radio/__appfile/";
     /** Files handed to the app ("Open with" / Share), served to the page at FILE_PATH + id. */
     private final Map<String, Uri> files = new HashMap<>();
@@ -87,8 +88,13 @@ public class MainActivity extends Activity {
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
         @JavascriptInterface public void bgSet(String json) {
             bgNow = json == null ? "" : json;
-            // the page plays by itself again while the app is open: the background player is not needed
-            if (!bgNow.isEmpty() && shown && BgPlay.peek() != null) BgPlay.take(MainActivity.this);
+            if (!shown) return;
+            bgIdle.removeCallbacksAndMessages(null);
+            if (!bgNow.isEmpty()) {
+                // the page plays by itself again while the app is open: the background player waits (Android lets it start only now)
+                if (BgPlay.playing) BgPlay.take(MainActivity.this);
+                BgPlay.ready(MainActivity.this, bgNow);
+            } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown) BgPlay.idle(MainActivity.this); }, 4000);
         }
         @JavascriptInterface public String bgPeek() { String s = BgPlay.peek(); return s == null ? "" : s; }
         @JavascriptInterface public String bgTake() { String s = BgPlay.take(MainActivity.this); return s == null ? "" : s; }
@@ -422,15 +428,17 @@ public class MainActivity extends Activity {
         super.onStart();
         shown = true;
         if (BgPlay.peek() != null && web != null) web.evaluateJavascript("window.appBgIn&&appBgIn()", null);
+        else if (!bgNow.isEmpty()) BgPlay.ready(this, bgNow);
     }
     @Override protected void onStop() {
         super.onStop();
         shown = false;
-        if (isChangingConfigurations() || wasPip || isInPictureInPictureMode()) { wasPip = false; return; }
+        bgIdle.removeCallbacksAndMessages(null);
+        if (isChangingConfigurations() || wasPip || isInPictureInPictureMode()) { wasPip = false; if (!BgPlay.playing) BgPlay.idle(this); return; }
         String it = bgNow;
-        if (it == null || it.isEmpty()) return;
-        BgPlay.start(this, it);
-        web.evaluateJavascript("window.appBgOut&&appBgOut()", null);
+        if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
+        // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
+        if (BgPlay.go(it) || BgPlay.start(this, it)) web.evaluateJavascript("window.appBgOut&&appBgOut()", null);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }

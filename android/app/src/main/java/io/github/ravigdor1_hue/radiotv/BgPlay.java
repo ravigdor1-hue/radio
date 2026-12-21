@@ -35,21 +35,57 @@ public class BgPlay extends Service {
     private static final String CH = "bgplay";
     private static final int NID = 12;
 
-    static void start(Context c, String json) {
+    /** The running service; true while it plays in the background (not only waiting). */
+    static volatile BgPlay inst = null;
+    static volatile boolean playing = false;
+
+    /**
+     * While the page plays and the app is on screen, the service is started and waits ("ready").
+     * Android doesn't let an app start a foreground service once it is in the background,
+     * so it must already run when the user leaves; then go() only starts the player.
+     */
+    static void ready(Context c, String json) {
         cur = json;
-        Intent s = new Intent(c, BgPlay.class).setAction("play");
-        try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); } catch (Exception e) { cur = null; }
+        BgPlay i = inst;
+        if (i != null) { i.h.post(i::readyUpdate); return; }
+        Intent s = new Intent(c, BgPlay.class).setAction("ready");
+        try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); } catch (Exception ignored) {}
     }
 
-    /** The item that played (or null), without stopping it. */
-    static String peek() { return cur; }
+    /** The user left the app: play the item here. False if the service isn't running. */
+    static boolean go(String json) {
+        BgPlay i = inst;
+        if (i == null) return false;
+        cur = json;
+        playing = true;
+        i.h.post(i::begin);
+        return true;
+    }
+
+    /** Last try when the service wasn't waiting (may be refused by Android in the background). */
+    static boolean start(Context c, String json) {
+        cur = json;
+        Intent s = new Intent(c, BgPlay.class).setAction("play");
+        try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); playing = true; return true; } catch (Exception e) { cur = null; return false; }
+    }
+
+    /** The item that plays in the background (or null), without stopping it. */
+    static String peek() { return playing ? cur : null; }
 
     /** Hands the item back to the page and stops playing. */
     static String take(Context c) {
-        String s = cur;
+        String s = playing ? cur : null;
         cur = null;
-        if (s != null) try { c.stopService(new Intent(c, BgPlay.class)); } catch (Exception ignored) {}
+        playing = false;
+        stop(c);
         return s;
+    }
+
+    /** Nothing plays on the page any more: the waiting service is not needed. */
+    static void idle(Context c) { if (playing) return; cur = null; stop(c); }
+
+    private static void stop(Context c) {
+        if (inst != null) try { c.stopService(new Intent(c, BgPlay.class)); } catch (Exception ignored) {}
     }
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -62,17 +98,58 @@ public class BgPlay extends Service {
 
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         String act = in == null ? null : in.getAction();
-        if ("stop".equals(act) || cur == null) { cur = null; notifyStart(false); finish(); return START_NOT_STICKY; }
-        if ("toggle".equals(act)) { toggle(); return START_NOT_STICKY; }
+        inst = this;
+        if ("stop".equals(act) || cur == null) { cur = null; playing = false; notifyStart(false); finish(); return START_NOT_STICKY; }
+        if ("toggle".equals(act)) { if (xp == null && !playing) { notifyStart(false); return START_NOT_STICKY; } toggle(); return START_NOT_STICKY; }
+        if ("ready".equals(act)) { if (!playing) readyUpdate(); return START_NOT_STICKY; }
+        begin();
+        return START_NOT_STICKY;
+    }
+
+    @Override public void onCreate() { super.onCreate(); inst = this; }
+
+    private boolean readItem() {
         try {
             JSONObject o = new JSONObject(cur);
             url = o.optString("url"); title = o.optString("title", "מרכז המדיה"); sub = o.optString("sub", "");
-        } catch (Exception e) { cur = null; notifyStart(false); finish(); return START_NOT_STICKY; }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Waiting while the app is open: a quiet notification, no player yet. */
+    private void readyUpdate() {
+        if (playing) return;
+        if (cur == null || !readItem()) { notifyStart(false); finish(); return; }
+        try {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            channel(nm);
+            Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent po = PendingIntent.getActivity(this, 121, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+            b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
+                    .setContentText("🎧 ימשיך להתנגן גם כשיוצאים מהאפליקציה").setOngoing(true).setShowWhen(false).setContentIntent(po);
+            Notification n = b.build();
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NID, n);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Starts playing the item here (the user left the app). */
+    private void begin() {
+        if (cur == null || !readItem()) { cur = null; playing = false; notifyStart(false); finish(); return; }
+        playing = true;
         if (ms == null) session();
         notifyStart(true);
         fails = 0;
         playUrl();
-        return START_NOT_STICKY;
+    }
+
+    private void channel(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
+            NotificationChannel ch = new NotificationChannel(CH, "שמע ברקע", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
     }
 
     private void session() {
@@ -80,7 +157,7 @@ public class BgPlay extends Service {
         ms.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
             @Override public void onPause() { if (xp != null) xp.pause(); }
-            @Override public void onStop() { cur = null; finish(); }
+            @Override public void onStop() { cur = null; playing = false; finish(); }
         });
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         ms.setSessionActivity(PendingIntent.getActivity(this, 120, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -143,16 +220,11 @@ public class BgPlay extends Service {
                     .setState(playing ? (xp.getPlaybackState() == Player.STATE_BUFFERING ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING) : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                     .build());
         }
-        try { getSystemService(NotificationManager.class).notify(NID, build(playing)); } catch (Exception ignored) {}
+        if (BgPlay.playing) try { getSystemService(NotificationManager.class).notify(NID, build(playing)); } catch (Exception ignored) {}
     }
 
     private Notification build(boolean playing) {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
-            NotificationChannel ch = new NotificationChannel(CH, "שמע ברקע", NotificationManager.IMPORTANCE_LOW);
-            ch.setShowBadge(false);
-            nm.createNotificationChannel(ch);
-        }
+        channel(getSystemService(NotificationManager.class));
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent po = PendingIntent.getActivity(this, 121, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent tg = PendingIntent.getService(this, 122, new Intent(this, BgPlay.class).setAction("toggle"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -199,6 +271,8 @@ public class BgPlay extends Service {
     @Override public void onTaskRemoved(Intent root) { super.onTaskRemoved(root); }
 
     @Override public void onDestroy() {
+        if (inst == this) inst = null;
+        playing = false;
         h.removeCallbacksAndMessages(null);
         releasePlayer();
         if (ms != null) { try { ms.setActive(false); ms.release(); } catch (Exception ignored) {} ms = null; }
