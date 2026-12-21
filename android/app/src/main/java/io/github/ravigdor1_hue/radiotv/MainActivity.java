@@ -52,6 +52,10 @@ public class MainActivity extends Activity {
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
+    /** Sound only in the background: what the page plays now, whether the app is on screen, whether a floating window was open. */
+    private volatile String bgNow = "";
+    private volatile boolean shown = false;
+    private boolean wasPip = false;
     private static final String FILE_PATH = "/radio/__appfile/";
     /** Files handed to the app ("Open with" / Share), served to the page at FILE_PATH + id. */
     private final Map<String, Uri> files = new HashMap<>();
@@ -63,6 +67,7 @@ public class MainActivity extends Activity {
     private final android.os.Handler sleepH = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable sleepRun = () -> {
         web.evaluateJavascript("window.appSleepFire&&appSleepFire()", null);
+        BgPlay.take(this);
         sleepH.postDelayed(() -> { try { web.loadUrl("about:blank"); } catch (Exception ignored) {} finishAndRemoveTask(); }, 2500);
     };
     /** File picking for the page's <input type=file>; a folder pick (the page calls pickFolder first) lists every song in it. */
@@ -79,6 +84,14 @@ public class MainActivity extends Activity {
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
         @JavascriptInterface public boolean isApp() { return true; }
+        /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
+        @JavascriptInterface public void bgSet(String json) {
+            bgNow = json == null ? "" : json;
+            // the page plays by itself again while the app is open: the background player is not needed
+            if (!bgNow.isEmpty() && shown && BgPlay.peek() != null) BgPlay.take(MainActivity.this);
+        }
+        @JavascriptInterface public String bgPeek() { String s = BgPlay.peek(); return s == null ? "" : s; }
+        @JavascriptInterface public String bgTake() { String s = BgPlay.take(MainActivity.this); return s == null ? "" : s; }
         @JavascriptInterface public void pickFolder() { folderNext = true; }
         /** TV recording (keeps going with the app closed). start = 0 for now; times in ms. */
         @JavascriptInterface public String recAdd(String url, String name, double start, double minutes) { askNotify(); return Recorder.add(MainActivity.this, url, name, (long) start, (long) minutes); }
@@ -214,6 +227,7 @@ public class MainActivity extends Activity {
         boolean opened = takeFiles(getIntent());
         if (opened) web.loadUrl(START + "player/?open=1");
         else if (saved != null) web.restoreState(saved);
+        else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
         updatePipParams();
         new Thread(this::checkUpdate).start();
@@ -394,12 +408,30 @@ public class MainActivity extends Activity {
 
     @Override public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
         super.onPictureInPictureModeChanged(inPip, cfg);
+        if (inPip) wasPip = true;
         web.evaluateJavascript("document.body.classList.toggle('apppip'," + inPip + ");window.dispatchEvent(new Event('apppip'))", null);
     }
 
     // Keep the page (and its sound) running in the background: don't pause the WebView when the app is hidden.
     @Override protected void onPause() { super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (!isInPictureInPictureMode()) wasPip = false; }
+
+    // Sound only in the background (setting "when leaving the app" = sound only): the app's own player goes on with it,
+    // also after the app is closed. Not when a floating window was closed, and not while the screen only turns.
+    @Override protected void onStart() {
+        super.onStart();
+        shown = true;
+        if (BgPlay.peek() != null && web != null) web.evaluateJavascript("window.appBgIn&&appBgIn()", null);
+    }
+    @Override protected void onStop() {
+        super.onStop();
+        shown = false;
+        if (isChangingConfigurations() || wasPip || isInPictureInPictureMode()) { wasPip = false; return; }
+        String it = bgNow;
+        if (it == null || it.isEmpty()) return;
+        BgPlay.start(this, it);
+        web.evaluateJavascript("window.appBgOut&&appBgOut()", null);
+    }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 

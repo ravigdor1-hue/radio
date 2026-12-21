@@ -240,6 +240,7 @@ public class Waker {
             JSONObject o;
             try { o = new JSONObject(in.getStringExtra("alarm")); } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
             release();
+            BgPlay.take(this);  // the alarm takes over from sound playing in the background
             cur = o;
             ringing = true;
             try { foreground(o); } catch (Throwable e) { log(this, "שגיאה בהתראה: " + e.getClass().getSimpleName()); }
