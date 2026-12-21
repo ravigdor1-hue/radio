@@ -104,15 +104,16 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
  setInterval(check,1500);
  return {check:check}};
 /* What happens when leaving or closing the app while something plays (setting app.leave):
-   'audio' = sound only goes on in the background, also after closing the app (like YouTube); 'pip' = floating window for video; 'stop' = stop. */
-window.appLeave=function(){try{var v=localStorage.getItem('app.leave');if(v==='audio'||v==='pip'||v==='stop')return v}catch(e){}return 'audio'};
+   'pip' (default) = floating window for video, and sound in the background for the rest (radio, headphones mode, or when no window opens);
+   'audio' = always sound only in the background, also after closing the app (like YouTube); 'stop' = stop. */
+window.appLeave=function(){try{var v=localStorage.getItem('app.leave');if(v==='audio'||v==='pip'||v==='stop')return v;if(localStorage.getItem('app.autopip')==='0')return 'audio'}catch(e){}return 'pip'};
 window.appAutoPip=function(){return window.appLeave()==='pip'};
 /* Background sound in the Android app: pages report what is playing now (appBgNow), and when the app goes to the background
    the app itself keeps playing it with the phone's player and a notification, even after the app is closed.
    On return the app hands it back: 'appbgin' event with the item, and the page goes on playing it. */
 var bgItem=null;
 function bgApp(){var A=window.RadioTVApp;return A&&A.bgSet?A:null}
-function bgSend(){var A=bgApp();if(!A)return;try{A.bgSet(bgItem&&window.appLeave()==='audio'?JSON.stringify(bgItem):'')}catch(e){}}
+function bgSend(){var A=bgApp();if(!A)return;try{A.bgSet(bgItem&&window.appLeave()!=='stop'?JSON.stringify(bgItem):'')}catch(e){}}
 window.appBgOk=function(){return !!bgApp()};
 window.appBgNow=function(it){bgItem=it&&it.url?it:null;bgSend()};
 function bgPeek(){var A=bgApp();if(!A||!A.bgPeek)return null;try{var s=A.bgPeek();return s?JSON.parse(s):null}catch(e){return null}}
@@ -137,7 +138,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.64';
+var VERSION='1.65';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -153,10 +154,10 @@ function settings(){
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
-  [['audio','🎧 שמע בלבד ממשיך ברקע','הרדיו או הערוץ ממשיכים להתנגן בלי תמונה, גם כשהמסך כבוי ואפילו אחרי שסוגרים את האפליקציה (כמו ביוטיוב). עוצרים מההתראה.'],
-   ['pip','🗗 חלון צף','בטלוויזיה ובווידאו התמונה ממשיכה בחלון קטן. הרדיו ממשיך לנגן כל עוד האפליקציה לא נסגרה.'],
+  [['pip','🗗 חלון צף + שמע ברקע','טלוויזיה ווידאו ממשיכים בחלון קטן. רדיו, מצב אוזניות 🎧 וכל השאר ממשיכים בשמע בלבד, גם כשהמסך כבוי ואחרי שסוגרים את האפליקציה.'],
+   ['audio','🎧 תמיד שמע בלבד','גם טלוויזיה ממשיכה בלי תמונה, בלי חלון צף (כמו ביוטיוב). עוצרים מההתראה.'],
    ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
-  (window.RadioTVApp&&!(window.RadioTVApp.bgSet)?'<p class="sln" style="margin:4px 0 0">⚠️ כדי שהשמע ימשיך גם אחרי שסוגרים את האפליקציה צריך לעדכן אותה לגרסה 16. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת הגרסה החדשה</a></p>':'')+
+  (window.RadioTVApp&&!(window.RadioTVApp.bgSet&&RadioTVApp.appVersion&&RadioTVApp.appVersion()>=17)?'<p class="sln" style="margin:4px 0 0">⚠️ כדי שהשמע ימשיך גם אחרי שסוגרים את האפליקציה צריך לעדכן אותה לגרסה 17. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת הגרסה החדשה</a></p>':'')+
   (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
