@@ -62,7 +62,14 @@ public class MainActivity extends Activity {
             if (a == null || web == null) return;
             web.evaluateJavascript("window.appPipAct&&appPipAct('" + a.replaceAll("[^a-z]", "") + "')", null);
             // sound only: close the window and let the sound go on in the background
-            if ("audio".equals(a)) sleepH.postDelayed(() -> { if (isInPictureInPictureMode()) { wasPip = false; moveTaskToBack(true); } }, 2500);
+            if ("audio".equals(a)) {
+                // right away: the app's player takes the sound, and the window goes away
+                String it = bgNow;
+                if (it != null && !it.isEmpty()) { if (!BgPlay.go(it)) BgPlay.start(MainActivity.this, it); }
+                wasPip = false;
+                moveTaskToBack(true);
+                sleepH.postDelayed(() -> { if (isInPictureInPictureMode() && BgPlay.playing) finishAndRemoveTask(); }, 700);
+            }
         }
     };
     /** Sound only in the background: what the page plays now, whether the app is on screen, whether a floating window was open. */
@@ -113,6 +120,8 @@ public class MainActivity extends Activity {
                 BgPlay.ready(MainActivity.this, bgNow);
             } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown) BgPlay.idle(MainActivity.this); }, 4000);
         }
+        /** The page's 🗗 button: open the floating window now (it no longer opens by itself unless the setting says so). */
+        @JavascriptInterface public void enterPip() { runOnUiThread(() -> { try { enterPictureInPictureMode(pipParams()); } catch (Exception ignored) {} }); }
         @JavascriptInterface public String bgLog() { return BgPlay.logOut(MainActivity.this); }
         /** Floating window buttons: "yt" = 🎧 ⏯ ⏭ like YouTube, "arrows" = ⏮ ⏯ ⏭. */
         @JavascriptInterface public void pipLayout(String l) { pipLay = "arrows".equals(l) ? "arrows" : "yt"; updatePipParams(); }
@@ -485,6 +494,7 @@ public class MainActivity extends Activity {
         if (isChangingConfigurations()) return;
         // closing the floating window (✕) also goes on as sound only in the background, like closing the app
         wasPip = false;
+        if (BgPlay.playing) return;  // already playing in the background (🎧 in the floating window)
         String it = bgNow;
         if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
         // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
