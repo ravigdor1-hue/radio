@@ -64,11 +64,10 @@ public class MainActivity extends Activity {
             // sound only: close the window and let the sound go on in the background
             if ("audio".equals(a)) {
                 // right away: the app's player takes the sound, and the window goes away
-                String it = bgNow;
-                if (it != null && !it.isEmpty()) { if (!BgPlay.go(it)) BgPlay.start(MainActivity.this, it); }
+                // the page switches to sound only; the window goes away and the page keeps playing in the background
                 wasPip = false;
-                moveTaskToBack(true);
-                sleepH.postDelayed(() -> { if (isInPictureInPictureMode() && BgPlay.playing) finishAndRemoveTask(); }, 700);
+                sleepH.postDelayed(() -> { moveTaskToBack(true); }, 300);
+                sleepH.postDelayed(() -> { if (isInPictureInPictureMode()) { BgPlay.keep(MainActivity.this, bgNow.isEmpty() ? BgPlay.cur : bgNow); finishAndRemoveTask(); } }, 1200);
             }
         }
     };
@@ -264,6 +263,7 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
+        BgPlay.onStopPage = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         BgPlay.onTook = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         updatePipParams();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT), RECEIVER_NOT_EXPORTED);
@@ -484,6 +484,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         shown = true;
+        if (BgPlay.keeping) BgPlay.unkeep();
         if (BgPlay.peek() != null && web != null) web.evaluateJavascript("window.appBgIn&&appBgIn()", null);
         else if (!bgNow.isEmpty()) BgPlay.ready(this, bgNow);
     }
@@ -497,11 +498,16 @@ public class MainActivity extends Activity {
         if (BgPlay.playing) return;  // already playing in the background (🎧 in the floating window)
         String it = bgNow;
         if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
-        // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
-        if (!BgPlay.go(it) && !BgPlay.start(this, it)) BgPlay.log(this, "✖ אנדרואיד לא הרשה להתחיל נגן ברקע");
+        // the page goes on playing (also with the screen off and locked); the service keeps the app alive and awake,
+        // and the phone's own player takes over only if the app gets closed
+        BgPlay.keep(this, it);
     }
 
-    @Override protected void onDestroy() { try { unregisterReceiver(pipRx); } catch (Exception ignored) {} super.onDestroy(); }
+    @Override protected void onDestroy() {
+        try { unregisterReceiver(pipRx); } catch (Exception ignored) {}
+        if (!isChangingConfigurations()) BgPlay.fromKeep(this);  // closed with the back button / from recent apps
+        super.onDestroy();
+    }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 

@@ -40,6 +40,30 @@ public class BgPlay extends Service {
     static volatile boolean playing = false;
     /** Called once the phone's player really plays: only then the page stops its own sound (so nothing goes silent if it fails). */
     static volatile Runnable onTook = null;
+    /** "Keep" mode: the app is in the background (screen off, other app, window closed) and the PAGE goes on playing;
+     *  this service only keeps the phone awake and the app alive. The phone's own player takes over only if the app is closed. */
+    static volatile boolean keeping = false;
+    static volatile Runnable onStopPage = null;
+    private android.os.PowerManager.WakeLock wl;
+    private android.net.wifi.WifiManager.WifiLock wifi;
+
+    static void keep(Context c, String json) {
+        cur = json; keeping = true;
+        BgPlay i = inst;
+        log(c, "⏸ האפליקציה ברקע, הדף ממשיך לנגן");
+        if (i != null) { i.h.post(i::readyUpdate); return; }
+        Intent s = new Intent(c, BgPlay.class).setAction("ready");
+        try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); } catch (Exception e) { log(c, "✖ אנדרואיד לא הרשה שירות ברקע: " + e.getClass().getSimpleName()); }
+    }
+    /** Back in the app: the page plays as usual. */
+    static void unkeep() { keeping = false; BgPlay i = inst; if (i != null) i.h.post(i::readyUpdate); }
+    /** The app itself is going away (closed from recent apps, or the window was removed): the phone's player goes on. */
+    static void fromKeep(Context c) {
+        if (!keeping || playing || cur == null) return;
+        keeping = false;
+        log(c, "האפליקציה נסגרה, ממשיך בנגן של הטלפון");
+        if (!go(cur)) start(c, cur);
+    }
     private boolean handed = false;
 
     /** Short log of the background sound, shown in the settings ("יומן שמע ברקע"). */
@@ -117,7 +141,10 @@ public class BgPlay extends Service {
     @Override public int onStartCommand(Intent in, int flags, int startId) {
         String act = in == null ? null : in.getAction();
         inst = this;
-        if ("stop".equals(act) || cur == null) { cur = null; playing = false; notifyStart(false); finish(); return START_NOT_STICKY; }
+        if ("stop".equals(act) || cur == null) {
+            if (keeping) { keeping = false; Runnable r = onStopPage; if (r != null) try { r.run(); } catch (Throwable ignored) {} }
+            cur = null; playing = false; notifyStart(false); finish(); return START_NOT_STICKY;
+        }
         if ("toggle".equals(act)) { if (xp == null && !playing) { notifyStart(false); return START_NOT_STICKY; } toggle(); return START_NOT_STICKY; }
         if ("ready".equals(act)) { if (!playing) readyUpdate(); return START_NOT_STICKY; }
         begin();
@@ -145,7 +172,12 @@ public class BgPlay extends Service {
             PendingIntent po = PendingIntent.getActivity(this, 121, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
             b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
-                    .setContentText("🎧 ימשיך להתנגן גם כשיוצאים מהאפליקציה").setOngoing(true).setShowWhen(false).setContentIntent(po);
+                    .setContentText(keeping ? "🎧 מתנגן ברקע" : "🎧 ימשיך להתנגן גם כשיוצאים מהאפליקציה").setOngoing(true).setShowWhen(false).setContentIntent(po);
+            if (keeping) {
+                PendingIntent st = PendingIntent.getService(this, 123, new Intent(this, BgPlay.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                b.addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "עצירה", st).build());
+            }
+            locks(keeping);
             Notification n = b.build();
             if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(NID, n);
@@ -156,12 +188,29 @@ public class BgPlay extends Service {
     private void begin() {
         if (cur == null || !readItem()) { cur = null; playing = false; notifyStart(false); finish(); return; }
         playing = true;
+        keeping = false;
+        locks(false);
         handed = false;
         log(this, "▶ ממשיך ברקע: " + title);
         if (ms == null) session();
         notifyStart(true);
         fails = 0;
         playUrl();
+    }
+
+    /** Keeps the phone (and Wi-Fi) awake while the sound plays with the screen off and locked. */
+    private void locks(boolean on) {
+        try {
+            if (on) {
+                if (wl == null) { wl = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "radiotv:bg"); wl.setReferenceCounted(false); }
+                if (!wl.isHeld()) wl.acquire(6 * 3600_000L);
+                if (wifi == null) { android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE); wifi = wm.createWifiLock(Build.VERSION.SDK_INT >= 29 ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "radiotv:bg"); wifi.setReferenceCounted(false); }
+                if (!wifi.isHeld()) wifi.acquire();
+            } else {
+                if (wl != null && wl.isHeld()) wl.release();
+                if (wifi != null && wifi.isHeld()) wifi.release();
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void channel(NotificationManager nm) {
@@ -305,11 +354,12 @@ public class BgPlay extends Service {
     }
 
     // Closing the app (swiping it away) doesn't stop the sound: only the notification's stop button does.
-    @Override public void onTaskRemoved(Intent root) { super.onTaskRemoved(root); }
+    @Override public void onTaskRemoved(Intent root) { super.onTaskRemoved(root); fromKeep(this); }
 
     @Override public void onDestroy() {
         if (inst == this) inst = null;
-        playing = false;
+        playing = false; keeping = false;
+        locks(false);
         h.removeCallbacksAndMessages(null);
         releasePlayer();
         if (ms != null) { try { ms.setActive(false); ms.release(); } catch (Exception ignored) {} ms = null; }
