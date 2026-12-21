@@ -575,7 +575,7 @@ $('fs').onclick=full;
 $('src').onclick=()=>switchSrc(false);
 // Inside the Android app: tell it when video plays, so leaving the app opens the floating window.
 const APP=window.RadioTVApp;
-function appPlaying(){if(!APP)return;if(window.appPipState)appPipState(!audioOnly&&!multi&&!$('v').paused);else try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
+function appPlaying(){if(!APP)return;if(APP.pipPaused)try{APP.pipPaused($('v').paused)}catch(e){}if(window.appPipState)appPipState(!audioOnly&&!multi&&!$('v').paused);else try{APP.setVideoPlaying(!audioOnly&&!multi&&!$('v').paused)}catch(e){}}
 if(APP){for(const ev of ['playing','pause','ended','emptied'])$('v').addEventListener(ev,appPlaying);addEventListener('pagehide',()=>{try{APP.setVideoPlaying(false)}catch(e){}});
   addEventListener('apppip',()=>{const v=$('v'),on=document.body.classList.contains('apppip');if(on&&v.paused)v.play().catch(()=>{})})}
 // Send the channel to a TV. Two ways: Google Cast (Chromecast / Google TV / Android TV) through the phone's cast picker,
@@ -682,6 +682,11 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('play',()=>{userPaused=false;(audioOnly?$('a'):v0).play()});h('pause',()=>{userPaused=true;(audioOnly?$('a'):v0).pause()});// Swapped on purpose: the user asked for the floating-window arrows to work the other way round.
  h('nexttrack',()=>zap(-1));h('previoustrack',()=>zap(1));
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
+// Buttons of the app's floating window: ⏮ ⏯ ⏭ (same directions as above) and 🎧 sound only
+window.appPipAct=a=>{const m=audioOnly?$('a'):v0;
+  if(a==='next')zap(-1);else if(a==='prev')zap(1);
+  else if(a==='toggle'){if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
+  else if(a==='audio'&&!audioOnly)setAudioOnly(true)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!window.appAutoPip||appAutoPip())&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
   else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
 v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
