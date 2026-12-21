@@ -99,6 +99,8 @@ public class MainActivity extends Activity {
         /** Shows ⏸ or ▶ on the floating window's middle button. */
         @JavascriptInterface public void pipPaused(boolean p) { if (pipPausedNow != p) { pipPausedNow = p; updatePipParams(); } }
         @JavascriptInterface public boolean isApp() { return true; }
+        /** Settings button "update the app": installs the newest published version right away (any version, 19, 20…). */
+        @JavascriptInterface public void appUpdate() { new Thread(() -> checkUpdate(true)).start(); }
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
         @JavascriptInterface public void bgSet(String json) {
             bgNow = json == null ? "" : json;
@@ -259,7 +261,10 @@ public class MainActivity extends Activity {
     private static final String UPDATE_JSON = "https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json";
     private static final String UPDATE_DONE = "io.github.ravigdor1_hue.radiotv.UPDATE_STATUS";
 
-    private void checkUpdate() {
+    private long lastCheck = 0;
+    private void checkUpdate() { checkUpdate(false); }
+    private void checkUpdate(boolean now) {
+        lastCheck = System.currentTimeMillis();
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_JSON + "?t=" + System.currentTimeMillis()).openConnection();
             c.setConnectTimeout(6000); c.setReadTimeout(8000);
@@ -267,8 +272,9 @@ public class MainActivity extends Activity {
             try (InputStream in = c.getInputStream()) { byte[] b = new byte[4096]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8")); }
             JSONObject j = new JSONObject(sb.toString());
             long mine = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode() : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-            if (j.optLong("versionCode") <= mine) return;
+            if (j.optLong("versionCode") <= mine) { if (now) runOnUiThread(() -> Toast.makeText(this, "האפליקציה כבר בגרסה האחרונה (" + mine + ")", Toast.LENGTH_LONG).show()); return; }
             String url = j.getString("url"), notes = j.optString("notes", "");
+            if (now) { installUpdate(url); return; }
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 new AlertDialog.Builder(this)
@@ -278,7 +284,7 @@ public class MainActivity extends Activity {
                     .setNegativeButton("אחר כך", null)
                     .show();
             });
-        } catch (Exception ignored) {}
+        } catch (Exception e) { if (now) runOnUiThread(() -> Toast.makeText(this, "לא הצלחתי לבדוק עדכון. בדקו את החיבור לאינטרנט.", Toast.LENGTH_LONG).show()); }
     }
 
     private void installUpdate(String url) {
@@ -451,7 +457,9 @@ public class MainActivity extends Activity {
 
     // Keep the page (and its sound) running in the background: don't pause the WebView when the app is hidden.
     @Override protected void onPause() { super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (!isInPictureInPictureMode()) wasPip = false; }
+    @Override protected void onResume() { super.onResume(); web.onResume();
+        // the app often stays open for days: look for a new version again every 6 hours, not only on a fresh start
+        if (System.currentTimeMillis() - lastCheck > 6 * 3600_000L) new Thread(this::checkUpdate).start(); if (!isInPictureInPictureMode()) wasPip = false; }
 
     // Sound only in the background (setting "when leaving the app" = sound only): the app's own player goes on with it,
     // also after the app is closed. Not when a floating window was closed, and not while the screen only turns.
