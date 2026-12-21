@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
     private volatile boolean pipPausedNow = false;
+    private volatile String pipLay = "yt";
     private static final String PIP_ACT = "io.github.ravigdor1_hue.radiotv.PIP";
     /** The floating window's own buttons (⏮ ⏯ ⏭ and 🎧) come back here and go to the page. */
     private final android.content.BroadcastReceiver pipRx = new android.content.BroadcastReceiver() {
@@ -112,6 +113,9 @@ public class MainActivity extends Activity {
                 BgPlay.ready(MainActivity.this, bgNow);
             } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown) BgPlay.idle(MainActivity.this); }, 4000);
         }
+        @JavascriptInterface public String bgLog() { return BgPlay.logOut(MainActivity.this); }
+        /** Floating window buttons: "yt" = 🎧 ⏯ ⏭ like YouTube, "arrows" = ⏮ ⏯ ⏭. */
+        @JavascriptInterface public void pipLayout(String l) { pipLay = "arrows".equals(l) ? "arrows" : "yt"; updatePipParams(); }
         @JavascriptInterface public String bgPeek() { String s = BgPlay.peek(); return s == null ? "" : s; }
         @JavascriptInterface public String bgTake() { String s = BgPlay.take(MainActivity.this); return s == null ? "" : s; }
         @JavascriptInterface public void pickFolder() { folderNext = true; }
@@ -251,6 +255,7 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
+        BgPlay.onTook = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         updatePipParams();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT), RECEIVER_NOT_EXPORTED);
         else registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT));
@@ -429,10 +434,14 @@ public class MainActivity extends Activity {
         List<android.app.RemoteAction> acts = new ArrayList<>();
         int max = 3;
         try { max = getMaxNumPictureInPictureActions(); } catch (Throwable ignored) {}
-        if (max >= 4) acts.add(pipBtn("audio", R.drawable.ic_pip_audio, "שמע בלבד", 204));
-        acts.add(pipBtn("prev", android.R.drawable.ic_media_previous, "הקודם", 201));
+        // left to right as the user sees them: 🎧 ⏯ ⏭ (like YouTube) or ⏮ ⏯ ⏭; all four when the phone allows four
+        boolean four = max >= 4, arrows = "arrows".equals(pipLay);
+        if (four || !arrows) acts.add(pipBtn("audio", R.drawable.ic_pip_audio, "שמע בלבד", 204));
+        if (four || arrows) acts.add(pipBtn("prev", android.R.drawable.ic_media_previous, "הקודם", 201));
         acts.add(pipBtn("toggle", pipPausedNow ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause, pipPausedNow ? "ניגון" : "השהיה", 202));
         acts.add(pipBtn("next", android.R.drawable.ic_media_next, "הבא", 203));
+        // the window lays buttons out right to left in Hebrew: reverse so they appear as above
+        if (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) java.util.Collections.reverse(acts);
         b.setActions(acts);
         if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(videoPlaying).setSeamlessResizeEnabled(true);
         return b.build();
@@ -479,7 +488,7 @@ public class MainActivity extends Activity {
         String it = bgNow;
         if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
         // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
-        if (BgPlay.go(it) || BgPlay.start(this, it)) web.evaluateJavascript("window.appBgOut&&appBgOut()", null);
+        if (!BgPlay.go(it) && !BgPlay.start(this, it)) BgPlay.log(this, "✖ אנדרואיד לא הרשה להתחיל נגן ברקע");
     }
 
     @Override protected void onDestroy() { try { unregisterReceiver(pipRx); } catch (Exception ignored) {} super.onDestroy(); }

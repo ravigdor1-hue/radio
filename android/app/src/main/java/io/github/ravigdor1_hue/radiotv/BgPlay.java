@@ -38,6 +38,24 @@ public class BgPlay extends Service {
     /** The running service; true while it plays in the background (not only waiting). */
     static volatile BgPlay inst = null;
     static volatile boolean playing = false;
+    /** Called once the phone's player really plays: only then the page stops its own sound (so nothing goes silent if it fails). */
+    static volatile Runnable onTook = null;
+    private boolean handed = false;
+
+    /** Short log of the background sound, shown in the settings ("יומן שמע ברקע"). */
+    static synchronized void log(Context c, String msg) {
+        try {
+            android.content.SharedPreferences p = c.getSharedPreferences("bg", MODE_PRIVATE);
+            String t = new java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+            String old = p.getString("log", "");
+            String[] lines = old.isEmpty() ? new String[0] : old.split("\n");
+            StringBuilder b = new StringBuilder();
+            for (int i = Math.max(0, lines.length - 29); i < lines.length; i++) b.append(lines[i]).append('\n');
+            b.append(t).append("  ").append(msg);
+            p.edit().putString("log", b.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+    static String logOut(Context c) { return c.getSharedPreferences("bg", MODE_PRIVATE).getString("log", ""); }
 
     /**
      * While the page plays and the app is on screen, the service is started and waits ("ready").
@@ -138,6 +156,8 @@ public class BgPlay extends Service {
     private void begin() {
         if (cur == null || !readItem()) { cur = null; playing = false; notifyStart(false); finish(); return; }
         playing = true;
+        handed = false;
+        log(this, "▶ ממשיך ברקע: " + title);
         if (ms == null) session();
         notifyStart(true);
         fails = 0;
@@ -178,6 +198,11 @@ public class BgPlay extends Service {
         try {
             androidx.media3.datasource.DefaultHttpDataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory()
                     .setUserAgent(Recorder.UA).setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(10000).setReadTimeoutMs(15000);
+            // like the page: some TV streams only answer requests that come from the site
+            java.util.Map<String, String> hd = new java.util.HashMap<>();
+            hd.put("Referer", "https://ravigdor1-hue.github.io/");
+            hd.put("Origin", "https://ravigdor1-hue.github.io");
+            http.setDefaultRequestProperties(hd);
             ExoPlayer p = new ExoPlayer.Builder(this)
                     .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(new androidx.media3.datasource.DefaultDataSource.Factory(this, http)))
                     .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -189,14 +214,24 @@ public class BgPlay extends Service {
             p.addListener(new Player.Listener() {
                 @Override public void onPlaybackStateChanged(int st) {
                     if (xp != p) return;
-                    if (st == Player.STATE_READY) fails = 0;
+                    if (st == Player.STATE_READY) {
+                        fails = 0;
+                        if (!handed) {
+                            handed = true;
+                            log(BgPlay.this, "🎵 מתנגן ברקע");
+                            Runnable r = onTook; if (r != null) try { r.run(); } catch (Throwable ignored) {}
+                            h.postDelayed(() -> { if (xp == p) p.setVolume(1f); }, 350);
+                        }
+                    }
                     // a live stream that "ends" or drops: connect again
                     if (st == Player.STATE_ENDED) retry();
                     update();
                 }
                 @Override public void onIsPlayingChanged(boolean playing) { if (xp == p) update(); }
-                @Override public void onPlayerError(PlaybackException e) { if (xp == p) retry(); }
+                @Override public void onPlayerError(PlaybackException e) { log(BgPlay.this, "שגיאה: " + e.getErrorCodeName()); if (xp == p) retry(); }
             });
+            // silent until it really plays; the page goes on meanwhile
+            if (!handed) p.setVolume(0f);
             p.setMediaItem(MediaItem.fromUri(Uri.parse(url)));
             p.setPlayWhenReady(true);
             p.prepare();
@@ -207,7 +242,9 @@ public class BgPlay extends Service {
 
     private void retry() {
         if (cur == null) return;
-        if (++fails > 8) { releasePlayer(); update(); return; }
+        // still not playing after a few tries: give up, the page keeps its own sound
+        if (!handed && fails >= 3) { log(this, "✖ לא הצליח, הדף ממשיך לנגן בעצמו"); cur = null; playing = false; finish(); return; }
+        if (++fails > 8) { log(this, "✖ השידור נפל"); releasePlayer(); update(); return; }
         h.postDelayed(this::playUrl, Math.min(15000, 2000L * fails));
     }
 
