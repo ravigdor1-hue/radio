@@ -131,7 +131,8 @@ window.appBgIn=function(){window.appBgAway=false;var it=bgPeek();if(!it)return;
 // setting 'stop': leaving the app stops playing (not while a floating window is open)
 document.addEventListener('visibilitychange',function(){if(!document.hidden||window.appLeave()!=='stop'||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;
  setTimeout(function(){if(document.hidden&&!document.body.classList.contains('apppip'))window.appBgOut()},800)});
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.appBgAway&&window.appLeave()==='stop')window.appBgAway=false});
+// back on screen and the app's player isn't holding the sound: the page is in charge again
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.appBgAway&&!bgPeek())window.appBgAway=false});
 /* Inside the Android app: tell it whether something is playing, so leaving the app opens the floating window (radio, TV, player). Follows the setting. */
 var APK_URL='https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk',flNow=false;
 window.appPipState=function(on){flNow=!!on;var A=window.RadioTVApp;if(!A||!A.setVideoPlaying)return;try{A.setVideoPlaying(flNow&&window.appAutoPip())}catch(e){}};
@@ -143,7 +144,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.70';
+var VERSION='1.71';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
