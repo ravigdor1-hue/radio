@@ -103,7 +103,29 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
  addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',function(){if(on){set(false)}if(!raf)raf=requestAnimationFrame(check)});
  setInterval(check,1500);
  return {check:check}};
-window.appAutoPip=function(){try{return localStorage.getItem('app.autopip')!=='0'}catch(e){return true}};
+/* What happens when leaving or closing the app while something plays (setting app.leave):
+   'audio' = sound only goes on in the background, also after closing the app (like YouTube); 'pip' = floating window for video; 'stop' = stop. */
+window.appLeave=function(){try{var v=localStorage.getItem('app.leave');if(v==='audio'||v==='pip'||v==='stop')return v}catch(e){}return 'audio'};
+window.appAutoPip=function(){return window.appLeave()==='pip'};
+/* Background sound in the Android app: pages report what is playing now (appBgNow), and when the app goes to the background
+   the app itself keeps playing it with the phone's player and a notification, even after the app is closed.
+   On return the app hands it back: 'appbgin' event with the item, and the page goes on playing it. */
+var bgItem=null;
+function bgApp(){var A=window.RadioTVApp;return A&&A.bgSet?A:null}
+function bgSend(){var A=bgApp();if(!A)return;try{A.bgSet(bgItem&&window.appLeave()==='audio'?JSON.stringify(bgItem):'')}catch(e){}}
+window.appBgOk=function(){return !!bgApp()};
+window.appBgNow=function(it){bgItem=it&&it.url?it:null;bgSend()};
+function bgPeek(){var A=bgApp();if(!A||!A.bgPeek)return null;try{var s=A.bgPeek();return s?JSON.parse(s):null}catch(e){return null}}
+// the app took over the sound: pages stop their own playback (without counting it as the user's pause)
+window.appBgOut=function(){window.appBgAway=true;try{window.dispatchEvent(new Event('appbgout'))}catch(e){}};
+// back in the app (or opened again after it was closed): the page of that kind takes the sound back from the app
+window.appBgIn=function(){window.appBgAway=false;var it=bgPeek();if(!it)return;
+ if(it.kind!==window.appBgKind){if(it.kind==='tv'||it.kind==='radio'){var base=SRC.split('?')[0].replace(/theme\.js$/,'');location.href=base+(it.kind==='tv'?'tv/':'')}return}
+ try{bgApp().bgTake()}catch(e){}try{window.dispatchEvent(new CustomEvent('appbgin',{detail:it}))}catch(e){}};
+// setting 'stop': leaving the app stops playing (not while a floating window is open)
+document.addEventListener('visibilitychange',function(){if(!document.hidden||window.appLeave()!=='stop'||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;
+ setTimeout(function(){if(document.hidden&&!document.body.classList.contains('apppip'))window.appBgOut()},800)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.appBgAway&&window.appLeave()==='stop')window.appBgAway=false});
 /* Inside the Android app: tell it whether something is playing, so leaving the app opens the floating window (radio, TV, player). Follows the setting. */
 var APK_URL='https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk',flNow=false;
 window.appPipState=function(on){flNow=!!on;var A=window.RadioTVApp;if(!A||!A.setVideoPlaying)return;try{A.setVideoPlaying(flNow&&window.appAutoPip())}catch(e){}};
@@ -115,7 +137,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.63';
+var VERSION='1.64';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -130,14 +152,18 @@ function settings(){
   '<h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
-  '<h3>חלון צף</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🗗 חלון צף אוטומטי ביציאה מהאפליקציה<br><small style="color:var(--mute)">כשיוצאים מהאפליקציה בזמן ניגון, הערוץ או השיר ממשיכים בחלון קטן.</small></span><input type="checkbox" class="setpip" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
-  (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד. החלון הצף האוטומטי עובד באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
+  '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
+  [['audio','🎧 שמע בלבד ממשיך ברקע','הרדיו או הערוץ ממשיכים להתנגן בלי תמונה, גם כשהמסך כבוי ואפילו אחרי שסוגרים את האפליקציה (כמו ביוטיוב). עוצרים מההתראה.'],
+   ['pip','🗗 חלון צף','בטלוויזיה ובווידאו התמונה ממשיכה בחלון קטן. הרדיו ממשיך לנגן כל עוד האפליקציה לא נסגרה.'],
+   ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
+  (window.RadioTVApp&&!(window.RadioTVApp.bgSet)?'<p class="sln" style="margin:4px 0 0">⚠️ כדי שהשמע ימשיך גם אחרי שסוגרים את האפליקציה צריך לעדכן אותה לגרסה 16. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת הגרסה החדשה</a></p>':'')+
+  (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
  var sl=sh.querySelector('.setlang');if(window.appLangs){sl.innerHTML=window.appLangs.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===window.appLangChoice?' selected':'')+'>'+l[1]+'</option>'}).join('');sl.onchange=function(){window.appSetLang(sl.value)}}else sl.parentNode.removeChild(sl);
- var ap=sh.querySelector('.setpip');ap.checked=window.appAutoPip();ap.onchange=function(){try{localStorage.setItem('app.autopip',ap.checked?'1':'0')}catch(e){}window.appPipState(flNow)};
+ var lv=sh.querySelector('.setleave');lv.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appLeave()});lv.onchange=function(e){try{localStorage.setItem('app.leave',e.target.value)}catch(err){}window.appPipState(flNow);bgSend()};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}

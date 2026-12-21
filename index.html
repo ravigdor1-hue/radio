@@ -296,10 +296,18 @@ muteB.addEventListener('click',()=>setMute(!au.muted));
 vol.addEventListener('input',()=>{au.volume=+vol.value;store.set('radio.vol',+vol.value);if(au.muted)setMute(false)});
 document.addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT/.test(e.target.tagName)){setMute(!au.muted);return}
  if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
+// Android app: tell it what is playing, so the station goes on in the background (also after the app is closed), and take it back on return.
+window.appBgKind='radio';
+{const bgRep=()=>{if(window.appBgNow)appBgNow(cur&&!au.paused&&!window.appBgAway?{url:curUrl||au.currentSrc,title:cur.name,sub:'רדיו',kind:'radio',item:cur}:null)};
+ au.addEventListener('playing',bgRep);au.addEventListener('pause',bgRep);
+ addEventListener('appbgout',()=>{clearTimeout(stallT);au.pause()});
+ addEventListener('appbgin',e=>{const st=e.detail&&e.detail.item;if(!st||!st.urls)return;
+  if(cur&&cur.name===st.name&&curUrl){play.innerHTML=ICON.load;load(curUrl).then(()=>au.play()).catch(()=>next())}else tune(st)});}
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle)}
 const last=store.get('radio.last',null);
 if(last){cur=last;titleEl.translate=false;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
 render();
+if(window.appBgIn)appBgIn();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* install prompt */
 const inst=$('#inst'),instB=$('#instB'),instT=$('#instT');let deferred=null;
