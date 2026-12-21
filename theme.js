@@ -106,7 +106,8 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
 /* What happens when leaving or closing the app while something plays (setting app.leave):
    'pip' (default) = floating window for video, and sound in the background for the rest (radio, headphones mode, or when no window opens);
    'audio' = always sound only in the background, also after closing the app (like YouTube); 'stop' = stop. */
-window.appLeave=function(){try{var v=localStorage.getItem('app.leave');if(v==='audio'||v==='pip'||v==='stop')return v;if(localStorage.getItem('app.autopip')==='0')return 'audio'}catch(e){}return 'pip'};
+// (stored under a new name: the user asked that the floating window open only from its button, so everyone starts again from 'audio')
+window.appLeave=function(){try{var v=localStorage.getItem('app.leave2');if(v==='audio'||v==='pip'||v==='stop')return v}catch(e){}return 'audio'};
 window.appAutoPip=function(){return window.appLeave()==='pip'};
 // buttons of the app's floating window: 'yt' = 🎧 ⏯ ⏭ (like YouTube, default), 'arrows' = ⏮ ⏯ ⏭
 window.appPipLayout=function(){try{return localStorage.getItem('app.piplay')==='arrows'?'arrows':'yt'}catch(e){return 'yt'}};
@@ -142,7 +143,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.69';
+var VERSION='1.70';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -158,8 +159,8 @@ function settings(){
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
-  [['pip','🗗 חלון צף + שמע ברקע','טלוויזיה ווידאו ממשיכים בחלון קטן, וסגירת החלון (✕) ממשיכה בשמע בלבד. רדיו, מצב אוזניות 🎧 וכל השאר ממשיכים בשמע בלבד, גם כשהמסך כבוי ואחרי שסוגרים את האפליקציה.'],
-   ['audio','🎧 תמיד שמע בלבד','גם טלוויזיה ממשיכה בלי תמונה, בלי חלון צף (כמו ביוטיוב). עוצרים מההתראה.'],
+  [['audio','🎧 שמע בלבד ברקע','ביציאה מהאפליקציה, גם אחרי שסוגרים אותה, השידור ממשיך בלי תמונה. חלון צף נפתח רק בכפתור 🗗 חלון צף. עוצרים מההתראה.'],
+   ['pip','🗗 חלון צף אוטומטי','ביציאה מהאפליקציה טלוויזיה ווידאו עוברים לחלון קטן מעצמם. סגירת החלון (✕) ממשיכה בשמע בלבד.'],
    ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
   '<p class="sln setapk" hidden style="margin:4px 0 0"></p>'+
   (window.RadioTVApp?'<h3>כפתורי החלון הצף</h3><div class="setpl" role="radiogroup" aria-label="כפתורי החלון הצף">'+
@@ -184,7 +185,7 @@ function settings(){
   else{msg.textContent='מוריד את הקובץ. בסיום פתחו אותו ואשרו התקנה (כל ההגדרות נשמרות).';location.href=APK_URL+'?v='+(apkNew||Date.now())}};
  var pl=sh.querySelector('.setpl');if(pl){pl.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appPipLayout()});pl.onchange=function(e){try{localStorage.setItem('app.piplay',e.target.value)}catch(err){}pipLaySend()}}
  var bgl=sh.querySelector('.setbgl');if(bgl)bgl.addEventListener('toggle',function(){if(!bgl.open)return;var t='';try{t=RadioTVApp.bgLog()}catch(e){}bgl.querySelector('pre').textContent=t?t.split('\n').reverse().join('\n'):'עוד אין רישומים. אחרי שתצאו מהאפליקציה בזמן ניגון יופיע כאן מה קרה.'});
- var lv=sh.querySelector('.setleave');lv.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appLeave()});lv.onchange=function(e){try{localStorage.setItem('app.leave',e.target.value)}catch(err){}window.appPipState(flNow);bgSend()};
+ var lv=sh.querySelector('.setleave');lv.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appLeave()});lv.onchange=function(e){try{localStorage.setItem('app.leave2',e.target.value)}catch(err){}window.appPipState(flNow);bgSend()};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
  function close(){sh.hidden=true;g.focus()}
