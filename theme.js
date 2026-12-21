@@ -159,7 +159,7 @@ function settings(){
    ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
   '<p class="sln setapk" hidden style="margin:4px 0 0"></p>'+
   (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
-  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button><p class="setm" aria-live="polite"></p></div>';
+  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">📲 עדכון האפליקציה</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
@@ -167,8 +167,13 @@ function settings(){
  // In the Android app: compare the installed app with the newest published one, and offer the update right here
  var apkP=sh.querySelector('.setapk');function apkCheck(){var A=window.RadioTVApp;if(!A||!apkP)return;var mine=0;try{mine=A.appVersion?A.appVersion():0}catch(e){}
   fetch('https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var n=+j.versionCode||0;
-   if(n>mine){apkP.innerHTML='⚠️ יש גרסה חדשה של האפליקציה: '+n+' (אצלך '+(mine||'ישנה')+'). בלעדיה אין חלון צף עם כפתורים ושמע ברקע אחרי שסוגרים את האפליקציה. <a href="'+APK_URL+'?v='+n+'" style="color:var(--acc);font-weight:600">📥 הורדה והתקנה</a>';apkP.hidden=false}else apkP.hidden=true}).catch(function(){})}
- g.addEventListener('click',apkCheck);
+   apkNew=n;var ab=sh.querySelector('.setapp');if(ab)ab.textContent=n>mine?'📲 עדכון האפליקציה לגרסה '+n:'📲 האפליקציה מעודכנת ('+mine+')';
+   if(n>mine){apkP.innerHTML='⚠️ יש גרסה חדשה של האפליקציה: '+n+' (אצלך '+(mine||'ישנה')+'). לחצו על "עדכון האפליקציה" למטה.';apkP.hidden=false}else apkP.hidden=true}).catch(function(){})}
+ g.addEventListener('click',apkCheck);var apkNew=0;
+ // update the app to the newest published version (18, 19, 20…): the app installs it itself, older apps download the file
+ var ab=sh.querySelector('.setapp');if(ab)ab.onclick=function(){var A=window.RadioTVApp;
+  if(A.appUpdate){msg.textContent='מוריד את הגרסה החדשה ומתקין… אם הטלפון שואל, אשרו את ההתקנה.';try{A.appUpdate()}catch(e){}}
+  else{msg.textContent='מוריד את הקובץ. בסיום פתחו אותו ואשרו התקנה (כל ההגדרות נשמרות).';location.href=APK_URL+'?v='+(apkNew||Date.now())}};
  var lv=sh.querySelector('.setleave');lv.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appLeave()});lv.onchange=function(e){try{localStorage.setItem('app.leave',e.target.value)}catch(err){}window.appPipState(flNow);bgSend()};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
