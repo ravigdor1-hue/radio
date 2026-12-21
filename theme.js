@@ -138,7 +138,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.67';
+var VERSION='1.68';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -154,7 +154,7 @@ function settings(){
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
-  [['pip','🗗 חלון צף + שמע ברקע','טלוויזיה ווידאו ממשיכים בחלון קטן. רדיו, מצב אוזניות 🎧 וכל השאר ממשיכים בשמע בלבד, גם כשהמסך כבוי ואחרי שסוגרים את האפליקציה.'],
+  [['pip','🗗 חלון צף + שמע ברקע','טלוויזיה ווידאו ממשיכים בחלון קטן, וסגירת החלון (✕) ממשיכה בשמע בלבד. רדיו, מצב אוזניות 🎧 וכל השאר ממשיכים בשמע בלבד, גם כשהמסך כבוי ואחרי שסוגרים את האפליקציה.'],
    ['audio','🎧 תמיד שמע בלבד','גם טלוויזיה ממשיכה בלי תמונה, בלי חלון צף (כמו ביוטיוב). עוצרים מההתראה.'],
    ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
   '<p class="sln setapk" hidden style="margin:4px 0 0"></p>'+
