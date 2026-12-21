@@ -108,6 +108,10 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
    'audio' = always sound only in the background, also after closing the app (like YouTube); 'stop' = stop. */
 window.appLeave=function(){try{var v=localStorage.getItem('app.leave');if(v==='audio'||v==='pip'||v==='stop')return v;if(localStorage.getItem('app.autopip')==='0')return 'audio'}catch(e){}return 'pip'};
 window.appAutoPip=function(){return window.appLeave()==='pip'};
+// buttons of the app's floating window: 'yt' = 🎧 ⏯ ⏭ (like YouTube, default), 'arrows' = ⏮ ⏯ ⏭
+window.appPipLayout=function(){try{return localStorage.getItem('app.piplay')==='arrows'?'arrows':'yt'}catch(e){return 'yt'}};
+function pipLaySend(){var A=window.RadioTVApp;if(A&&A.pipLayout)try{A.pipLayout(window.appPipLayout())}catch(e){}}
+pipLaySend();
 /* Background sound in the Android app: pages report what is playing now (appBgNow), and when the app goes to the background
    the app itself keeps playing it with the phone's player and a notification, even after the app is closed.
    On return the app hands it back: 'appbgin' event with the item, and the page goes on playing it. */
@@ -138,7 +142,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.68';
+var VERSION='1.69';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
@@ -158,6 +162,10 @@ function settings(){
    ['audio','🎧 תמיד שמע בלבד','גם טלוויזיה ממשיכה בלי תמונה, בלי חלון צף (כמו ביוטיוב). עוצרים מההתראה.'],
    ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
   '<p class="sln setapk" hidden style="margin:4px 0 0"></p>'+
+  (window.RadioTVApp?'<h3>כפתורי החלון הצף</h3><div class="setpl" role="radiogroup" aria-label="כפתורי החלון הצף">'+
+   [['yt','<bdi dir="ltr">🎧 ⏯ ⏭</bdi> כמו ביוטיוב','אוזניות לשמע בלבד, ניגון/השהיה, והבא.'],['arrows','<bdi dir="ltr">⏮ ⏯ ⏭</bdi> חצים לשני הצדדים','הקודם, ניגון/השהיה, והבא.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setpl" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+
+   '<p class="sln" style="margin:4px 0 0">בטלפון שמרשה ארבעה כפתורים יופיעו כולם: <bdi dir="ltr">🎧 ⏮ ⏯ ⏭</bdi>.</p></div>'+
+   (window.RadioTVApp.bgLog?'<details class="setbgl" style="margin-top:8px"><summary>📋 יומן שמע ברקע</summary><pre dir="rtl" style="white-space:pre-wrap;font-size:13px;color:var(--mute)"></pre></details>':''):'')+
   (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
   '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">📲 עדכון האפליקציה</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
@@ -174,6 +182,8 @@ function settings(){
  var ab=sh.querySelector('.setapp');if(ab)ab.onclick=function(){var A=window.RadioTVApp;
   if(A.appUpdate){msg.textContent='מוריד את הגרסה החדשה ומתקין… אם הטלפון שואל, אשרו את ההתקנה.';try{A.appUpdate()}catch(e){}}
   else{msg.textContent='מוריד את הקובץ. בסיום פתחו אותו ואשרו התקנה (כל ההגדרות נשמרות).';location.href=APK_URL+'?v='+(apkNew||Date.now())}};
+ var pl=sh.querySelector('.setpl');if(pl){pl.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appPipLayout()});pl.onchange=function(e){try{localStorage.setItem('app.piplay',e.target.value)}catch(err){}pipLaySend()}}
+ var bgl=sh.querySelector('.setbgl');if(bgl)bgl.addEventListener('toggle',function(){if(!bgl.open)return;var t='';try{t=RadioTVApp.bgLog()}catch(e){}bgl.querySelector('pre').textContent=t?t.split('\n').reverse().join('\n'):'עוד אין רישומים. אחרי שתצאו מהאפליקציה בזמן ניגון יופיע כאן מה קרה.'});
  var lv=sh.querySelector('.setleave');lv.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appLeave()});lv.onchange=function(e){try{localStorage.setItem('app.leave',e.target.value)}catch(err){}window.appPipState(flNow);bgSend()};
  var hq=sh.querySelector('.sethq');hq.checked=window.appHQ();hq.onchange=function(){try{localStorage.setItem('app.hq',hq.checked?'1':'0')}catch(e){}try{window.dispatchEvent(new Event('app-hq'))}catch(e){}};
  function open(){draw();msg.textContent='';sh.hidden=false;sh.querySelector('.setx').focus()}
