@@ -473,7 +473,9 @@ public class MainActivity extends Activity {
         super.onStop();
         shown = false;
         bgIdle.removeCallbacksAndMessages(null);
-        if (isChangingConfigurations() || wasPip || isInPictureInPictureMode()) { wasPip = false; if (!BgPlay.playing) BgPlay.idle(this); return; }
+        if (isChangingConfigurations()) return;
+        // closing the floating window (✕) also goes on as sound only in the background, like closing the app
+        wasPip = false;
         String it = bgNow;
         if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
         // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
