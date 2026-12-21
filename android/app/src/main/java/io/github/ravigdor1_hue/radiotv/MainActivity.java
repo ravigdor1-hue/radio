@@ -52,6 +52,18 @@ public class MainActivity extends Activity {
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
+    private volatile boolean pipPausedNow = false;
+    private static final String PIP_ACT = "io.github.ravigdor1_hue.radiotv.PIP";
+    /** The floating window's own buttons (⏮ ⏯ ⏭ and 🎧) come back here and go to the page. */
+    private final android.content.BroadcastReceiver pipRx = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            String a = i.getStringExtra("a");
+            if (a == null || web == null) return;
+            web.evaluateJavascript("window.appPipAct&&appPipAct('" + a.replaceAll("[^a-z]", "") + "')", null);
+            // sound only: close the window and let the sound go on in the background
+            if ("audio".equals(a)) sleepH.postDelayed(() -> { if (isInPictureInPictureMode()) { wasPip = false; moveTaskToBack(true); } }, 2500);
+        }
+    };
     /** Sound only in the background: what the page plays now, whether the app is on screen, whether a floating window was open. */
     private volatile String bgNow = "";
     private volatile boolean shown = false;
@@ -84,6 +96,8 @@ public class MainActivity extends Activity {
     /** Called from the page: true while a video (not audio-only) is playing. */
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
+        /** Shows ⏸ or ▶ on the floating window's middle button. */
+        @JavascriptInterface public void pipPaused(boolean p) { if (pipPausedNow != p) { pipPausedNow = p; updatePipParams(); } }
         @JavascriptInterface public boolean isApp() { return true; }
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
         @JavascriptInterface public void bgSet(String json) {
@@ -236,6 +250,8 @@ public class MainActivity extends Activity {
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
         updatePipParams();
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT), RECEIVER_NOT_EXPORTED);
+        else registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT));
         new Thread(this::checkUpdate).start();
     }
 
@@ -395,8 +411,23 @@ public class MainActivity extends Activity {
         }
     }
 
+    private android.app.RemoteAction pipBtn(String a, int icon, String label, int req) {
+        Intent i = new Intent(PIP_ACT).setPackage(getPackageName()).putExtra("a", a);
+        PendingIntent p = PendingIntent.getBroadcast(this, req, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, icon), label, label, p);
+    }
+
     private PictureInPictureParams pipParams() {
         PictureInPictureParams.Builder b = new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9));
+        // arrows on both sides of play/pause, and sound-only when the window has room for a fourth button
+        List<android.app.RemoteAction> acts = new ArrayList<>();
+        int max = 3;
+        try { max = getMaxNumPictureInPictureActions(); } catch (Throwable ignored) {}
+        if (max >= 4) acts.add(pipBtn("audio", R.drawable.ic_pip_audio, "שמע בלבד", 204));
+        acts.add(pipBtn("prev", android.R.drawable.ic_media_previous, "הקודם", 201));
+        acts.add(pipBtn("toggle", pipPausedNow ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause, pipPausedNow ? "ניגון" : "השהיה", 202));
+        acts.add(pipBtn("next", android.R.drawable.ic_media_next, "הבא", 203));
+        b.setActions(acts);
         if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(videoPlaying).setSeamlessResizeEnabled(true);
         return b.build();
     }
@@ -440,6 +471,8 @@ public class MainActivity extends Activity {
         // only hand over (and quiet the page) when the app's player really took it; otherwise the page keeps playing as before
         if (BgPlay.go(it) || BgPlay.start(this, it)) web.evaluateJavascript("window.appBgOut&&appBgOut()", null);
     }
+
+    @Override protected void onDestroy() { try { unregisterReceiver(pipRx); } catch (Exception ignored) {} super.onDestroy(); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
