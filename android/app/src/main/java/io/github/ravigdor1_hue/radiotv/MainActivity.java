@@ -263,6 +263,7 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
+        BgPlay.onPageCmd = c -> runOnUiThread(() -> { try { if (web != null && "toggle".equals(c)) web.evaluateJavascript("window.appMediaToggle&&appMediaToggle()", null); } catch (Throwable ignored) {} });
         BgPlay.onStopPage = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         BgPlay.onTook = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         updatePipParams();

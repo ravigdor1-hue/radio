@@ -44,6 +44,10 @@ public class BgPlay extends Service {
      *  this service only keeps the phone awake and the app alive. The phone's own player takes over only if the app is closed. */
     static volatile boolean keeping = false;
     static volatile Runnable onStopPage = null;
+    /** Media buttons (notification, lock screen, status-bar chip, headphones) while the page plays: "toggle" goes to the page. */
+    static volatile java.util.function.Consumer<String> onPageCmd = null;
+    private static volatile boolean keepPaused = false;
+    private static void pageCmd(String c) { java.util.function.Consumer<String> f = onPageCmd; if (f != null) try { f.accept(c); } catch (Throwable ignored) {} }
     private android.os.PowerManager.WakeLock wl;
     private android.net.wifi.WifiManager.WifiLock wifi;
 
@@ -56,11 +60,12 @@ public class BgPlay extends Service {
         try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); } catch (Exception e) { log(c, "✖ אנדרואיד לא הרשה שירות ברקע: " + e.getClass().getSimpleName()); }
     }
     /** Back in the app: the page plays as usual. */
-    static void unkeep() { keeping = false; BgPlay i = inst; if (i != null) i.h.post(i::readyUpdate); }
+    static void unkeep() { keeping = false; keepPaused = false; BgPlay i = inst; if (i != null) i.h.post(i::readyUpdate); }
     /** The app itself is going away (closed from recent apps, or the window was removed): the phone's player goes on. */
     static void fromKeep(Context c) {
         if (!keeping || playing || cur == null) return;
         keeping = false;
+        if (cur.contains("\"nox\"")) { log(c, "האפליקציה נסגרה: שיר מהטלפון לא יכול להמשיך בלי האפליקציה"); cur = null; stop(c); return; }
         log(c, "האפליקציה נסגרה, ממשיך בנגן של הטלפון");
         if (!go(cur)) start(c, cur);
     }
@@ -145,6 +150,7 @@ public class BgPlay extends Service {
             if (keeping) { keeping = false; Runnable r = onStopPage; if (r != null) try { r.run(); } catch (Throwable ignored) {} }
             cur = null; playing = false; notifyStart(false); finish(); return START_NOT_STICKY;
         }
+        if ("toggle".equals(act) && keeping) { keepPaused = !keepPaused; pageCmd("toggle"); readyUpdate(); return START_NOT_STICKY; }
         if ("toggle".equals(act)) { if (xp == null && !playing) { notifyStart(false); return START_NOT_STICKY; } toggle(); return START_NOT_STICKY; }
         if ("ready".equals(act)) { if (!playing) readyUpdate(); return START_NOT_STICKY; }
         begin();
@@ -174,9 +180,19 @@ public class BgPlay extends Service {
             b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
                     .setContentText(keeping ? "🎧 מתנגן ברקע" : "🎧 ימשיך להתנגן גם כשיוצאים מהאפליקציה").setOngoing(true).setShowWhen(false).setContentIntent(po);
             if (keeping) {
+                // like YouTube: a real media notification (status-bar chip, lock screen, headphone buttons) for what the page plays
+                if (ms == null) session(); else ms.setActive(true);
+                ms.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub).build());
+                ms.setPlaybackState(new PlaybackState.Builder()
+                        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
+                        .setState(keepPaused ? PlaybackState.STATE_PAUSED : PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
+                PendingIntent tg = PendingIntent.getService(this, 122, new Intent(this, BgPlay.class).setAction("toggle"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 PendingIntent st = PendingIntent.getService(this, 123, new Intent(this, BgPlay.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                b.addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "עצירה", st).build());
-            }
+                b.setContentText(sub.isEmpty() ? "🎧 מתנגן ברקע" : "🎧 " + sub).setCategory(Notification.CATEGORY_TRANSPORT).setVisibility(Notification.VISIBILITY_PUBLIC)
+                        .addAction(new Notification.Action.Builder(keepPaused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause, keepPaused ? "ניגון" : "השהיה", tg).build())
+                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "עצירה", st).build())
+                        .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1).setMediaSession(ms.getSessionToken()));
+            } else if (ms != null) ms.setActive(false);
             locks(keeping);
             Notification n = b.build();
             if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -189,6 +205,7 @@ public class BgPlay extends Service {
         if (cur == null || !readItem()) { cur = null; playing = false; notifyStart(false); finish(); return; }
         playing = true;
         keeping = false;
+        if (ms != null) ms.setActive(true);
         locks(false);
         handed = false;
         log(this, "▶ ממשיך ברקע: " + title);
@@ -224,9 +241,9 @@ public class BgPlay extends Service {
     private void session() {
         ms = new MediaSession(this, "radiotv-bg");
         ms.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
-            @Override public void onPause() { if (xp != null) xp.pause(); }
-            @Override public void onStop() { cur = null; playing = false; finish(); }
+            @Override public void onPlay() { if (keeping) { if (keepPaused) { keepPaused = false; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
+            @Override public void onPause() { if (keeping) { if (!keepPaused) { keepPaused = true; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) xp.pause(); }
+            @Override public void onStop() { if (keeping) { keeping = false; Runnable r = onStopPage; if (r != null) try { r.run(); } catch (Throwable ignored) {} } cur = null; playing = false; finish(); }
         });
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         ms.setSessionActivity(PendingIntent.getActivity(this, 120, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
