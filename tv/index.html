@@ -208,6 +208,25 @@ footer a{color:var(--ink)}
 .gbar{height:4px;background:var(--line);border-radius:2px;margin:6px 0}.gbar i{display:block;height:100%;background:var(--acc);border-radius:2px}
 .gnext{color:var(--mute);font-size:14px;margin-top:2px}.gnext b{color:var(--ink);font-weight:500;margin-inline-end:6px}.gtabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.gtabs .btn.on{background:var(--acc);color:#fff}.gday{color:var(--mute);font-size:14px;margin-top:2px}.gday b{color:var(--ink);font-weight:500;margin-inline-end:6px}.gday.now{color:var(--ink);font-weight:600}
 .nprog{font-size:14px;color:var(--ink)}
+.ghero{background:var(--panel);border:1px solid var(--acc);border-radius:16px;padding:16px;margin:6px 0 4px}
+.ghero .gkick{color:var(--acc);font-weight:700;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ghero .gkick img{height:26px;width:40px;object-fit:contain;background:#fff;border-radius:4px;padding:2px}
+.ghero .gt{font-size:27px;font-weight:700;line-height:1.25;margin:8px 0 4px}
+.ghero .gmeta{color:var(--mute);font-size:15px}
+.gbar.big{height:9px;border-radius:5px;margin:14px 0 8px}.gbar.big i{border-radius:5px}
+.gleft{font-weight:700;font-size:16px}
+.gsec{margin:20px 0 2px;font-size:15px;font-weight:700;color:var(--mute)}
+.gup{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.gup b{flex:none;min-width:52px}.gup .gut{flex:1;min-width:0}
+.grec{margin-inline-start:8px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;font-size:12px;padding:2px 8px;flex:none}
+.grow{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.grh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.grh b{font-size:16px}.grh span{color:var(--mute);font-size:13px;flex:none}
+.grt{font-size:16px;margin-top:2px}.grn{color:var(--mute);font-size:13px;margin-top:2px}
+.gtabs .glab{color:var(--mute);font-size:13px;margin-inline-start:6px}
+.gch.cur{background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:12px;margin:8px 0}
+.gch .gtag{color:var(--acc);font-size:13px;font-weight:700}
+.gday.past{opacity:.42}
+.gday.now{background:var(--panel);border-radius:10px;padding:8px 10px;margin-top:6px}
 .sortbar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}
 .card .mv{display:none;gap:6px}
 .grid.sorting .card{touch-action:none;cursor:grab}
@@ -280,7 +299,7 @@ footer a{color:var(--ink)}
   רשימות הערוצים מגיעות מהמאגר הציבורי <a href="https://github.com/iptv-org/iptv">iptv-org</a>, שאוסף קישורים לשידורים שפורסמו בגלוי ברשת. חלק מהערוצים חסומים מחוץ למדינתם או מפסיקים לעבוד מדי פעם, וזה תקין. האפליקציה לא מאחסנת אף שידור.
 </footer>
 
-<div class="sheet" id="guide" hidden><div role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="shd"><h2 id="gtitle">לוח שידורים</h2><button class="btn" id="gclose">סגירה</button></div><div class="gtabs"><button class="btn on" data-gday="now">עכשיו והבא</button><button class="btn" data-gday="0">היום</button><button class="btn" data-gday="1">מחר</button><span class="sub" id="gupd"></span></div><div id="glist"></div></div></div>
+<div class="sheet" id="guide" hidden><div role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="shd"><h2 id="gtitle">לוח שידורים</h2><button class="btn" id="gclose">סגירה</button></div><div class="gtabs"><button class="btn on" data-gday="now">● עכשיו</button><span class="glab">לדפדוף:</span><button class="btn" data-gday="0">היום</button><button class="btn" data-gday="1">מחר</button><span class="sub" id="gupd"></span></div><div id="glist"></div></div></div>
 
 <div class="inst" id="inst" hidden><p id="instT">התקינו את מרכז המדיה כאפליקציה בטלפון</p><button id="instB">התקנה</button><button id="instX" aria-label="סגור" style="background:transparent;color:inherit;padding:0 10px">✕</button></div>
 
@@ -793,48 +812,68 @@ function loadGuideFallback(){
     .then(rs=>{const g={};rs.forEach(r=>{if(r.status==='fulfilled'&&r.value[1].length)g[r.value[0]]=r.value[1]});guideBusy=null;if(Object.keys(g).length){guide=g;guideAt=Date.now();guideUpdated=null}if(current)$('nprog').textContent=progLine(current);return guide});
 }
 function nowNext(key){const a=guide&&guide[key];if(!a)return null;const t=Date.now();const i=a.findIndex(p=>p.s<=t&&t<p.e);return i<0?{now:null,next:a.filter(p=>p.s>t).slice(0,3)}:{now:a[i],next:a.slice(i+1,i+4)}}
-function progLine(c){const n=nowNext(guideKey(c));return n&&n.now?`עכשיו: ${n.now.t} · עד ${hm(n.now.e)}`:''}
+const pctOf=p=>Math.min(100,Math.max(0,Math.round((Date.now()-p.s)/(p.e-p.s)*100)));
+function leftTxt(p){const m=Math.max(1,Math.ceil((p.e-Date.now())/60000));if(m<60)return m===1?'נשארה דקה אחת':`נשארו ${m} דקות`;const h=Math.floor(m/60),r=m%60;return r?`נשארו ${h} ש׳ ו־${r} דק׳`:(h===1?'נשארה שעה':`נשארו ${h} שעות`)}
+function progLine(c){const n=nowNext(guideKey(c));if(!n||!n.now)return n&&n.next[0]?`הבא: ${n.next[0].t} · ב־${hm(n.next[0].s)}`:'';return `עכשיו: ${n.now.t} · ${leftTxt(n.now)}`+(n.next[0]?` · הבא: ${n.next[0].t} (${hm(n.next[0].s)})`:'')}
 function guideChans(){
   const slugs=Object.keys(EPG_HE).filter(k=>guide&&guide[k]);
   if(slugs.length)return slugs.map(k=>({key:k,c:israel.find(c=>c.he===EPG_HE[k])||{name:EPG_HE[k],he:EPG_HE[k]}}));
   return Object.keys(EPG).filter(id=>guide&&guide[id]).map(id=>({key:id,c:israel.find(c=>c.id===id)||{id,name:id.split('.')[0]}}));
 }
 function recBtn(c,i,p){return recOk()&&c.url&&p.s>Date.now()?`<button class="grec" data-rc="${i}" data-rs="${p.s}" data-re="${p.e}" data-rt="${esc(p.t)}">⏺ הקלטה</button>`:''}
-function renderGuide(){
-  const list=guideChans(),t=Date.now();
+function renderGuide(keepScroll){
+  const list=guideChans(),t=Date.now(),box=$('guide').firstElementChild,st=keepScroll?box.scrollTop:0;
+  const curKey=current?guideKey(current):null,curIdx=list.findIndex(x=>x.key===curKey);
   $('gupd').textContent=guideUpdated?`עודכן לאחרונה: ${new Date(guideUpdated).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}`:'';
   document.querySelectorAll('[data-gday]').forEach(b=>b.classList.toggle('on',b.dataset.gday===String(guideDay)));
   if(guideDay==='now'){
-    $('glist').innerHTML=list.map(({key,c},i)=>{const n=nowNext(key);if(!n)return '';
-      const pct=n.now?Math.min(100,Math.max(0,Math.round((t-n.now.s)/(n.now.e-n.now.s)*100))):0;
-      return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
-        (n.now?`<div class="gnow">עכשיו · ${hm(n.now.s)}–${hm(n.now.e)} · ${esc(n.now.t)}</div><div class="gbar"><i style="width:${pct}%"></i></div>`:'<div class="gnow">אין מידע על התוכנית הנוכחית</div>')+
-        n.next.map(p=>`<div class="gnext"><b>הבא · ${hm(p.s)}</b>${esc(p.t)}${recBtn(c,i,p)}</div>`).join('')+'</div>'}).join('')
-      +'<p class="info">לחיצה על שם ערוץ עוברת אליו. לוח מלא להיום ולמחר בלשוניות למעלה.</p>';
+    let hero='';
+    if(curIdx>=0){
+      const {key,c}=list[curIdx],n=nowNext(key),rc=c&&c.url?c:current;
+      const up=n&&n.next.length?'<div class="gsec">הבא בערוץ הזה</div>'+n.next.map(p=>`<div class="gup"><b>${hm(p.s)}</b><span class="gut">${esc(p.t)}</span>${recBtn(rc,curIdx,p)}</div>`).join(''):'';
+      hero='<div class="ghero"><div class="gkick">'+(c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'')+`● עכשיו ב${esc(c.he||c.name)}</div>`+
+        (n&&n.now?`<div class="gt">${esc(n.now.t)}</div><div class="gmeta">${hm(n.now.s)}–${hm(n.now.e)}</div><div class="gbar big"><i style="width:${pctOf(n.now)}%"></i></div><div class="gleft">${leftTxt(n.now)} · מסתיים ב־${hm(n.now.e)}</div>`
+          :n&&n.next[0]?`<div class="gt">${esc(n.next[0].t)}</div><div class="gmeta">מתחיל ב־${hm(n.next[0].s)}</div>`
+          :'<div class="gt">אין מידע על התוכנית הנוכחית</div>')+'</div>'+up;
+    }else if(current){
+      hero=`<div class="ghero"><div class="gkick">● ${esc(current.he||current.name)}</div><div class="gt">אין לוח שידורים לערוץ הזה</div><div class="gmeta">מה משודר עכשיו בערוצים האחרים, למטה.</div></div>`;
+    }
+    const others=list.map((x,i)=>({...x,i})).filter(x=>x.i!==curIdx).map(({key,c,i})=>{const n=nowNext(key);if(!n)return '';
+      return `<div class="grow" data-g="${i}"><div class="grh"><b translate="no">${esc(c.he||c.name)}</b>${n.now?`<span>עד ${hm(n.now.e)} · ${leftTxt(n.now)}</span>`:''}</div>`+
+        (n.now?`<div class="grt">${esc(n.now.t)}</div><div class="gbar"><i style="width:${pctOf(n.now)}%"></i></div>`:'<div class="grt">אין מידע על התוכנית הנוכחית</div>')+
+        (n.next[0]?`<div class="grn">הבא · ${hm(n.next[0].s)} · ${esc(n.next[0].t)}</div>`:'')+'</div>'}).join('');
+    $('glist').innerHTML=hero+(others?`<div class="gsec">${curIdx>=0?'מה משודר עכשיו בערוצים האחרים':'מה משודר עכשיו'}</div>`+others:'')
+      +'<p class="info">לחיצה על ערוץ עוברת אליו. רוצים לדפדף? לוח מלא להיום ולמחר בלשוניות למעלה.</p>';
   }else{
     // Midnight in Jerusalem (absolute time), today + guideDay days.
     const jp={};new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(t).forEach(x=>jp[x.type]=+x.value);
     const jOffset=Date.UTC(jp.year,jp.month-1,jp.day,jp.hour,jp.minute,jp.second)-Math.floor(t/1000)*1000;
     const from=Date.UTC(jp.year,jp.month-1,jp.day)-jOffset+guideDay*24*3600e3;
     const to=from+24*3600e3;
-    $('glist').innerHTML=list.map(({key,c},i)=>{
+    const ordered=list.map((x,i)=>({...x,i})).sort((a,b)=>(b.key===curKey)-(a.key===curKey));
+    $('glist').innerHTML=ordered.map(({key,c,i})=>{
       const ps=(guide[key]||[]).filter(p=>p.e>from&&p.s<to);
       if(!ps.length)return '';
-      return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
-        ps.map(p=>`<div class="gday${p.s<=t&&t<p.e?' now':''}"><b>${hm(p.s)}–${hm(p.e)}</b>${esc(p.t)}${p.s<=t&&t<p.e?' · עכשיו':''}${recBtn(c,i,p)}</div>`).join('')+'</div>'}).join('')
+      const isCur=key===curKey;
+      return `<div class="gch${isCur?' cur':''}"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}${isCur?'<span class="gtag">● הערוץ שאתם רואים</span>':''}</h3>`+
+        ps.map(p=>{const isNow=p.s<=t&&t<p.e;return `<div class="gday${isNow?' now':p.e<=t?' past':''}"><b>${hm(p.s)}–${hm(p.e)}</b>${esc(p.t)}${isNow?` · עכשיו · ${leftTxt(p)}`:''}${recBtn(c,i,p)}${isNow?`<div class="gbar"><i style="width:${pctOf(p)}%"></i></div>`:''}</div>`}).join('')+'</div>'}).join('')
       ||'<p class="info">אין לוח שידורים ליום הזה כרגע.</p>';
   }
-  $('glist').onclick=e=>{const rb=e.target.closest('[data-rc]');if(rb){const c=list[+rb.dataset.rc].c;recAdd(c,+rb.dataset.rs-120000,Math.ceil((+rb.dataset.re-+rb.dataset.rs)/60000)+7,(c.he||c.name)+' - '+rb.dataset.rt);rb.textContent='✓ תוזמן';rb.disabled=true;return}
+  $('glist').onclick=e=>{const rb=e.target.closest('[data-rc]');if(rb){const c0=list[+rb.dataset.rc].c,c=c0&&c0.url?c0:current;if(!c)return;recAdd(c,+rb.dataset.rs-120000,Math.ceil((+rb.dataset.re-+rb.dataset.rs)/60000)+7,(c.he||c.name)+' - '+rb.dataset.rt);rb.textContent='✓ תוזמן';rb.disabled=true;return}
   const h=e.target.closest('[data-g]');const c=h&&list[+h.dataset.g].c;if(c&&c.url){closeGuide();pick(c)}};
+  box.scrollTop=st;
 }
+let guideTimer=0;
 async function openGuide(){
+  guideDay='now';
   $('guide').hidden=false;$('glist').innerHTML='<p class="info">טוען את לוח השידורים…</p>';$('gclose').focus();
   await loadGuide();
   if(!guide){$('glist').innerHTML='<p class="info">לא הצלחנו לטעון את לוח השידורים כרגע. נסו שוב מאוחר יותר.</p>';return}
   renderGuide();
+  clearInterval(guideTimer);guideTimer=setInterval(()=>{if(!$('guide').hidden&&guide&&!document.hidden){renderGuide(true);if(current)$('nprog').textContent=progLine(current)}},30000);
 }
 document.querySelectorAll('[data-gday]').forEach(b=>b.onclick=()=>{guideDay=b.dataset.gday==='now'?'now':+b.dataset.gday;if(guide)renderGuide()});
-function closeGuide(){$('guide').hidden=true;$('gd').focus()}
+function closeGuide(){$('guide').hidden=true;clearInterval(guideTimer);$('gd').focus()}
 $('gd').onclick=openGuide;$('gclose').onclick=closeGuide;
 $('guide').onclick=e=>{if(e.target===$('guide'))closeGuide()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('guide').hidden)closeGuide()});
