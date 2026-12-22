@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Single mako.co.il channel on purpose (2026-12-22): the workflow grab step
-     only needs to pass quickly; scripts/build-epg.mjs fetches the real guide
-     directly from freetv.tv. yes.co.il blocks datacenter IPs, so listing its
-     20 channels here made the grab step stall/fail before conversion. -->
+<!-- Single mako.co.il channel on purpose (2026-12-22): mako answers from
+     GitHub Actions, while freetv.tv and yes.co.il block datacenter IPs
+     (that is what failed run #7). scripts/build-epg.mjs parses this
+     guide.xml and fetches the rest itself from several fallbacks
+     (epgshare01 IL1, freetv.tv, mako/i24 directly, yes.co.il, top-tv),
+     so the grab step only needs this one proven channel to pass quickly. -->
 <channels>
   <channel site="mako.co.il" site_id="#" lang="he" xmltv_id="Keshet12.il@SD">קשת 12</channel>
 </channels>
