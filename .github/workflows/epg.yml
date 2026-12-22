@@ -45,5 +45,3 @@ jobs:
             git commit -m "Update TV guide (epg.json)"
             git push
           fi
-defaults:
-  
