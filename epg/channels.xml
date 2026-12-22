@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Israeli channels for the radio/TV app guide.
+     site_id values verified 2026-12-22 against iptv-org/epg sites/yes.co.il
+     (174 channels; xmltv_id is empty there, so we use our own stable slugs,
+     which scripts/build-epg.mjs and tv/index.html both understand).
+     mako.co.il also carries Keshet 12 (xmltv_id Keshet12.il@SD) as a backup
+     source; it is not listed here to avoid duplicate programmes. -->
+<channels>
+  <channel site="yes.co.il" site_id="CH30" lang="he" xmltv_id="kan11">כאן 11</channel>
+  <channel site="yes.co.il" site_id="CH34" lang="he" xmltv_id="keshet12">קשת 12</channel>
+  <channel site="yes.co.il" site_id="CH36" lang="he" xmltv_id="channel13">רשת 13</channel>
+  <channel site="yes.co.il" site_id="PT92" lang="he" xmltv_id="now14">עכשיו 14</channel>
+  <channel site="yes.co.il" site_id="CN28" lang="he" xmltv_id="i24he">i24NEWS עברית</channel>
+  <channel site="yes.co.il" site_id="TV89" lang="he" xmltv_id="knesset">ערוץ הכנסת</channel>
+  <channel site="yes.co.il" site_id="CH57" lang="he" xmltv_id="kanedu">כאן חינוכית</channel>
+  <channel site="yes.co.il" site_id="CH32" lang="he" xmltv_id="makan33">מכאן 33</channel>
+  <channel site="yes.co.il" site_id="TV50" lang="he" xmltv_id="channel9">ערוץ 9</channel>
+  <channel site="yes.co.il" site_id="PT30" lang="he" xmltv_id="hidabroot">הידברות</channel>
+  <channel site="yes.co.il" site_id="PT26" lang="he" xmltv_id="sport5">ספורט 5</channel>
+  <channel site="yes.co.il" site_id="CH54" lang="he" xmltv_id="5plus">ספורט 5+</channel>
+  <channel site="yes.co.il" site_id="PT62" lang="he" xmltv_id="5live">ספורט 5 לייב</channel>
+  <channel site="yes.co.il" site_id="MU03" lang="he" xmltv_id="5gold">ספורט 5 גולד</channel>
+  <channel site="yes.co.il" site_id="CH56" lang="he" xmltv_id="5stars">ספורט 5 סטארס</channel>
+  <channel site="yes.co.il" site_id="CH55" lang="he" xmltv_id="5sport4k">ספורט 5 4K</channel>
+  <channel site="yes.co.il" site_id="TR01" lang="he" xmltv_id="one">ONE</channel>
+  <channel site="yes.co.il" site_id="CH58" lang="he" xmltv_id="one2">ONE 2</channel>
+  <channel site="yes.co.il" site_id="TA05" lang="he" xmltv_id="junior">ג׳וניור</channel>
+  <channel site="yes.co.il" site_id="CH79" lang="he" xmltv_id="musicil">מיוזיק</channel>
+</channels>
