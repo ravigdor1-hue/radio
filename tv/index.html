@@ -206,7 +206,7 @@ footer a{color:var(--ink)}
 .gch h3 img{height:26px;width:40px;object-fit:contain;background:#fff;border-radius:4px;padding:2px}
 .gnow{font-weight:500}
 .gbar{height:4px;background:var(--line);border-radius:2px;margin:6px 0}.gbar i{display:block;height:100%;background:var(--acc);border-radius:2px}
-.gnext{color:var(--mute);font-size:14px;margin-top:2px}.gnext b{color:var(--ink);font-weight:500;margin-inline-end:6px}
+.gnext{color:var(--mute);font-size:14px;margin-top:2px}.gnext b{color:var(--ink);font-weight:500;margin-inline-end:6px}.gtabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.gtabs .btn.on{background:var(--acc);color:#fff}.gday{color:var(--mute);font-size:14px;margin-top:2px}.gday b{color:var(--ink);font-weight:500;margin-inline-end:6px}.gday.now{color:var(--ink);font-weight:600}
 .nprog{font-size:14px;color:var(--ink)}
 .sortbar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}
 .card .mv{display:none;gap:6px}
@@ -280,7 +280,7 @@ footer a{color:var(--ink)}
   רשימות הערוצים מגיעות מהמאגר הציבורי <a href="https://github.com/iptv-org/iptv">iptv-org</a>, שאוסף קישורים לשידורים שפורסמו בגלוי ברשת. חלק מהערוצים חסומים מחוץ למדינתם או מפסיקים לעבוד מדי פעם, וזה תקין. האפליקציה לא מאחסנת אף שידור.
 </footer>
 
-<div class="sheet" id="guide" hidden><div role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="shd"><h2 id="gtitle">לוח שידורים</h2><button class="btn" id="gclose">סגירה</button></div><div id="glist"></div></div></div>
+<div class="sheet" id="guide" hidden><div role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="shd"><h2 id="gtitle">לוח שידורים</h2><button class="btn" id="gclose">סגירה</button></div><div class="gtabs"><button class="btn on" data-gday="now">עכשיו והבא</button><button class="btn" data-gday="0">היום</button><button class="btn" data-gday="1">מחר</button><span class="sub" id="gupd"></span></div><div id="glist"></div></div></div>
 
 <div class="inst" id="inst" hidden><p id="instT">התקינו את מרכז המדיה כאפליקציה בטלפון</p><button id="instB">התקנה</button><button id="instX" aria-label="סגור" style="background:transparent;color:inherit;padding:0 10px">✕</button></div>
 
@@ -764,37 +764,76 @@ $('cpick').onclick=()=>window.WorldPick&&WorldPick.open(pickOpts(),country);
 $('globeBtn').onclick=()=>window.WorldPick&&WorldPick.globe(pickOpts());
 fillCountries();if(region&&region.key)loadRegion();
 
-// --- TV guide (now and next), from freetv.tv's public programme data
+// --- TV guide: our own epg.json (yes.co.il via iptv-org/epg, rebuilt twice a day by
+// GitHub Actions and cached by the service worker for offline use), with freetv.tv's
+// public programme data as a fallback if epg.json is missing or stale.
 const EPG={'Kan11.il@SD':3370462,'Keshet12.il@SD':3340020,'Channel13.il@SD':3328044,'Now14.il@SD':3457869,'KnessetChannel.il@SD':3362990,'KanEducational.il@SD':3370497,'Makan33.il@SD':3371021};
-let guide=null,guideAt=0,guideBusy=null;
+// slug in epg.json -> Hebrew channel name in the app (see IL above)
+const EPG_HE={kan11:'כאן 11',keshet12:'קשת 12',channel13:'רשת 13',now14:'עכשיו 14',i24he:'i24NEWS עברית',knesset:'ערוץ הכנסת',kanedu:'כאן חינוכית',makan33:'מכאן 33',channel9:'ערוץ 9',hidabroot:'הידברות',sport5:'ספורט 5','5plus':'ספורט 5+','5live':'ספורט 5 לייב','5gold':'ספורט 5 גולד','5stars':'ספורט 5 סטארס','5sport4k':'ספורט 5 4K',one:'ONE',one2:'ONE 2',junior:'ג׳וניור',musicil:'מיוזיק'};
+let guide=null,guideAt=0,guideBusy=null,guideUpdated=null,guideDay='now';
 const hm=d=>new Date(d).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'});
+const guideKey=c=>{if(!c||!guide)return null;const slug=Object.keys(EPG_HE).find(k=>guide[k]&&(EPG_HE[k]===c.he||EPG_HE[k]===c.name));return slug||(guide[c.id]?c.id:null)};
 function loadGuide(){
   if(guide&&Date.now()-guideAt<15*60e3)return Promise.resolve(guide);
   if(guideBusy)return guideBusy;
-  const now=Date.now(),iso=t=>new Date(t).toISOString().slice(0,16)+'Z';
-  const since=iso(now-6*3600e3),till=iso(now+30*3600e3);
-  guideBusy=Promise.allSettled(Object.entries(EPG).map(([id,live])=>
-    fetch(`https://web.freetv.tv/api/products/lives/programmes?liveId[]=${live}&since=${encodeURIComponent(since)}&till=${encodeURIComponent(till)}&lang=HEB&platform=BROWSER`)
-      .then(r=>r.json()).then(a=>[id,(Array.isArray(a)?a:[]).filter(x=>x.since&&x.till).map(x=>({t:x.title||'',s:Date.parse(x.since),e:Date.parse(x.till)})).sort((x,y)=>x.s-y.s)])))
-    .then(rs=>{const g={};rs.forEach(r=>{if(r.status==='fulfilled'&&r.value[1].length)g[r.value[0]]=r.value[1]});guideBusy=null;if(Object.keys(g).length){guide=g;guideAt=Date.now()}if(current)$('nprog').textContent=progLine(current);return guide});
+  guideBusy=fetch('../epg.json').then(r=>r.ok?r.json():null).then(j=>{
+    const fresh=j&&j.updated&&Date.now()-Date.parse(j.updated)<36*3600e3;
+    const chans=j&&j.channels?Object.entries(j.channels).filter(([,c])=>c&&Array.isArray(c.programmes)&&c.programmes.length):[];
+    if(fresh&&chans.length>=4){guide={};chans.forEach(([id,c])=>guide[id]=c.programmes);guideUpdated=Date.parse(j.updated);guideAt=Date.now();guideBusy=null;if(current)$('nprog').textContent=progLine(current);return guide}
+    return loadGuideFallback();
+  }).catch(()=>loadGuideFallback());
   return guideBusy;
 }
-function nowNext(id){const a=guide&&guide[id];if(!a)return null;const t=Date.now();const i=a.findIndex(p=>p.s<=t&&t<p.e);return i<0?{now:null,next:a.filter(p=>p.s>t).slice(0,3)}:{now:a[i],next:a.slice(i+1,i+4)}}
-function progLine(c){const n=c&&c.id&&nowNext(c.id);return n&&n.now?`עכשיו: ${n.now.t} · עד ${hm(n.now.e)}`:''}
+function loadGuideFallback(){
+  const now=Date.now(),iso=t=>new Date(t).toISOString().slice(0,16)+'Z';
+  const since=iso(now-6*3600e3),till=iso(now+30*3600e3);
+  return Promise.allSettled(Object.entries(EPG).map(([id,live])=>
+    fetch(`https://web.freetv.tv/api/products/lives/programmes?liveId[]=${live}&since=${encodeURIComponent(since)}&till=${encodeURIComponent(till)}&lang=HEB&platform=BROWSER`)
+      .then(r=>r.json()).then(a=>[id,(Array.isArray(a)?a:[]).filter(x=>x.since&&x.till).map(x=>({t:x.title||'',s:Date.parse(x.since),e:Date.parse(x.till)})).sort((x,y)=>x.s-y.s)])))
+    .then(rs=>{const g={};rs.forEach(r=>{if(r.status==='fulfilled'&&r.value[1].length)g[r.value[0]]=r.value[1]});guideBusy=null;if(Object.keys(g).length){guide=g;guideAt=Date.now();guideUpdated=null}if(current)$('nprog').textContent=progLine(current);return guide});
+}
+function nowNext(key){const a=guide&&guide[key];if(!a)return null;const t=Date.now();const i=a.findIndex(p=>p.s<=t&&t<p.e);return i<0?{now:null,next:a.filter(p=>p.s>t).slice(0,3)}:{now:a[i],next:a.slice(i+1,i+4)}}
+function progLine(c){const n=nowNext(guideKey(c));return n&&n.now?`עכשיו: ${n.now.t} · עד ${hm(n.now.e)}`:''}
+function guideChans(){
+  const slugs=Object.keys(EPG_HE).filter(k=>guide&&guide[k]);
+  if(slugs.length)return slugs.map(k=>({key:k,c:israel.find(c=>c.he===EPG_HE[k])||{name:EPG_HE[k],he:EPG_HE[k]}}));
+  return Object.keys(EPG).filter(id=>guide&&guide[id]).map(id=>({key:id,c:israel.find(c=>c.id===id)||{id,name:id.split('.')[0]}}));
+}
+function recBtn(c,i,p){return recOk()&&c.url&&p.s>Date.now()?`<button class="grec" data-rc="${i}" data-rs="${p.s}" data-re="${p.e}" data-rt="${esc(p.t)}">⏺ הקלטה</button>`:''}
+function renderGuide(){
+  const list=guideChans(),t=Date.now();
+  $('gupd').textContent=guideUpdated?`עודכן לאחרונה: ${new Date(guideUpdated).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}`:'';
+  document.querySelectorAll('[data-gday]').forEach(b=>b.classList.toggle('on',b.dataset.gday===String(guideDay)));
+  if(guideDay==='now'){
+    $('glist').innerHTML=list.map(({key,c},i)=>{const n=nowNext(key);if(!n)return '';
+      const pct=n.now?Math.min(100,Math.max(0,Math.round((t-n.now.s)/(n.now.e-n.now.s)*100))):0;
+      return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
+        (n.now?`<div class="gnow">עכשיו · ${hm(n.now.s)}–${hm(n.now.e)} · ${esc(n.now.t)}</div><div class="gbar"><i style="width:${pct}%"></i></div>`:'<div class="gnow">אין מידע על התוכנית הנוכחית</div>')+
+        n.next.map(p=>`<div class="gnext"><b>הבא · ${hm(p.s)}</b>${esc(p.t)}${recBtn(c,i,p)}</div>`).join('')+'</div>'}).join('')
+      +'<p class="info">לחיצה על שם ערוץ עוברת אליו. לוח מלא להיום ולמחר בלשוניות למעלה.</p>';
+  }else{
+    // Midnight in Jerusalem (absolute time), today + guideDay days.
+    const jp={};new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(t).forEach(x=>jp[x.type]=+x.value);
+    const jOffset=Date.UTC(jp.year,jp.month-1,jp.day,jp.hour,jp.minute,jp.second)-Math.floor(t/1000)*1000;
+    const from=Date.UTC(jp.year,jp.month-1,jp.day)-jOffset+guideDay*24*3600e3;
+    const to=from+24*3600e3;
+    $('glist').innerHTML=list.map(({key,c},i)=>{
+      const ps=(guide[key]||[]).filter(p=>p.e>from&&p.s<to);
+      if(!ps.length)return '';
+      return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
+        ps.map(p=>`<div class="gday${p.s<=t&&t<p.e?' now':''}"><b>${hm(p.s)}–${hm(p.e)}</b>${esc(p.t)}${p.s<=t&&t<p.e?' · עכשיו':''}${recBtn(c,i,p)}</div>`).join('')+'</div>'}).join('')
+      ||'<p class="info">אין לוח שידורים ליום הזה כרגע.</p>';
+  }
+  $('glist').onclick=e=>{const rb=e.target.closest('[data-rc]');if(rb){const c=list[+rb.dataset.rc].c;recAdd(c,+rb.dataset.rs-120000,Math.ceil((+rb.dataset.re-+rb.dataset.rs)/60000)+7,(c.he||c.name)+' - '+rb.dataset.rt);rb.textContent='✓ תוזמן';rb.disabled=true;return}
+  const h=e.target.closest('[data-g]');const c=h&&list[+h.dataset.g].c;if(c&&c.url){closeGuide();pick(c)}};
+}
 async function openGuide(){
   $('guide').hidden=false;$('glist').innerHTML='<p class="info">טוען את לוח השידורים…</p>';$('gclose').focus();
   await loadGuide();
-  const chans=Object.keys(EPG).map(id=>israel.find(c=>c.id===id)||{id,name:id.split('.')[0]});
-  if(!guide){$('glist').innerHTML='<p class="info">לא הצלחנו לטעון את לוח השידורים כרגע. ייתכן שהשירות שממנו הוא מגיע חוסם גישה. נסו שוב מאוחר יותר.</p>';return}
-  const t=Date.now();
-  $('glist').innerHTML=chans.map((c,i)=>{const n=nowNext(c.id);if(!n)return '';
-    const pct=n.now?Math.round((t-n.now.s)/(n.now.e-n.now.s)*100):0;
-    return `<div class="gch"><h3 data-g="${i}" translate="no">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(c.he||c.name)}</h3>`+
-      (n.now?`<div class="gnow">${hm(n.now.s)} · ${esc(n.now.t)}</div><div class="gbar"><i style="width:${pct}%"></i></div>`:'<div class="gnow">אין מידע על התוכנית הנוכחית</div>')+
-      n.next.map(p=>`<div class="gnext"><b>${hm(p.s)}</b>${esc(p.t)}${recOk()&&c.url?`<button class="grec" data-rc="${i}" data-rs="${p.s}" data-re="${p.e}" data-rt="${esc(p.t)}">⏺ הקלטה</button>`:''}</div>`).join('')+'</div>'}).join('')+'<p class="info">לוח השידורים זמין לערוצים 11, 12, 13, 14, הכנסת, החינוכית ומכאן 33.</p>';
-  $('glist').onclick=e=>{const rb=e.target.closest('[data-rc]');if(rb){const c=chans[+rb.dataset.rc];recAdd(c,+rb.dataset.rs-120000,Math.ceil((+rb.dataset.re-+rb.dataset.rs)/60000)+7,(c.he||c.name)+' - '+rb.dataset.rt);rb.textContent='✓ תוזמן';rb.disabled=true;return}
-  const h=e.target.closest('[data-g]');const c=h&&chans[+h.dataset.g];if(c&&c.url){closeGuide();pick(c)}};
+  if(!guide){$('glist').innerHTML='<p class="info">לא הצלחנו לטעון את לוח השידורים כרגע. נסו שוב מאוחר יותר.</p>';return}
+  renderGuide();
 }
+document.querySelectorAll('[data-gday]').forEach(b=>b.onclick=()=>{guideDay=b.dataset.gday==='now'?'now':+b.dataset.gday;if(guide)renderGuide()});
 function closeGuide(){$('guide').hidden=true;$('gd').focus()}
 $('gd').onclick=openGuide;$('gclose').onclick=closeGuide;
 $('guide').onclick=e=>{if(e.target===$('guide'))closeGuide()};
