@@ -778,6 +778,12 @@ function setMedia(it){
   if(!('mediaSession' in navigator))return;
   try{navigator.mediaSession.metadata=new MediaMetadata({title:it.name,artist:it.artist||'הנגן שלי',artwork:it.cover?[{src:it.cover,sizes:'160x160',type:'image/jpeg'}]:[{src:'../appicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
 }
+// Android app: tell it what plays, so the app stays awake and shows media controls while in the background (screen off, other app)
+window.appBgKind='player';
+{const rep=()=>{if(!window.appBgNow)return;const it=items[cur],m=media();appBgNow(it&&m&&!m.paused&&!window.appBgAway?{url:'local:'+it.id,title:it.name,sub:it.artist||'הנגן שלי',kind:'player',nox:1}:null)};
+ for(const el of [au,$('vd')])for(const ev of ['playing','pause','emptied'])el.addEventListener(ev,rep);
+ addEventListener('appbgout',()=>{try{media().pause()}catch(e){}});
+ window.appMediaToggle=()=>{const m=media();if(m.paused)m.play().catch(()=>{});else m.pause()};}
 if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);
   h('seekbackward',()=>{media().currentTime-=10});h('seekforward',()=>{media().currentTime+=10});
