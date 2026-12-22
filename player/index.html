@@ -110,6 +110,7 @@ body.hasmini main{padding-bottom:96px}
 .stage.lyron .lyr p{font-size:23px}section:has(.stage.lyron) .opt{min-height:44px;font-size:11px}section:has(.stage.lyron) .opt i{font-size:15px}section:has(.stage.lyron) .card{padding:10px 14px}section:has(.stage.lyron) .seek{margin:6px 0 2px}section:has(.stage.lyron) .opts{margin-top:8px;gap:6px}.stage.lyron .lyr.plain p{font-size:18px}
 .lyr{position:absolute;inset:0;background:linear-gradient(#05070bd9,#05070bf2);overflow-y:auto;padding:30% 18px;text-align:center;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
+.lyr p,.trl p{unicode-bidi:plaintext}
 .lyr p.on{color:#fff;transform:scale(1.04)}
 .lyr p.done{color:#ffffff99}
 body.noscroll{overflow:hidden}
@@ -126,7 +127,8 @@ body.lfon .pctl .ctl,body.vfon .pctl .ctl{margin:0}body.lfon .pctl .rb,body.vfon
 .stage{touch-action:pan-y}
 .stage.lyrfull{position:fixed!important;inset:0 0 var(--pch,190px) 0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
 .stage.lyrfull .lyr{inset:0 0 50% 0;padding:22% 18px;background:#05070b}.stage.lyrfull.lone .lyr{inset:0}.stage.lyrfull .lyr p{font-size:22px}
-.stage.lyrfull .trp,.stage.lyrfull #trbtn,.stage.lyrfull #subbtn{display:none!important}
+.stage.lyrfull .trp,.stage.lyrfull #subbtn{display:none!important}
+.stage.lyrfull #trbtn{top:max(10px,env(safe-area-inset-top));inset-inline:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
 .stage.lyrfull .art,.stage.lyrfull video,.stage.lyrfull #yt{visibility:hidden}.stage.lyrfull{background:#05070b!important}
 .stage.lyrfull .trlang{top:max(10px,env(safe-area-inset-top))}
 .stage.lyrfull .lfbtn{top:max(10px,env(safe-area-inset-top));bottom:auto;inset-inline-start:auto;inset-inline-end:10px;font-size:15px}
@@ -183,7 +185,7 @@ body.lfon .pctl .ctl,body.vfon .pctl .ctl{margin:0}body.lfon .pctl .rb,body.vfon
 .pick input.q{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;margin-bottom:8px}
 .lh .acts{display:flex;gap:6px;align-items:center}.lh button.addsongs{background:var(--acc);color:var(--on-acc,#fff);border-radius:16px;min-height:34px;padding:0 12px;font-weight:500}
 .it button.pa{color:var(--acc);font-size:18px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:1100;max-width:90vw}
 
 /* Android app floating window: only the picture / cover */
 body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important}body.apppip .stage>button,body.apppip .stage>select{display:none!important}
@@ -663,36 +665,74 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!windo
   else if(pipOn&&document.pictureInPictureElement===$('pipv'))document.exitPictureInPicture().catch(()=>{})});
 
 // ---------- Lyrics that follow the song (.lrc file, or looked up online by artist and title)
-function stageSize(){const on=!$('lyr').hidden,has=on&&lyr&&!lyr.none&&!lyrHeb();$('trlang').hidden=!(on&&lyr&&!lyr.none&&(has&&trShow||lfOn));$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!(on&&lyr&&!lyr.none);if(!on&&lfOn)lfSet(false);
-  $('trbtn').hidden=!has;$('trbtn').classList.toggle('on',trShow);$('trbtn').setAttribute('aria-pressed',trShow);
-  const sh=has&&trShow;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);if(sh)trLoad()}
+function stageSize(){const on=!$('lyr').hidden,words=on&&!!lyr&&!lyr.none,has=words&&!lyrHeb();if(!on&&lfOn){lfSet(false);return}
+  // The translation takes room only when it is switched on and this song has one; otherwise the words get the whole screen
+  const ready=has&&trReady(),bad=has&&trBad===trKey();
+  $('trlang').hidden=!(words&&(has?trShow:lfOn));$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!words;
+  const b=$('trbtn');b.hidden=!has;b.classList.toggle('on',trShow&&!bad);b.setAttribute('aria-pressed',trShow&&!bad);
+  const bt=trShow&&bad?'🌐 אין תרגום':trShow&&has&&!ready?'🌐 מתרגם…':'🌐 תרגום';if(b.textContent!==bt)b.textContent=bt;
+  const sh=has&&trShow&&!bad&&!lfOn;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);
+  const split=lfOn&&trShow&&ready,lone=lfOn&&!split,moved=$('stage').classList.contains('lone')!==lone;
+  $('stage').classList.toggle('lone',lone);$('trl').hidden=!split;if(split)lfTr(lyrIdx);if(moved)lyrCenter();
+  if(has&&trShow&&!bad)trLoad()}
 // ---------- Translation of the lyrics into Hebrew, line by line, in step with the song (Google Translate)
 var TL=store.get('trl',window.appLang&&appLang!=='he'?appLang:'iw');
-let trShow=store.get('trShow',false),tr=null,trFor=null;const trCache=store.get('trc2',{});
+let trShow=store.get('trShow',false),tr=null,trFor=null;const trCache=store.get('trc3',{});try{localStorage.removeItem('pl.trc2')}catch(e){}
 const lyrLines=()=>!lyr||lyr.none?[]:lyr.lines?lyr.lines.map(l=>l.x):lyr.plain.split(/\n/);
 function lyrHeb(){if(TL!=='iw')return false;const t=lyrLines().join(' ');const h=(t.match(/[\u0590-\u05ff]/g)||[]).length,a=(t.match(/[A-Za-z\u0400-\u04ff\u0600-\u06ff]/g)||[]).length;return h>a}
-async function trLoad(){const it=items[cur];if(!it||!lyr||lyr.none)return;const key=it.id+':'+TL+':'+lyrLines().length;if(trFor===key)return;trFor=key;tr=trCache[key]||null;
-  if(tr){trShowLine(lyrIdx);return}
+// Identifies the words on screen (song, language and the text itself), so a translation is never shown against other lyrics
+function trKey(){const it=items[cur];if(!it||!lyr||lyr.none)return '';let h=5381;for(const c of lyrLines().join('\n'))h=(h*33^c.codePointAt(0))>>>0;return it.id+':'+TL+':'+h.toString(36)}
+const trReady=()=>!!tr&&trFor===trKey();
+let trBad=null; // key of the lyrics that turned out to have no translation
+// Every phrase is sent as its own item and comes back as its own item, so each translation stays on its line and its time
+async function trAsk(list,sl,client){const r=await fetch('https://translate.googleapis.com/translate_a/t?client='+client+'&sl='+sl+'&tl='+TL+list.map(x=>'&q='+encodeURIComponent(x)).join(''));
+  if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!Array.isArray(j)||j.length!==list.length)throw new Error('count');
+  return j.map(x=>Array.isArray(x)?{x:String(x[0]||''),l:x[1]}:{x:String(x||''),l:sl})}
+async function trTry(list,sl){let err;for(let n=0;n<4;n++){if(n)await new Promise(r=>setTimeout(r,700*2**n));try{return await trAsk(list,sl,n%2?'gtx':'dict-chrome-ex')}catch(e){err=e}}throw err}
+async function trMany(list,sl,on){let part=[],len=0;const run=async()=>{if(!part.length)return;const p=part;part=[];len=0;(await trTry(p,sl)).forEach((o,k)=>on(p[k],o))};
+  for(const x of list){const n=encodeURIComponent(x).length+3;if(part.length&&len+n>4000)await run();part.push(x);len+=n}await run()}
+// Backing vocals in brackets are translated apart from the main line, so they don't spoil its sentence
+const trBr=/\(([^()]*)\)/g;
+function trSplit(x){const br=[...x.matchAll(trBr)].map(m=>m[1].trim()).filter(Boolean),main=x.replace(trBr,' ').replace(/\s+/g,' ').trim();return{main,br,first:/^\s*\(/.test(x)}}
+// Shouts that a translator gets wrong when they stand alone
+const TR_CRY={oh:'או',ooh:'אוו',ohh:'אוו',ah:'אה',aah:'אה',uh:'אה',hey:'היי',yeah:'יה',yea:'יה',yo:'יו',woah:'וואו',whoa:'וואו',baby:'בייבי',la:'לה',na:'נה'};
+function trCry(x){if(TL!=='iw')return '';const w=x.toLowerCase().match(/[\p{L}']+/gu);return w&&!/\d/.test(x)&&w.every(k=>Object.hasOwn(TR_CRY,k))?x.replace(/[\p{L}']+/gu,k=>TR_CRY[k.toLowerCase()]):''}
+const trTidy=x=>x.replace(/[\u200b-\u200d\ufeff]/g,'').replace(TL==='iw'?/[\u0591-\u05bd\u05bf-\u05c7]/g:/$^/,'').replace(/\s+/g,' ').trim();
+async function trLoad(){const key=trKey();if(!key||trFor===key||trBad===key)return;trFor=key;tr=trCache[key]||null;
+  if(tr){stageSize();trShowLine(lyrIdx);return}
   $('trp').classList.toggle('plain',!!lyr.plain);$('trn').textContent='';$('trx').textContent='מתרגם…';
-  const src=lyrLines(),uniq=[...new Set(src.map(x=>x.trim()).filter(Boolean))],map={};
-  try{let chunk=[],len=0;const run=async()=>{if(!chunk.length)return;const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+TL+'&dt=t&q='+encodeURIComponent(chunk.join('\n')));const j=await r.json();
-      const out=(j[0]||[]).map(x=>x[0]||'').join('').split('\n');chunk.forEach((x,k)=>map[x]=(out[k]||'').trim());chunk=[];len=0};
-    for(const x of uniq){if(len+x.length>1200)await run();chunk.push(x);len+=x.length+1}await run();
-  }catch(e){if(trFor===key){trFor=null;$('trx').textContent='התרגום לא זמין כרגע (צריך חיבור לאינטרנט)'}return}
-  if(trFor!==key)return;tr=src.map(x=>map[x.trim()]||'');trCache[key]=tr;
-  const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc2',trCache);trShowLine(lyrIdx)}
-function trShowLine(i){if(lfOn)lfTr(i);if(!tr||$('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
+  const src=lyrLines(),parts=src.map(trSplit);
+  // A cut-off echo ("to my unborn" of "to my unborn child") is translated as the full phrase it repeats
+  const full=b=>{if(b.split(/\s+/).length<2)return b;const lb=b.toLowerCase()+' ';for(const m of parts){const l=m.main.toLowerCase(),i=(' '+l).lastIndexOf(' '+lb);if(i>=0&&/^[\p{L}']+[.!?,]?$/u.test(m.main.slice(i+lb.length)))return m.main.slice(i).replace(/[.!?,]$/,'')}return b};
+  parts.forEach(p=>p.ask=p.br.map(full));
+  const map=new Map(),lang={},say=x=>map.get(x)||'',uniq=[...new Set(parts.flatMap(p=>[p.main,...p.ask]))].filter(x=>/\p{L}/u.test(x));
+  const ask=uniq.filter(x=>{const c=trCry(x);if(c)map.set(x,c);return !c});let whole=true;
+  try{const seen={};await trMany(ask,'auto',(x,o)=>{map.set(x,trTidy(o.x));seen[x]=o.l;lang[o.l]=(lang[o.l]||0)+x.length});
+    // Short lines are sometimes taken for another language: ask again in the language of the song
+    const mainL=Object.keys(lang).sort((a,b)=>lang[b]-lang[a])[0];
+    const odd=ask.filter(x=>!say(x)||(mainL&&seen[x]!==mainL&&seen[x]!==TL&&x.split(/\s+/).length<4));
+    if(mainL&&mainL!==TL&&odd.length)await trMany(odd,mainL,(x,o)=>{const t=trTidy(o.x);if(t)map.set(x,t)}).catch(()=>{whole=false})
+  }catch(e){whole=false}
+  if(trFor!==key||trKey()!==key){if(trFor===key)trFor=null;return}
+  const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
+  if(!uniq.some(x=>say(x)&&!same(say(x),x))){trFor=null;trBad=key;stageSize();toast(whole?'אין תרגום זמין לשיר הזה':'התרגום לא זמין כרגע (צריך חיבור לאינטרנט)');return}
+  // A phrase with no translation stays in the original words, never on the line of another one
+  tr=parts.map((p,i)=>{if(!src[i].trim())return '';const m=say(p.main)||p.main,b=p.br.map((x,k)=>'('+(say(p.ask[k])||x)+')').join(' ');return (p.first?[b,m]:[m,b]).filter(Boolean).join(' ')});
+  if(whole){trCache[key]=tr;const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc3',trCache)}
+  stageSize();trShowLine(lyrIdx)}
+function trShowLine(i){if(!trReady())return;if(lfOn)lfTr(i);if($('trp').hidden)return;const P=$('trp');P.classList.toggle('plain',!!lyr.plain);
   if(lyr.plain){$('trn').textContent='';$('trx').textContent=tr.join('\n');return}
   $('trn').textContent=i>=0?(tr[i]||'♪'):'♪';$('trx').textContent=tr[i+1]||''}
-$('trbtn').onclick=e=>{e.stopPropagation();trShow=!trShow;store.set('trShow',trShow);stageSize();if(trShow)trShowLine(lyrIdx)};
+$('trbtn').onclick=e=>{e.stopPropagation();if(trShow&&trBad&&trBad===trKey())trBad=null;else{trShow=!trShow;trBad=null;store.set('trShow',trShow)}stageSize();if(trShow)trShowLine(lyrIdx)};
+addEventListener('online',()=>{if(trBad){trBad=null;stageSize()}});
 let lyrAsked=false,lyr=null,lyrIdx=-1,lyrNow='',lyrShow=store.get('lyrShow',false);
-const lyrCache=store.get('lyrc2',{});
+const lyrCache=store.get('lyrc3',{}),lyrOld=store.get('lyrc2',{}); // lyrc2: found before versions were matched by length; used only when offline
 // Lyrics sites often star out swear words (B***h). Put the real word back, so the lyrics and the translation match the song.
 const SWEAR='fuck fucks fucked fucker fuckers fucking fuckin motherfucker motherfuckers motherfucking motherfuckin shit shits shitty bullshit bitch bitches bitchin ass asses asshole assholes dick dicks pussy pussies damn hell hoe hoes crap bastard bastards cock cunt whore whores goddamn piss pissed'.split(' ');
 function uncensor(t){return String(t).replace(/[A-Za-z']*\*+[A-Za-z'*]*/g,w=>{const lw=w.toLowerCase();if(lw[0]==='*')return w;
   const hit=SWEAR.find(x=>x.length===lw.length&&[...lw].every((c,i)=>c==='*'||c===x[i]));if(!hit)return w;
   return w===w.toUpperCase()&&/[A-Z]{2}/.test(w)?hit.toUpperCase():/^[A-Z]/.test(w)?hit[0].toUpperCase()+hit.slice(1):hit})}
-function parseLrc(t){t=uncensor(t);const out=[];for(const line of String(t).split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const txt=line.replace(/\[[^\]]*\]/g,'').trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),x:txt})}return out.sort((a,b)=>a.t-b.t)}
+function parseLrc(t){t=uncensor(t);const out=[],off=(+(String(t).match(/\[offset:\s*([+-]?\d+)\s*\]/i)||[])[1]||0)/1000;for(const line of String(t).split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];const txt=line.replace(/\[[^\]]*\]|<\d+:\d+(?:[.:]\d+)?>/g,'').replace(/\s+/g,' ').trim();for(const m of tags)out.push({t:Math.max(0,+m[1]*60+parseFloat(m[2].replace(':','.'))-off),x:txt})}return out.sort((a,b)=>a.t-b.t)}
 function lyrRender(){const box=$('lyr');box.classList.remove('plain');
   const vv=items[cur]&&isVideo(items[cur]);
   if(!lyr){box.innerHTML='<p class="msg">מחפש מילים…</p>';if(vv){box.hidden=true;stageSize()}return}
@@ -705,24 +745,23 @@ function lyrTick(t){if(!lyr||!lyr.lines)return;let i=-1;for(let k=0;k<lyr.lines.
   if(i===lyrIdx)return;lyrIdx=i;lyrNow=i>=0?lyr.lines[i].x:'';trShowLine(i);if($('lyr').hidden)return;
   const ps=$('lyr').querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
   const p=ps[i],box=$('lyr');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
-// ---------- Lyrics full screen (portrait): the words on top, the translation below, half and half, both following the song
+function lyrCenter(){setTimeout(()=>{const box=$('lyr'),p=box.querySelector('p.on');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2})},60)}
+// ---------- Lyrics full screen (portrait): the words on top and the translation below, both following the song; with no translation the words fill the screen
 let lfOn=false,lfFor=null;
-function lfTr(i){const L=$('trl');if(!lfOn||!lyr||lyr.none)return;
-  if(!tr){if(lfFor!=='wait'){L.innerHTML='<p class="on">מתרגם…</p>';lfFor='wait'}return}
-  const key=trFor+':'+tr.length;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
+function lfTr(i){const L=$('trl');if(!lfOn||L.hidden||!trReady())return;
+  const key=trFor;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
   if(lyr.plain)return;const ps=L.querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
   const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight*0.12,behavior:'smooth'})}
 function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);document.body.classList.toggle('lfon',on);if(on)requestAnimationFrame(()=>st.style.setProperty('--pch',$('pctl').offsetHeight+'px'));
-  const lone=on&&lyrHeb();st.classList.toggle('lone',lone);$('trl').hidden=!on||lone;$('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';
-  if(on)$('trlang').hidden=false;
-  if(on){lfFor=null;if(!lone){trFor=null;trLoad();lfTr(lyrIdx)}try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'show'}).catch(()=>{})}catch(e){}}
-  else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});stageSize()}
-  const box=$('lyr'),p=box.querySelector('p.on');if(p)setTimeout(()=>box.scrollTo({top:p.offsetTop-box.clientHeight/2}),60)}
+  $('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';if(!on)st.classList.remove('lone');lfFor=null;stageSize();trShowLine(lyrIdx);
+  if(on){try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'show'}).catch(()=>{})}catch(e){}}
+  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  lyrCenter()}
 // Translation language (Hebrew, English, Arabic, Russian, Chinese, Hindi)
 function trDir(){const r=/^(iw|ar|he|fa|ur)/.test(TL);$('trl').dir=r?'rtl':'ltr';$('trp').dir=r?'rtl':'ltr'}
 $('trlang').value=[...$('trlang').options].some(o=>o.value===TL)?TL:'iw';trDir();
 $('trlang').onclick=e=>e.stopPropagation();
-$('trlang').onchange=()=>{TL=$('trlang').value;store.set('trl',TL);trDir();tr=null;trFor=null;lfFor=null;stageSize();if(lfOn){const lone=lyrHeb();$('stage').classList.toggle('lone',lone);$('trl').hidden=lone;if(!lone){trLoad();lfTr(lyrIdx)}}else if(trShow)trLoad()};
+$('trlang').onchange=()=>{TL=$('trlang').value;store.set('trl',TL);trDir();tr=null;trFor=null;trBad=null;lfFor=null;trShow=true;store.set('trShow',true);stageSize()};
 $('lfbtn').onclick=e=>{e.stopPropagation();lfSet(!lfOn)};
 /* Video full screen (with the player controls at the bottom) and swipe-to-seek on the screen */
 let vfOn=false;
@@ -756,19 +795,25 @@ async function loadLyrics(force){
   if(isVideo(it)){let w=0;while(!D()&&w<10){await new Promise(r=>setTimeout(r,1000));w++;if(items[cur]!==it)return}
     if(!D()||D()>15*60){lyr={none:true,notsong:true};lyrRender();return}}
   lyrRender();const want=it;
+  if(!isVideo(it))for(let w=0;!D()&&w<8;w++){await new Promise(r=>setTimeout(r,250));if(items[cur]!==it)return}
   const clean=s=>String(s||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/official (music )?video|official audio|lyrics?|קליפ רשמי|מילים/ig,'').replace(/\s+/g,' ').trim();
   let title=clean(it.name),artist=clean(it.artist);
   if(/ [-–] /.test(title)){const [a,b]=title.split(/ [-–] /).map(x=>x.trim());if(!artist||it.kind==='yt'){artist=a;title=b}}
   const okDur=x=>{const d=D();if(!d)return !isVideo(it);return x&&x.duration?Math.abs(x.duration-d)<=8:!isVideo(it)};
-  let res=null;
+  let res=null,off=false;
   try{
     if(artist){const q=new URLSearchParams({track_name:title,artist_name:artist});if(it.dur&&isFinite(it.dur)&&it.kind!=='yt')q.set('duration',Math.round(it.dur));
       const r=await fetch('https://lrclib.net/api/get?'+q);if(r.ok)res=await r.json();if(res&&!okDur(res))res=null}
-    if(!res||!(res.syncedLyrics||res.plainLyrics)){const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:[artist,title].filter(Boolean).join(' ')}));if(r.ok){const a=await r.json();const b=a.filter(okDur);res=b.find(x=>x.syncedLyrics)||b.find(x=>x.plainLyrics)||null}}
-  }catch(e){res=null}
+    if(!res||!res.syncedLyrics){const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({q:[artist,title].filter(Boolean).join(' ')}));if(r.ok){const a=await r.json();
+        // The version closest in length to this recording has the right times; the same title comes first
+        const nm=x=>clean(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),ttl=nm(title),own=x=>nm(x.trackName)===ttl?0:1,gap=x=>D()&&x.duration?Math.abs(x.duration-D()):99;
+        const b=a.filter(okDur).sort((x,y)=>own(x)-own(y)||gap(x)-gap(y));
+        const timed=b.find(x=>x.syncedLyrics&&(!(res&&res.plainLyrics)||!own(x)));res=timed||(res&&res.plainLyrics?res:b.find(x=>x.plainLyrics)||null)}}
+  }catch(e){if(!(res&&res.plainLyrics))res=null;off=true}
   if(items[cur]!==want)return;
+  if(off&&!res&&lyrOld[it.id]){lyr=lyrOld[it.id];lyrRender();return}
   lyr=res&&res.syncedLyrics?{lines:parseLrc(res.syncedLyrics)}:res&&res.plainLyrics?{plain:uncensor(res.plainLyrics)}:{none:true};
-  if(!lyr.none){lyrCache[it.id]=lyr;store.set('lyrc2',lyrCache)}lyrRender();
+  if(!lyr.none){lyrCache[it.id]=lyr;store.set('lyrc3',lyrCache);if(lyrOld[it.id]){delete lyrOld[it.id];store.set('lyrc2',lyrOld)}}lyrRender();
 }
 function setLyrShow(on){lyrShow=on;lyrAsked=on;store.set('lyrShow',on);$('lyr').hidden=!on;stageSize();$('olyr').classList.toggle('on',on);$('olyr').setAttribute('aria-pressed',on);if(on){if(!lyr)loadLyrics(true);else lyrRender()}}
 $('olyr').onclick=()=>{if(cur<0){toast('בחרו קודם שיר');return}setLyrShow(!lyrShow)};

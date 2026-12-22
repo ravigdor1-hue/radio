@@ -3,7 +3,7 @@
 /* In the Android app: favorites, settings and the player's library are also kept by the app itself, so they
    come back even if the page's storage was lost or the app was closed before the browser saved it. */
 (function(){var A=window.RadioTVApp;if(!A||!A.kvSet||!A.kvAll)return;
- var SKIP=/^(tv\.health|pl\.(lyrc2|trc2|tData|pos)|i18n\.|sub\.tr\.|wake\.st|app\.sleepAt)/;
+ var SKIP=/^(tv\.health|pl\.(lyrc2|lyrc3|trc2|trc3|tData|pos)|i18n\.|sub\.tr\.|wake\.st|app\.sleepAt)/;
  var LS=window.localStorage,P=Storage.prototype,set0=P.setItem,rm0=P.removeItem,pend={},t=0;
  function flush(){t=0;for(var k in pend){try{A.kvSet(k,pend[k])}catch(e){}}pend={}}
  function q(k,v){if(SKIP.test(k))return;pend[k]=v;if(!t)t=setTimeout(flush,800)}
@@ -144,7 +144,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.72';
+var VERSION='1.73';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
