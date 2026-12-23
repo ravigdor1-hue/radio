@@ -157,7 +157,33 @@ public class BgPlay extends Service {
         return START_NOT_STICKY;
     }
 
-    @Override public void onCreate() { super.onCreate(); inst = this; }
+    @Override public void onCreate() { super.onCreate(); inst = this; recWatch(true); }
+
+    // Another app records (WhatsApp voice message, keyboard dictation): pause while it records, then go on if we paused it.
+    private android.media.AudioManager.AudioRecordingCallback recCb;
+    private boolean recPaused = false;
+    private void recWatch(boolean on) {
+        if (Build.VERSION.SDK_INT < 24) return;
+        try {
+            android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+            if (!on) { if (recCb != null) am.unregisterAudioRecordingCallback(recCb); recCb = null; return; }
+            recCb = new android.media.AudioManager.AudioRecordingCallback() {
+                @Override public void onRecordingConfigChanged(java.util.List<android.media.AudioRecordingConfiguration> l) { recChanged(l != null && !l.isEmpty()); }
+            };
+            am.registerAudioRecordingCallback(recCb, new Handler(Looper.getMainLooper()));
+        } catch (Throwable ignored) {}
+    }
+    private void recChanged(boolean rec) {
+        if (rec && !recPaused) {
+            if (keeping && !keepPaused) { keepPaused = true; recPaused = true; pageCmd("pause"); readyUpdate(); log(this, "הקלטה באפליקציה אחרת: השהיה"); }
+            else if (playing && xp != null && xp.isPlaying()) { recPaused = true; xp.pause(); log(this, "הקלטה באפליקציה אחרת: השהיה"); }
+        } else if (!rec && recPaused) {
+            recPaused = false;
+            if (keeping && keepPaused) { keepPaused = false; pageCmd("play"); readyUpdate(); }
+            else if (playing && xp != null) xp.play();
+            log(this, "ההקלטה נגמרה: ממשיך לנגן");
+        }
+    }
 
     private boolean readItem() {
         try {
@@ -374,6 +400,7 @@ public class BgPlay extends Service {
     @Override public void onTaskRemoved(Intent root) { super.onTaskRemoved(root); fromKeep(this); }
 
     @Override public void onDestroy() {
+        recWatch(false);
         if (inst == this) inst = null;
         playing = false; keeping = false;
         locks(false);
