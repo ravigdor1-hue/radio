@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
     private final JSONArray pending = new JSONArray();
     private int nextId = 1;
     private Dlna dlna;
+    private Songs songs;
     private Bt bt;
     private final android.os.Handler sleepH = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable sleepRun = () -> {
@@ -148,6 +149,14 @@ public class MainActivity extends Activity {
             if (v == null) e.remove(k); else e.putString(k, v);
             e.apply();
         }
+        /** The player's songs and song list, kept as the app's own files (see Songs). */
+        @JavascriptInterface public boolean songStart(String id, double size) { return songs.start(id, (long) size); }
+        @JavascriptInterface public boolean songPut(String id, String b64) { return songs.put(id, b64); }
+        @JavascriptInterface public boolean songDone(String id, String type, double size) { return songs.done(id, type, (long) size); }
+        @JavascriptInterface public double songSize(String id) { return songs.size(id); }
+        @JavascriptInterface public void songDel(String id) { songs.del(id); }
+        @JavascriptInterface public boolean libSet(String json) { return songs.libSet(json); }
+        @JavascriptInterface public String libGet() { return songs.libGet(); }
         @JavascriptInterface public String kvAll() {
             JSONObject o = new JSONObject();
             try { for (Map.Entry<String, ?> en : getSharedPreferences("kv", MODE_PRIVATE).getAll().entrySet()) o.put(en.getKey(), String.valueOf(en.getValue())); } catch (Exception ignored) {}
@@ -198,6 +207,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         dlna = new Dlna(this);
+        songs = new Songs(this);
         bt = new Bt(this, o -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.dispatchEvent(new CustomEvent('appbt',{detail:" + o.toString() + "}))", null); }));
         getWindow().setStatusBarColor(Color.parseColor("#0d2530"));
         getWindow().setNavigationBarColor(Color.parseColor("#0d2530"));
@@ -403,6 +413,10 @@ public class MainActivity extends Activity {
         h.put("Access-Control-Allow-Origin", "*");
         h.put("Cache-Control", "no-store");
         try {
+            if (id.startsWith("song/")) {
+                String sid = id.substring(5);
+                return new WebResourceResponse(songs.type(sid), null, 200, "OK", h, songs.open(sid));
+            }
             if (u == null) throw new Exception("gone");
             InputStream in = getContentResolver().openInputStream(u);
             return new WebResourceResponse(fileTypes.get(id), null, 200, "OK", h, in);
