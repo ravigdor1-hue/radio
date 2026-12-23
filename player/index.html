@@ -783,6 +783,7 @@ window.appBgKind='player';
 {const rep=()=>{if(!window.appBgNow)return;const it=items[cur],m=media();appBgNow(it&&m&&!m.paused&&!window.appBgAway?{url:'local:'+it.id,title:it.name,sub:it.artist||'הנגן שלי',kind:'player',nox:1}:null)};
  for(const el of [au,$('vd')])for(const ev of ['playing','pause','emptied'])el.addEventListener(ev,rep);
  addEventListener('appbgout',()=>{try{media().pause()}catch(e){}});
+ window.appMediaCmd=c=>{const m=media();if(c==='pause')m.pause();else if(m.paused)m.play().catch(()=>{})};
  window.appMediaToggle=()=>{const m=media();if(m.paused)m.play().catch(()=>{});else m.pause()};}
 if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);

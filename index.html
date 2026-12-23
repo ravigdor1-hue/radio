@@ -299,6 +299,7 @@ document.addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT/.test(e.target.t
 // Android app: tell it what is playing, so the station goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='radio';
 window.appMediaToggle=()=>toggle();
+window.appMediaCmd=c=>{if(c==='pause'){if(!au.paused)au.pause()}else if(au.paused)toggle()};
 {const bgRep=()=>{if(window.appBgNow)appBgNow(cur&&!au.paused&&!window.appBgAway?{url:curUrl||au.currentSrc,title:cur.name,sub:'רדיו',kind:'radio',item:cur}:null)};
  au.addEventListener('playing',bgRep);au.addEventListener('pause',bgRep);
  addEventListener('appbgout',()=>{clearTimeout(stallT);au.pause()});

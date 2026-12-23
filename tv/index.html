@@ -718,6 +718,7 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
 // Buttons of the app's floating window: ⏮ ⏯ ⏭ (same directions as above) and 🎧 sound only
 window.appMediaToggle=()=>window.appPipAct('toggle');
+window.appMediaCmd=c=>{const m=audioOnly?$('a'):v0;if((c==='pause')!==m.paused)window.appPipAct('toggle')};
 window.appPipAct=a=>{const m=audioOnly?$('a'):v0;
   if(a==='next')zap(-1);else if(a==='prev')zap(1);
   else if(a==='toggle'){if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
