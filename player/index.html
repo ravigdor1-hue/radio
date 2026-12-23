@@ -278,25 +278,47 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
 <script>
 {
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('pl.'+k,JSON.stringify(v))}catch{}}};
+const store={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){const s=JSON.stringify(v);try{localStorage.setItem('pl.'+k,s)}catch{
+  // storage is full: saved lyrics can be downloaded again, the song list can't
+  try{for(const x of ['pl.lyrc2','pl.trc2','pl.tData'])localStorage.removeItem(x);localStorage.setItem('pl.'+k,s)}catch{}}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fmt=t=>{if(!isFinite(t))return '∞';t=Math.max(0,t|0);const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
 
 // ---------- Library: items in localStorage, local file contents in IndexedDB (stay on the phone)
-let items=store.get('items',[]),cur=-1,urls={};
+// In the Android app (26+) the songs and the list are files of the app itself: the WebView may clear its own storage, the app's files stay
+const NAT=window.RadioTVApp&&RadioTVApp.songPut&&RadioTVApp.libSet?RadioTVApp:null;
+let lib0=null;if(NAT)try{const j=JSON.parse(NAT.libGet()||'null');if(j&&Array.isArray(j.items)&&Array.isArray(j.lists))lib0=j}catch{}
+let items=lib0?lib0.items:store.get('items',[]),cur=-1,urls={};
 const pos=store.get('pos',{});
 let db;
 function idb(){return db||(db=new Promise((ok,no)=>{const r=indexedDB.open('player',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
-async function putFile(id,blob){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
-async function getFile(id){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function dbPut(id,blob){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}
+async function dbGet(id){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('files').objectStore('files').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function dbDel(id){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete(id);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}
+const natId=id=>id.replace(':','_'),natSize=id=>NAT?NAT.songSize(natId(id)):-1;
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+const STEP=768*1024;
+async function natPut(id,data){const f=typeof data==='string'?new Blob([data],{type:'text/plain'}):data,n=natId(id);
+  if(!f.size)throw new Error('empty');
+  if(!NAT.songStart(n,f.size))throw new Error('full');
+  for(let p=0;p<f.size;p+=STEP)if(!NAT.songPut(n,await b64(f.slice(p,p+STEP))))throw new Error('write');
+  if(!NAT.songDone(n,f.type||'',f.size))throw new Error('write')}
+let lowRoom=false; // no room for the app's own copy: the browser's storage is still better than nothing, and the next start tries again
+async function putFile(id,blob){if(NAT){try{await natPut(id,blob);dbDel(id).catch(()=>{});return}catch(e){NAT.songDel(natId(id));lowRoom=true}}await dbPut(id,blob)}
+async function getFile(id){const n=natSize(id);
+  if(n>=0){const r=await fetch('/radio/__appfile/song/'+natId(id));if(!r.ok)throw new Error('read');const b=await r.blob();if(b.size!==n)throw new Error('read');return id.startsWith('sub:')?b.text():b}
+  return dbGet(id)}
+async function hasFile(id){try{return natSize(id)>=0||!!await dbGet(id)}catch{return false}}
 // Ask the browser to keep the saved songs (otherwise Chrome may clear them when it wants space)
 function persistNow(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch{}}
 persistNow();
-async function delFile(id){const d=await idb();d.transaction('files','readwrite').objectStore('files').delete(id)}
-const save=()=>store.set('items',items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT})));
-let lists=store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
-const saveLists=()=>store.set('lists',lists);
+async function delFile(id){if(NAT)for(const x of [id,'sub:'+id])NAT.songDel(natId(x));await dbDel(id)}
+const slim=()=>items.map(({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT})=>({id,name,file,artist,kind,src,url,cover,dur,yt,lrc,k,hasSub,artT}));
+const libSave=()=>{if(NAT)try{NAT.libSet(JSON.stringify({items:slim(),lists}))}catch{}};
+const save=()=>{libSave();store.set('items',slim())};
+let lists=lib0?lib0.lists:store.get('lists',[]),view=store.get('view','all');if(view!=='all'&&!lists.find(l=>l.id===view))view='all';
+const saveLists=()=>{libSave();store.set('lists',lists)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isVideo=it=>it.kind==='video'||it.kind==='yt';
 
@@ -344,13 +366,13 @@ async function addFiles(list,force){
   if(!files.length){toast('לא נמצאו קבצי שמע או וידאו');return}
   files.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'he',{numeric:true}));
   toast(files.length===1?'מוסיף קובץ…':`מוסיף ${files.length} קבצים…`);
-  const first=items.length;let relinked=-1,failed=0;
+  const first=items.length;let relinked=-1,failed=0,done=0;
   persistNow();
   for(const f of files){
     // Same song already in the library but its saved copy was lost: put it back under the same entry
     const fb=f.name.replace(/\.[^.]+$/,'');
     const old=items.findIndex(x=>x.src==='file'&&x.file===fb);
-    if(old>=0&&!(await getFile(items[old].id).catch(()=>null))){
+    if(old>=0&&!(await hasFile(items[old].id))){
       try{await putFile(items[old].id,f);delete items[old].temp}catch(e){urls[items[old].id]=URL.createObjectURL(f);items[old].temp=true;failed++}
       if(relinked<0)relinked=old;continue}
     const it={id:uid(),src:'file',file:f.name.replace(/\.[^.]+$/,''),lrc:f._lrc,name:f.name.replace(/\.[^.]+$/,''),kind:(f.type.startsWith('video')||/\.(mp4|mkv|webm|mov)$/i.test(f.name))?'video':'audio'};
@@ -359,11 +381,14 @@ async function addFiles(list,force){
     try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true;failed++}
     const sf=subsF.find(x=>x.name.toLowerCase().startsWith(it.file.toLowerCase()+'.'));if(sf&&it.kind==='video')await setSub(it,await sf.text());
     items.push(it);if(curList())curList().ids.push(it.id);
+    // saved song by song, so leaving in the middle keeps what was already added
+    save();if(curList())saveLists();if(files.length>1)toast(`נשמרו ${++done} מתוך ${files.length}`);
   }
   save();saveLists();draw();setTimeout(artQueue,500);
   const start=items.length>first?first:relinked;
   if(start>=0&&(force||cur<0||$('vd').paused&&$('au').paused))playAt(start);
-  if(failed)toast('אין מספיק מקום בזיכרון של הדפדפן, ולכן '+failed+' שירים יישמרו רק עד שתצא מהאפליקציה');
+  if(failed)toast('אין מספיק מקום פנוי בטלפון, ולכן '+failed+' שירים יישמרו רק עד שתצא מהאפליקציה');
+  else if(lowRoom){lowRoom=false;toast('כמעט אין מקום פנוי בטלפון, אז השירים עלולים להימחק. כדאי לפנות מקום ולפתוח שוב את האפליקציה.')}
   else if(items.length===first)toast('השירים חזרו לספרייה');
   else toast(files.length===1?'נוסף לרשימה':`נוספו ${files.length} קבצים`);
 }
@@ -390,6 +415,8 @@ async function srcFor(it){
   if(it.src==='url')return it.url;
   if(urls[it.id])return urls[it.id];
   const b=await getFile(it.id);if(!b)return null;
+  // one song in memory at a time (songs that could not be saved exist only here, so those stay)
+  if(NAT)for(const k in urls){const o=items.find(x=>x.id===k);if(!o||!o.temp){URL.revokeObjectURL(urls[k]);delete urls[k]}}
   return urls[it.id]=URL.createObjectURL(b);
 }
 function stopAll(){if(hls){hls.destroy();hls=null}for(const m of [vd,au]){m.pause();m.removeAttribute('src');m.load()}const y=$('yt');y.innerHTML='';y.hidden=true;ytState=-1}
@@ -407,7 +434,8 @@ async function playAt(i,resume=true){
   if(i<0||i>=items.length)return;
   saveNow();cur=i;const it=items[i];stopAll();document.dispatchEvent(new Event('playerItem'));
   if(it.kind==='yt'){playYt(it);show();draw();setMedia(it);loadLyrics();return}
-  const src=await srcFor(it);
+  let src=null;try{src=await srcFor(it)}catch{if(items[cur]===it)toast('לא הצלחתי לקרוא את השיר. נסה שוב.');draw();return}
+  if(items[cur]!==it)return;
   if(!src){toast('העותק השמור של השיר נמחק. בחר את הקובץ שוב והוא יחזור למקומו ברשימה.');draw();setTimeout(()=>{const f=$(isVideo(it)?'vids':'files');f&&f.click()},400);return}
   const m=media();
   if(it.src==='url'&&/\.m3u8(\?|$)/i.test(src)&&window.Hls&&Hls.isSupported()&&!m.canPlayType('application/vnd.apple.mpegurl')){hls=new Hls(window.appHlsCfg?appHlsCfg({}):{});window.appHlsBest&&appHlsBest(hls,Hls);hls.loadSource(src);hls.attachMedia(m)}
@@ -907,7 +935,7 @@ window.appOpenFiles=async()=>{
   const fs=[];for(const x of L){try{const r=await fetch(x.url);if(!r.ok)continue;const b=await r.blob();fs.push(new File([b],x.name||'שיר.mp3',{type:x.type||b.type}))}catch{}}
   if(!fs.length){toast('לא הצלחנו לפתוח את הקובץ');return}
   const base=f=>f.name.replace(/\.[^.]+$/,'');
-  const known=[];for(const f of fs){const i=items.findIndex(it=>it.src==='file'&&!it.temp&&it.file===base(f));known.push(i>=0&&await getFile(items[i].id).catch(()=>null)?i:-1)}
+  const known=[];for(const f of fs){const i=items.findIndex(it=>it.src==='file'&&!it.temp&&it.file===base(f));known.push(i>=0&&await hasFile(items[i].id)?i:-1)}
   if(fs.length===1&&known[0]>=0){playAt(known[0]);return}
   const fresh=fs.filter((f,i)=>known[i]<0);
   if(fresh.length)await addFiles(fresh,true);else playAt(known[0]);
@@ -929,6 +957,12 @@ async function artRun(){if(artBusy||!artQ.length||!navigator.onLine)return;artBu
   artBusy=false}
 addEventListener('online',artRun);setTimeout(artQueue,1500);
 appOpenFiles();
+// Songs added before app 26 sit in the browser's storage: move them into the app once, one by one, and free the old copy
+if(NAT)setTimeout(async()=>{if(!lib0)libSave();
+  for(const it of [...items]){if(it.src!=='file')continue;
+    for(const id of it.hasSub?[it.id,'sub:'+it.id]:[it.id]){
+      try{if(natSize(id)>=0)continue;const b=await dbGet(id);if(!b)continue;await natPut(id,b);if(!items.includes(it)){NAT.songDel(natId(id))}await dbDel(id)}catch{}
+      await new Promise(r=>setTimeout(r,60))}}},2500);
 // ---------- Live translated subtitles (subtitle file or the stream's own captions)
 var subCues=null,subFor=null;
 async function setSub(it,txt){const c=appParseSubs(txt);if(!c.length){toast('לא הצלחתי לקרוא את קובץ הכתוביות');return}
