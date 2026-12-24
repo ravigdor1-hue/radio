@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
     /** File picking for the page's <input type=file>; a folder pick (the page calls pickFolder first) lists every song in it. */
     private ValueCallback<Uri[]> fileCb;
     private volatile boolean folderNext = false;
+    private volatile String folderInfo = "";
     private static final int REQ_FILES = 41, REQ_TREE = 42;
 
     private void toPage(JSONObject o) {
@@ -128,6 +129,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String bgPeek() { String s = BgPlay.peek(); return s == null ? "" : s; }
         @JavascriptInterface public String bgTake() { String s = BgPlay.take(MainActivity.this); return s == null ? "" : s; }
         @JavascriptInterface public void pickFolder() { folderNext = true; }
+        /** The last folder pick: {id,name,files:[{n,d}]}, files in the order the page got them, d = sub-folder path. Handed over once. */
+        @JavascriptInterface public String folderFiles() { String s = folderInfo; folderInfo = ""; return s; }
         /** TV recording (keeps going with the app closed). start = 0 for now; times in ms. */
         @JavascriptInterface public String recAdd(String url, String name, double start, double minutes) { askNotify(); return Recorder.add(MainActivity.this, url, name, (long) start, (long) minutes); }
         @JavascriptInterface public String recList() { return Recorder.jobs(MainActivity.this).toString(); }
@@ -249,7 +252,7 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                boolean folder = folderNext; folderNext = false;
+                boolean folder = folderNext; folderNext = false; folderInfo = "";
                 try {
                     if (folder) { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE); return true; }
                     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -548,7 +551,13 @@ public class MainActivity extends Activity {
         Uri tree = data.getData();
         new Thread(() -> {
             List<Uri> out = new ArrayList<>();
-            try { listTree(tree, DocumentsContract.getTreeDocumentId(tree), out, 0); } catch (Exception ignored) {}
+            JSONArray names = new JSONArray();
+            try {
+                String root = DocumentsContract.getTreeDocumentId(tree);
+                listTree(tree, root, "", out, names, 0);
+                String rootName = displayName(DocumentsContract.buildDocumentUriUsingTree(tree, root));
+                folderInfo = new JSONObject().put("id", root).put("name", rootName == null ? "" : rootName).put("files", names).toString();
+            } catch (Exception ignored) {}
             runOnUiThread(() -> {
                 if (out.isEmpty()) Toast.makeText(this, "לא נמצאו שירים בתיקייה הזו", Toast.LENGTH_LONG).show();
                 cb.onReceiveValue(out.toArray(new Uri[0]));
@@ -557,17 +566,19 @@ public class MainActivity extends Activity {
     }
 
     /** All songs, videos and lyric files in a picked folder (and its sub-folders, a few levels deep). */
-    private void listTree(Uri tree, String docId, List<Uri> out, int depth) {
+    private void listTree(Uri tree, String docId, String dir, List<Uri> out, JSONArray names, int depth) {
         if (depth > 4 || out.size() > 2000) return;
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
         try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             if (c == null) return;
             while (c.moveToNext()) {
                 String id = c.getString(0), mime = c.getString(1), name = c.getString(2);
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { listTree(tree, id, out, depth + 1); continue; }
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { listTree(tree, id, dir.isEmpty() ? name : dir + "/" + name, out, names, depth + 1); continue; }
                 String n = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
-                if ((mime != null && (mime.startsWith("audio/") || mime.startsWith("video/"))) || n.matches(".*\\.(mp3|m4a|aac|flac|wav|ogg|opus|mp4|mkv|webm|mov|lrc|srt|vtt)$"))
+                if ((mime != null && (mime.startsWith("audio/") || mime.startsWith("video/"))) || n.matches(".*\\.(mp3|m4a|aac|flac|wav|ogg|opus|mp4|mkv|webm|mov|lrc|srt|vtt)$")) {
+                    names.put(new JSONObject().put("n", name == null ? "" : name).put("d", dir));
                     out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
+                }
             }
         } catch (Exception ignored) {}
     }
