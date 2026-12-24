@@ -180,6 +180,7 @@ body.lfon .pctl .ctl,body.vfon .pctl .ctl{margin:0}body.lfon .pctl .rb,body.vfon
 .pick .row button.in{border-color:var(--acc);color:var(--acc)}
 .pick .row button.s{justify-content:flex-start;gap:10px}.pick .row button.s .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:15px}.pick .row button.s.in .ck{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}.pick .row button.s .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick .ft{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 4px;display:flex;gap:8px}.pick .ft button{flex:1;min-height:46px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);font-weight:500}.pick .ft button.g{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.pick .ft button:disabled{opacity:.45}
 .pick input.q{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;margin-bottom:8px}
 .lh .acts{display:flex;gap:6px;align-items:center}.lh button.addsongs{background:var(--acc);color:var(--on-acc,#fff);border-radius:16px;min-height:34px;padding:0 12px;font-weight:500}
 .it button.pa{color:var(--acc);font-size:18px}
@@ -507,8 +508,17 @@ $('list').onclick=e=>{
   const li=e.target.closest('[data-i]');if(li){const i=+li.dataset.i;if(i===cur)toggle();else playAt(i)}
 };
 $('clear').onclick=()=>{const L=curList();if(L){if(!confirmClear('לחצו שוב כדי למחוק את הרשימה (השירים עצמם נשארים)'))return;lists=lists.filter(x=>x!==L);saveLists();view='all';store.set('view',view);draw();return}
-  if(!confirmClear()){return}items.forEach(it=>it.src==='file'&&delFile(it.id).catch(()=>{}));items=[];lists.forEach(l=>l.ids=[]);saveLists();cur=-1;stopAll();save();draw();show()};
-let clearArm=0;function confirmClear(t){if(Date.now()-clearArm<3000)return true;clearArm=Date.now();toast(t||'לחצו שוב כדי לנקות את כל הרשימה');return false}
+  clearSheet()};
+// Deleting every song can't be undone, so it always asks in its own window. The delete button wakes up after a moment:
+// a quick extra tap left over from deleting a playlist must never land on it.
+function clearSheet(){if(document.getElementById('clrsh'))return;
+  const n=items.length,sh=document.createElement('div');sh.className='pick';sh.id='clrsh';
+  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="clrt"><h3 id="clrt">${n===1?'למחוק את השיר שבנגן?':`למחוק את כל ${n} השירים שבנגן?`}</h3><p class="hint" style="margin:0 0 12px">השירים יימחקו מהנגן ומכל הרשימות, ואי אפשר לבטל את זה. הקבצים המקוריים בטלפון לא יימחקו.</p><div class="ft"><button data-a="x">ביטול</button><button data-a="ok" class="g" disabled>מחיקת הכול</button></div></div>`;
+  document.body.appendChild(sh);const born=Date.now();setTimeout(()=>{sh.querySelector('[data-a=ok]').disabled=false},1000);
+  sh.onclick=e=>{const a=e.target.closest('[data-a]');if(Date.now()-born<1000)return;
+    if(a&&a.dataset.a==='ok'){items.forEach(it=>it.src==='file'&&delFile(it.id).catch(()=>{}));items=[];lists.forEach(l=>l.ids=[]);saveLists();cur=-1;stopAll();save();draw();show();sh.remove();return}
+    if(a||e.target===sh)sh.remove()}}
+let clearArm=0;function confirmClear(t){if(Date.now()-clearArm<3000){clearArm=0;return true}clearArm=Date.now();toast(t);return false}
 $('pls').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;const id=b.dataset.pl;
   if(id==='new'){$('newpl').hidden=!$('newpl').hidden;if(!$('newpl').hidden)$('plname').focus();return}
   view=id;store.set('view',view);bag=[];draw()};
