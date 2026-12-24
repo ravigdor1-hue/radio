@@ -262,16 +262,32 @@ wlabel();
 
 /* playback with automatic fallback */
 function setStatus(t,err){statusEl.textContent=t;statusEl.className=err?'err':''}
-async function tune(st){cur=st;titleEl.translate=false;cur.looked=false;tries=[...st.urls];tryIdx=0;titleEl.textContent=st.name;play.disabled=false;store.set('radio.last',st);moveNeedle();
+async function tune(st){stopRetry();wasLive=false;retryN=0;cur=st;titleEl.translate=false;cur.looked=false;tries=[...st.urls];tryIdx=0;titleEl.textContent=st.name;play.disabled=false;store.set('radio.last',st);moveNeedle();
  document.title=st.name+' · רדיו';if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'רדיו'});
  render();next()}
 let hls=null,curUrl='';
+// A station that was playing and went silent or lost the network is connected again by itself (for about ten minutes),
+// at once when the phone reports the network is back. A pause by the user, the sleep timer or another app cancels it.
+let wasLive=false,steady=false,retryN=0,retryT=0,retryWait=false,lastT=-1,lastMove=0,liveT=0;
+const RETRY=[2,4,8,15,30];
+function stopRetry(){clearTimeout(retryT);clearTimeout(liveT);clearTimeout(stallT);retryWait=false}
+function reconnect(){if(!cur||retryWait)return;stopRetry();steady=false;
+ if(retryN>=22){retryN=0;wasLive=false;cur.looked=false;au.removeAttribute('src');play.innerHTML=ICON.play;setStatus('השידור נקטע ולא חזר. לחצו על ניגון כדי לנסות שוב.',true);render();return}
+ retryWait=true;setStatus('השידור נקטע. מתחבר מחדש…',true);play.innerHTML=ICON.load;
+ retryT=setTimeout(retryNow,RETRY[Math.min(retryN++,RETRY.length-1)]*1000)}
+function retryNow(){if(!retryWait||!cur)return;stopRetry();lastMove=Date.now();
+ const good=curUrl;tries=[...new Set([good,...cur.urls].filter(Boolean))];tryIdx=0;cur.looked=true;next()}
+addEventListener('online',()=>{if(retryWait)retryNow()});
+// 10 seconds without any sound moving forward = the stream is stuck, even if the browser still says it is loading
+setInterval(()=>{if(!cur||au.paused||!steady||retryWait||window.appBgAway){lastMove=Date.now();return}
+ if(au.currentTime!==lastT){lastT=au.currentTime;lastMove=Date.now()}else if(Date.now()-lastMove>10000){lastMove=Date.now();reconnect()}},1000);
 function getHls(){return window.Hls?Promise.resolve(window.Hls):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js';sc.onload=()=>ok(window.Hls);sc.onerror=no;document.head.appendChild(sc)})}
 async function load(u){curUrl=u;if(hls){hls.destroy();hls=null}
  if(/\.m3u8(\?|$)/i.test(u)&&!au.canPlayType('application/vnd.apple.mpegurl')){
-  try{const H=await getHls();if(H.isSupported()){hls=new H();hls.on(H.Events.ERROR,(e,d)=>{if(d.fatal)next()});hls.loadSource(u);hls.attachMedia(au);return}}catch{}}
+  try{const H=await getHls();if(H.isSupported()){hls=new H();hls.on(H.Events.ERROR,(e,d)=>{if(d.fatal){if(steady)reconnect();else next()}});hls.loadSource(u);hls.attachMedia(au);return}}catch{}}
  au.src=u}
-async function next(){clearTimeout(stallT);
+async function next(){clearTimeout(stallT);steady=false;
+ if(tryIdx>=tries.length&&wasLive){reconnect();return}
  if(tryIdx>=tries.length&&!cur.looked){cur.looked=true;setStatus('מחפש כתובת שידור חלופית…');play.innerHTML=ICON.load;
   try{const q=cur.q||cur.name;const r=await rb(`/json/stations/search?name=${encodeURIComponent(q)}${(cur.cc||(cur.q?'IL':''))?'&countrycode='+(cur.cc||'IL'):''}&hidebroken=true&order=clickcount&reverse=true&limit=6`);
    r.forEach(s=>{const u=s.url_resolved||s.url;if(u&&!tries.includes(u))tries.push(u)})}catch{}}
@@ -279,13 +295,16 @@ async function next(){clearTimeout(stallT);
  const u=tries[tryIdx++];setStatus('מתחבר…');play.innerHTML=ICON.load;await load(u);
  stallT=setTimeout(()=>{if(au.paused||au.readyState<3)next()},9000);
  try{await au.play()}catch(e){if(e.name==='NotAllowedError'){clearTimeout(stallT);play.innerHTML=ICON.play;setStatus('לחצו על כפתור הניגון כדי להתחיל')}}}
-function toggle(){if(!cur)return;if(au.paused){if(!curUrl&&!au.src){tune(cur);return}play.innerHTML=ICON.load;load(curUrl||au.src).then(()=>au.play()).catch(()=>next())}else{au.pause()}}
+function toggle(){if(!cur)return;if(retryWait){stopRetry();au.pause();play.innerHTML=ICON.play;setStatus('מושהה');return}
+ if(au.paused){if(!curUrl&&!au.src){tune(cur);return}play.innerHTML=ICON.load;load(curUrl||au.src).then(()=>au.play()).catch(()=>next())}else{au.pause()}}
 play.addEventListener('click',toggle);
-au.addEventListener('playing',()=>{clearTimeout(stallT);cur.looked=false;play.innerHTML=ICON.pause;play.setAttribute('aria-label','השהה');setStatus('משדר עכשיו');render();
+au.addEventListener('playing',()=>{stopRetry();wasLive=steady=true;lastMove=Date.now();liveT=setTimeout(()=>{retryN=0},20000);cur.looked=false;play.innerHTML=ICON.pause;play.setAttribute('aria-label','השהה');setStatus('משדר עכשיו');render();
  if(cur.uuid)fetch(API[0]+'/json/url/'+cur.uuid).catch(()=>{})});
-au.addEventListener('pause',()=>{play.innerHTML=ICON.play;play.setAttribute('aria-label','נגן');setStatus('מושהה');render()});
+au.addEventListener('pause',()=>{if(au.ended)return;stopRetry();play.innerHTML=ICON.play;play.setAttribute('aria-label','נגן');setStatus('מושהה');render()});
 au.addEventListener('waiting',()=>setStatus('טוען…'));
-au.addEventListener('error',()=>{if(cur&&!hls&&au.getAttribute('src'))next()});
+au.addEventListener('error',()=>{if(cur&&!hls&&au.getAttribute('src')){if(steady)reconnect();else next()}});
+au.addEventListener('ended',()=>{if(steady)reconnect()});
+addEventListener('appsleep',()=>{if(retryWait){stopRetry();play.innerHTML=ICON.play;setStatus('מושהה')}});
 vol.value=store.get('radio.vol',0.8);au.volume=+vol.value;
 const muteB=$('#mute');
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
@@ -298,9 +317,11 @@ document.addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT/.test(e.target.t
  if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
 // Android app: tell it what is playing, so the station goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='radio';
+window.appMediaToggle=()=>toggle();
+window.appMediaCmd=c=>{if(c==='pause'){if(retryWait)toggle();else if(!au.paused)au.pause()}else if(au.paused)toggle()};
 {const bgRep=()=>{if(window.appBgNow)appBgNow(cur&&!au.paused&&!window.appBgAway?{url:curUrl||au.currentSrc,title:cur.name,sub:'רדיו',kind:'radio',item:cur}:null)};
  au.addEventListener('playing',bgRep);au.addEventListener('pause',bgRep);
- addEventListener('appbgout',()=>{clearTimeout(stallT);au.pause()});
+ addEventListener('appbgout',()=>{stopRetry();au.pause()});
  addEventListener('appbgin',e=>{const st=e.detail&&e.detail.item;if(!st||!st.urls)return;
   if(cur&&cur.name===st.name&&curUrl){play.innerHTML=ICON.load;load(curUrl).then(()=>au.play()).catch(()=>next())}else tune(st)});}
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle)}
