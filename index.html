@@ -189,7 +189,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let favs=store.get('radio.favs',[]);   // array of station objects
 let wsel=store.get('radio.world',null),worldRes=[],rbCountries=null;
-let tab='il',results=[],cur=null,tries=[],tryIdx=0,stallT=null;
+let tab=favs.length?'fav':'il',results=[],cur=null,tries=[],tryIdx=0,stallT=null;
 const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
  load:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3a9 9 0 1 0 9 9"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg>',
@@ -327,6 +327,7 @@ window.appMediaCmd=c=>{if(c==='pause'){if(retryWait)toggle();else if(!au.paused)
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle)}
 const last=store.get('radio.last',null);
 if(last){cur=last;titleEl.translate=false;tries=[...last.urls];titleEl.textContent=last.name;play.disabled=false;setStatus('האזנתם לאחרונה. לחצו לניגון');moveNeedle()}
+document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab)); // opens on the favourites, or on Israel while there are none
 render();
 if(window.appBgIn)appBgIn();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
