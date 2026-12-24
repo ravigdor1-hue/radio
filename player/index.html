@@ -340,6 +340,9 @@ async function id3(file){
       const f=b.subarray(p+10,p+10+sz);
       if(id==='TIT2')out.title=txt(f).trim();
       else if(id==='TPE1')out.artist=txt(f).trim();
+      else if(id==='TALB')out.album=txt(f).trim();
+      else if(id==='TRCK')out.trk=parseInt(txt(f))||0;
+      else if(id==='TPOS')out.disc=parseInt(txt(f))||0;
       else if(id==='APIC'&&!out.pic){let i=1;while(f[i])i++;const mime=new TextDecoder().decode(f.subarray(1,i))||'image/jpeg';i+=2;const enc=f[0];if(enc===1||enc===2){while(i<f.length-1&&(f[i]||f[i+1]))i+=2;i+=2}else{while(f[i])i++;i++}out.pic=new Blob([f.subarray(i)],{type:mime})}
       p+=10+sz;
     }
@@ -353,7 +356,37 @@ function videoThumb(file){return new Promise(ok=>{const v=document.createElement
   v.onseeked=()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),s=Math.min(v.videoWidth,v.videoHeight);g.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,160,160);fin({cover:c.toDataURL('image/jpeg',.75),dur:v.duration})};
   v.onerror=()=>fin({});setTimeout(()=>fin({}),6000);v.src=u})}
 
-async function addFiles(list,force){
+// ---------- A folder of songs is an album: it becomes a playlist with the folder's name
+// For every picked file: the folder it sits in {key: full path, name}. null = the names are not known (Android app older than 27)
+const DISC=/^(cd|disc|disk|דיסק)[\s._-]*\d{1,2}$/i;
+function foldersOf(files){
+  const out=new Map(),A=window.RadioTVApp;let T=null;
+  if(A&&A.folderFiles)try{T=JSON.parse(A.folderFiles()||'null')}catch{}
+  const put=(f,pre,segs)=>{const path=pre+segs.join('/');
+    // "Album/CD 1" and "Album/CD 2" are one album
+    while(segs.length>1&&DISC.test(segs[segs.length-1]))segs=segs.slice(0,-1);
+    out.set(f,{key:pre+segs.join('/'),name:segs[segs.length-1],path})};
+  if(T&&Array.isArray(T.files)&&T.files.length){
+    const m=/^([^:]*:)(.+)$/.exec(T.id||''),full=m?m[2].split('/'):[],known=full.length>0&&full[full.length-1]===T.name;
+    files.forEach((f,i)=>{const x=T.files.length===files.length?T.files[i]:T.files.find(y=>y.n===f.name);if(x)put(f,known?m[1]:T.id+'|',(known?full:[T.name||'אלבום']).concat((x.d||'').split('/').filter(Boolean)))});
+  }else for(const f of files){const segs=(f.webkitRelativePath||'').split('/').slice(0,-1);if(segs.length)put(f,'',segs)}
+  return out.size?out:null;
+}
+function albumList(d){
+  let L=lists.find(l=>l.dir===d.key)||lists.find(l=>!l.dir&&!l.auto&&l.name===d.name);
+  if(L)L.dir=d.key;else{L={id:uid(),name:d.name,ids:[],dir:d.key};lists.push(L)}
+  return L;
+}
+// The album's own order: by track number, only when every song has one and they all belong to the same album. Otherwise by file name.
+function albumOrder(L,rows){
+  if(new Set(rows.map(r=>r.album)).size!==1||!rows.every(r=>r.trk))return;
+  const by=rows.slice().sort((a,b)=>a.path.localeCompare(b.path,'he',{numeric:true})||a.disc-b.disc||a.trk-b.trk);
+  if(by.some((r,i)=>i&&r.path===by[i-1].path&&r.disc===by[i-1].disc&&r.trk===by[i-1].trk))return;
+  const at=new Map(by.map((r,i)=>[r.id,i]));L.ids.sort((a,b)=>(at.get(a)??1e9)-(at.get(b)??1e9));
+}
+async function sizeOf(id){const n=natSize(id);if(n>=0)return n;try{const b=await dbGet(id);return b?b.size:-1}catch{return -1}}
+
+async function addFiles(list,force,dirs){
   const subsF=[...list].filter(f=>/\.(srt|vtt)$/i.test(f.name));list=[...list].filter(f=>!/\.(srt|vtt)$/i.test(f.name));
   for(const f of subsF){const b=f.name.replace(/\.[^.]+$/,'').replace(/\.[a-z]{2,3}$/i,'').toLowerCase();
     const it=items.find(x=>(x.file||'').toLowerCase()===b)||items.find(x=>(x.file||'').toLowerCase().startsWith(b))||(list.length?null:items[cur]);
@@ -367,31 +400,47 @@ async function addFiles(list,force){
       if(it){it.lrc=txt;delete lyrCache[it.id];n++}else if(pend){pend._lrc=txt;n++}}
     if(!files.length){save();toast(n?'קובץ המילים נוסף לשיר':'לא נמצא שיר עם אותו שם לקובץ המילים');if(cur>=0)loadLyrics(true);return}}
   if(!files.length){toast('לא נמצאו קבצי שמע או וידאו');return}
-  files.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'he',{numeric:true}));
+  const pathOf=f=>dirs&&dirs.has(f)?dirs.get(f).path+'/'+f.name:f.webkitRelativePath||f.name;
+  files.sort((a,b)=>pathOf(a).localeCompare(pathOf(b),'he',{numeric:true}));
   toast(files.length===1?'מוסיף קובץ…':`מוסיף ${files.length} קבצים…`);
   const first=items.length;let relinked=-1,failed=0,done=0;
   persistNow();
+  const albums=new Map(); // playlist -> its songs in this folder pick
+  const join=(f,id,tag)=>{const d=dirs&&dirs.get(f);
+    if(!d){const L=!dirs&&curList();if(L&&!L.ids.includes(id))L.ids.push(id);return !!L}
+    const L=albumList(d);if(!albums.has(L))albums.set(L,{fresh:!L.ids.length,rows:[]});
+    if(!L.ids.includes(id))L.ids.push(id);
+    albums.get(L).rows.push({id,path:d.path,album:tag.album||'',disc:tag.disc||0,trk:tag.trk||0});return true};
   for(const f of files){
     // Same song already in the library but its saved copy was lost: put it back under the same entry
     const fb=f.name.replace(/\.[^.]+$/,'');
+    // A folder that is added again: songs that are already here only join the album's playlist, without a second copy
+    if(dirs){let same=null;for(const x of items)if(x.src==='file'&&x.file===fb&&await sizeOf(x.id)===f.size){same=x;break}
+      if(same){join(f,same.id,isVideo(same)?{}:await id3(f));saveLists();done++;continue}}
     const old=items.findIndex(x=>x.src==='file'&&x.file===fb);
     if(old>=0&&!(await hasFile(items[old].id))){
       try{await putFile(items[old].id,f);delete items[old].temp}catch(e){urls[items[old].id]=URL.createObjectURL(f);items[old].temp=true;failed++}
+      if(dirs){join(f,items[old].id,isVideo(items[old])?{}:await id3(f));saveLists()}
       if(relinked<0)relinked=old;continue}
     const it={id:uid(),src:'file',file:f.name.replace(/\.[^.]+$/,''),lrc:f._lrc,name:f.name.replace(/\.[^.]+$/,''),kind:(f.type.startsWith('video')||/\.(mp4|mkv|webm|mov)$/i.test(f.name))?'video':'audio'};
-    if(it.kind==='audio'){const t=await id3(f);if(t.title)it.name=t.title;if(t.artist)it.artist=t.artist;if(t.pic){const u=URL.createObjectURL(t.pic);it.cover=await thumbFrom(u);URL.revokeObjectURL(u)}}
+    let tag={};
+    if(it.kind==='audio'){const t=tag=await id3(f);if(t.title)it.name=t.title;if(t.artist)it.artist=t.artist;if(t.pic){const u=URL.createObjectURL(t.pic);it.cover=await thumbFrom(u);URL.revokeObjectURL(u)}}
     else{const t=await videoThumb(f);if(t.cover)it.cover=t.cover;if(t.dur)it.dur=t.dur}
     try{await putFile(it.id,f)}catch(e){urls[it.id]=URL.createObjectURL(f);it.temp=true;failed++}
     const sf=subsF.find(x=>x.name.toLowerCase().startsWith(it.file.toLowerCase()+'.'));if(sf&&it.kind==='video')await setSub(it,await sf.text());
-    items.push(it);if(curList())curList().ids.push(it.id);
+    items.push(it);const listed=join(f,it.id,tag);
     // saved song by song, so leaving in the middle keeps what was already added
-    save();if(curList())saveLists();if(files.length>1)toast(`נשמרו ${++done} מתוך ${files.length}`);
+    save();if(listed)saveLists();if(files.length>1)toast(`נשמרו ${++done} מתוך ${files.length}`);
   }
+  for(const [L,a] of albums)if(a.fresh)albumOrder(L,a.rows);
+  const album=[...albums.keys()].find(l=>lists.includes(l));
+  if(album){view=album.id;store.set('view',view);bag=[]}
   save();saveLists();draw();setTimeout(artQueue,500);
-  const start=items.length>first?first:relinked;
+  const start=album?items.findIndex(x=>x.id===album.ids[0]):items.length>first?first:relinked;
   if(start>=0&&(force||cur<0||$('vd').paused&&$('au').paused))playAt(start);
   if(failed)toast('אין מספיק מקום פנוי בטלפון, ולכן '+failed+' שירים יישמרו רק עד שתצא מהאפליקציה');
   else if(lowRoom){lowRoom=false;toast('כמעט אין מקום פנוי בטלפון, אז השירים עלולים להימחק. כדאי לפנות מקום ולפתוח שוב את האפליקציה.')}
+  else if(album)toast(albums.size===1?`האלבום "${album.name}" נוסף כרשימת השמעה`:`נוספו ${albums.size} אלבומים כרשימות השמעה`);
   else if(items.length===first)toast('השירים חזרו לספרייה');
   else toast(files.length===1?'נוסף לרשימה':`נוספו ${files.length} קבצים`);
 }
@@ -974,7 +1023,9 @@ vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.s
 
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('dir').onchange=async e=>{const fs=[...e.target.files],A=window.RadioTVApp;e.target.value='';if(!fs.length)return;
+  const dirs=foldersOf(fs);await addFiles(fs,false,dirs);
+  if(!dirs&&A&&A.pickFolder&&!A.folderFiles)toast('השירים נוספו. כדי שתיקייה תהפוך לבד לרשימת השמעה, צריך לעדכן את האפליקציה בהגדרות ⚙️')};
 // Inside the Android app the folder picker is the app's own (lists every song in the folder)
 $('dir').addEventListener('click',()=>{const A=window.RadioTVApp;if(A&&A.pickFolder)A.pickFolder()});
 $('vids').onchange=e=>{addFiles(e.target.files,true);e.target.value=''};
