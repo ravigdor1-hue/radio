@@ -715,7 +715,9 @@ async function trLoad(){const key=trKey();if(!key||trFor===key||trBad===key)retu
   }catch(e){whole=false}
   if(trFor!==key||trKey()!==key){if(trFor===key)trFor=null;return}
   const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
-  if(!uniq.some(x=>say(x)&&!same(say(x),x))){trFor=null;trBad=key;stageSize();toast(whole?'אין תרגום זמין לשיר הזה':'התרגום לא זמין כרגע (צריך חיבור לאינטרנט)');return}
+  // Less than half of the song came back: that is no translation, so the words keep the whole screen
+  const size=l=>l.reduce((n,x)=>n+x.length,0),few=size(ask.filter(say))<size(ask)/2;
+  if(few||!uniq.some(x=>say(x)&&!same(say(x),x))){trFor=null;trBad=key;stageSize();toast(whole?'אין תרגום זמין לשיר הזה':'התרגום לא זמין כרגע (צריך חיבור לאינטרנט)');return}
   // A phrase with no translation stays in the original words, never on the line of another one
   tr=parts.map((p,i)=>{if(!src[i].trim())return '';const m=say(p.main)||p.main,b=p.br.map((x,k)=>'('+(say(p.ask[k])||x)+')').join(' ');return (p.first?[b,m]:[m,b]).filter(Boolean).join(' ')});
   if(whole){trCache[key]=tr;const ks=Object.keys(trCache);if(ks.length>60)delete trCache[ks[0]];store.set('trc3',trCache)}
@@ -808,7 +810,9 @@ async function loadLyrics(force){
         // The version closest in length to this recording has the right times; the same title comes first
         const nm=x=>clean(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),ttl=nm(title),own=x=>nm(x.trackName)===ttl?0:1,gap=x=>D()&&x.duration?Math.abs(x.duration-D()):99;
         const b=a.filter(okDur).sort((x,y)=>own(x)-own(y)||gap(x)-gap(y));
-        const timed=b.find(x=>x.syncedLyrics&&(!(res&&res.plainLyrics)||!own(x)));res=timed||(res&&res.plainLyrics?res:b.find(x=>x.plainLyrics)||null)}}
+        const timed=b.find(x=>x.syncedLyrics&&(!(res&&res.plainLyrics)||!own(x)));res=timed||(res&&res.plainLyrics?res:b.find(x=>x.plainLyrics)||null);
+        // A shorter or longer cut of the song has no version of its own length: keep the lyrics it already had, or take the site's first match for this title
+        if(!res&&!isVideo(it)){const same=a.filter(x=>!own(x)&&!/instrumental/i.test(x.trackName));if(lyrOld[it.id])off=true;else res=same.find(x=>x.syncedLyrics)||same.find(x=>x.plainLyrics)||null}}}
   }catch(e){if(!(res&&res.plainLyrics))res=null;off=true}
   if(items[cur]!==want)return;
   if(off&&!res&&lyrOld[it.id]){lyr=lyrOld[it.id];lyrRender();return}
