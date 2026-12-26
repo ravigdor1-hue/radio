@@ -196,6 +196,14 @@ var bgItem=null;
 function bgApp(){var A=window.RadioTVApp;return A&&A.bgSet?A:null}
 function bgSend(){var A=bgApp();if(!A)return;try{A.bgSet(bgItem&&window.appLeave()!=='stop'?JSON.stringify(bgItem):'')}catch(e){}}
 window.appBgOk=function(){return !!bgApp()};
+// Newer app versions have more buttons in the media notification (⏮ ⏭ and more): there the page reports in the background also
+// while paused or switching. sw = when a switch started: until it plays (up to 8 seconds) it counts as playing, not as paused.
+window.appBgMore=function(){var A=bgApp();return !!(document.hidden&&A&&A.bgCmds)};
+var bgLate;
+window.appBgPaused=function(m,sw,rep){if(!m.paused)return false;if(Date.now()-(sw||0)>8000)return true;clearTimeout(bgLate);bgLate=setTimeout(rep,8500);return false};
+// what ⏮ ⏭ move through once the app is closed and the page is gone: up to 15 on each side of what plays, in the order of ⏭
+window.appBgList=function(L,i,f){var n=L.length,q=[],qi=0;if(i<0||n<2)return {};var k=Math.min(15,Math.floor((n-1)/2)),a=-k,b=n<=31?n-1-k:15;
+ for(var d=a;d<=b;d++){if(!d)qi=q.length;q.push(f(L[((i+d)%n+n)%n]))}return {q:q,qi:qi}};
 window.appBgNow=function(it){bgItem=it&&it.url?it:null;bgSend()};
 function bgPeek(){var A=bgApp();if(!A||!A.bgPeek)return null;try{var s=A.bgPeek();return s?JSON.parse(s):null}catch(e){return null}}
 // the app took over the sound: pages stop their own playback (without counting it as the user's pause)
@@ -220,7 +228,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.88';
+var VERSION='1.89';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt

@@ -1059,11 +1059,22 @@ function setMedia(it){
 }
 // Android app: tell it what plays, so the app stays awake and shows media controls while in the background (screen off, other app)
 window.appBgKind='player';
-{const rep=()=>{if(!window.appBgNow)return;const it=items[cur],m=media();appBgNow(it&&m&&!m.paused&&!window.appBgAway?{url:'local:'+it.id,title:it.name,sub:it.artist||'הנגן שלי',kind:'player',nox:1}:null)};
- for(const el of [au,$('vd')])for(const ev of ['playing','pause','emptied'])el.addEventListener(ev,rep);
+{let sw=0,t=0;const rep=()=>{if(!window.appBgMore)return;const it=items[cur],m=media(),more=appBgMore(),yt=it&&it.kind==='yt';
+  if(!it||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
+  const dur=yt?ytDur:isFinite(m.duration)?m.duration:0,paused=more&&(yt?ytState!==1&&Date.now()-sw>8000:appBgPaused(m,sw,rep));
+  appBgNow({url:'local:'+it.id,title:it.name,sub:it.artist||'הנגן שלי',kind:'player',nox:1,dur:dur||0,pos:(yt?ytNow():m.currentTime)||0,speed:yt?ytRate:m.playbackRate,...(paused?{paused:true}:{})})};
+ const soon=()=>{if(!window.appBgMore||!appBgMore())return rep();clearTimeout(t);t=setTimeout(rep,300)};
+ for(const el of [au,$('vd')]){el.addEventListener('playing',()=>{sw=0;soon()});for(const ev of ['pause','emptied'])el.addEventListener(ev,soon);for(const ev of ['seeked','durationchange','ratechange'])el.addEventListener(ev,()=>{if(el===media()&&!el.paused||window.appBgMore&&appBgMore())soon()})}
+ document.addEventListener('playerItem',()=>{sw=Date.now();if(window.appBgMore&&appBgMore())soon()});
+ // leaving the app: the place in the song is fresh for the bar in the notification
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!media().paused)rep()});
  addEventListener('appbgout',()=>{try{media().pause()}catch(e){}});
- window.appMediaCmd=c=>{const m=media();if(c==='pause')m.pause();else if(m.paused)m.play().catch(()=>{})};
- window.appMediaToggle=()=>{const m=media();if(m.paused)m.play().catch(()=>{});else m.pause()};}
+ window.appMediaCmd=(c,x)=>{const m=media(),yt=items[cur]&&items[cur].kind==='yt';sw=0;
+  if(c==='next')next();else if(c==='prev')prev();else if(c==='back')jump(-10);else if(c==='fwd')jump(10);
+  else if(c==='seek'){if(yt)ytCmd('seekTo',[x,true]);else m.currentTime=x}
+  else if(yt){ytCmd(c==='pause'?'pauseVideo':'playVideo');setTimeout(rep,700)}
+  else if(c==='pause')m.pause();else if(m.paused)m.play().catch(()=>{})};
+ window.appMediaToggle=()=>{const m=media();sw=0;if(items[cur]&&items[cur].kind==='yt'){toggle();setTimeout(rep,700);return}if(m.paused)m.play().catch(()=>{});else m.pause()};}
 if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);
   h('seekbackward',()=>{media().currentTime-=10});h('seekforward',()=>{media().currentTime+=10});
