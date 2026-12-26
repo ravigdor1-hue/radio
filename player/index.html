@@ -146,8 +146,9 @@ body.vfside .pctl .ctl{flex-direction:column;gap:6px}body.vfside .pctl .rb,body.
 body.vfside .stage.vidfull .vfsb,body.vfside .stage.vidfull .subbtn{inset-inline:auto;left:8px;top:8px;width:44px;height:44px}
 body.vfside .stage.vidfull .subbtn{top:60px;padding:0;border-radius:50%;font-size:0!important;line-height:1}body.vfside .subbtn::before{content:"💬";font-size:calc(20px*var(--c1,1))}
 body.vfyt .stage.vidfull .swp{top:var(--swy,50%)}
+body.vfyt .stage.vidfull .volb{top:var(--swy,50%)}body.vfside .stage.vidfull .volb,body.vfside .pctl .volb{position:fixed;left:30px;top:50%;width:56px;box-sizing:border-box;padding:8px 2px;flex-direction:column;gap:4px;font-size:calc(14px*var(--c1,1));background:#000}body.vfside .volb i{width:44px}body.vfside .volb span{min-width:0}
 body.apppip.vfon .pctl{display:none!important}body.apppip .stage.vidfull #yt{left:0!important;top:0!important;width:100%!important;height:100%!important}
-.swa{position:relative;touch-action:pan-y}
+.swa{position:relative;touch-action:pan-y}.stage.vidfull,body.vfside .pctl{touch-action:none}.rb svg{pointer-events:none}
 .swp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#000c;color:#fff;border-radius:16px;padding:12px 18px;font:600 20px Rubik,system-ui,sans-serif;pointer-events:none;direction:ltr;white-space:nowrap}
 .stage{touch-action:pan-y}
 .stage.lyrfull{position:fixed!important;inset:0 0 var(--pch,190px) 0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
@@ -1193,6 +1194,10 @@ $('subf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const i
 document.addEventListener('playerItem',subLoad);subUi();
 
 window.appFloat&&appFloat($('stage'),()=>!!items[cur]);
+// Swipe up / down on the right side = volume. Not on a YouTube picture (it takes its own touches); beside it, the whole column of controls works
+if(window.appVolSwipe){const o={get:()=>pVol,muted:()=>pMute,set:v=>{pVol=v;pMute=false;store.set('vol',v);store.set('mute',false);applyVol()}};
+  appVolSwipe($('stage'),{...o,from:e=>!items[cur]?null:document.body.classList.contains('vfside')?0:e.target.closest('.lyr,.trl,.trp')?.8:.5});appVolSwipe($('swa'),o);
+  appVolSwipe($('pctl'),{...o,from:()=>document.body.classList.contains('vfside')?0:null})}
 drawOpts();draw();show();$('lyr').hidden=!lyrShow;$('olyr').classList.toggle('on',lyrShow);$('olyr').setAttribute('aria-pressed',lyrShow);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 }
