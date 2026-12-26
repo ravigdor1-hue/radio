@@ -13,9 +13,7 @@
   "cloudflare": {
     "bindings": {
       "STATS_PASSWORD": { "description": "סיסמה שתבחר לדף הסטטיסטיקה, לפחות 12 תווים" },
-      "WA_TOKEN": { "description": "הטוקן הקבוע מ-Meta (System User)" },
-      "WA_PHONE_ID": { "description": "Phone number ID מהמסך API Setup ב-Meta" },
-      "WA_TO": { "description": "מספר הוואטסאפ שלך, לדוגמה 972501234567" }
+      "TG_TOKEN": { "description": "הטוקן שקיבלת מ-BotFather בטלגרם" }
     }
   }
 }

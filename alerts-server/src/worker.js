@@ -1,6 +1,6 @@
-// Anonymous usage counter for the media center app, with a WhatsApp message about each new user.
+// Anonymous usage counter for the media center app, with a Telegram message about each new user.
 // Stored per install: a random id, device type, country, first and last day. IP addresses are never stored.
-// The repository is public: every key and phone number is a Cloudflare secret, never in this file.
+// The repository is public: every key is a Cloudflare secret, never in this file.
 import { PAGE } from './page.js';
 
 const PLATFORMS = { android: 'אנדרואיד', windows: 'ווינדוס', iphone: 'אייפון', web: 'דפדפן' };
@@ -24,30 +24,53 @@ function countryName(cc) {
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
 
-async function sendWhatsApp(env, values) {
-  if (!env.WA_TOKEN || !env.WA_PHONE_ID || !env.WA_TO) throw new Error('חסרים פרטי וואטסאפ בהגדרות');
-  const r = await fetch(`https://graph.facebook.com/${env.GRAPH_VERSION}/${env.WA_PHONE_ID}/messages`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${env.WA_TOKEN}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp', to: env.WA_TO.replace(/\D/g, ''), type: 'template',
-      template: {
-        name: env.WA_TEMPLATE, language: { code: env.WA_LANG },
-        components: [{ type: 'body', parameters: values.map((v) => ({ type: 'text', text: String(v) })) }],
-      },
-    }),
-  });
-  if (r.ok) return;
-  const e = (await r.json().catch(() => ({}))).error || {};
-  throw new Error(`Meta ${e.code || r.status}: ${e.message || 'שגיאה'}`.slice(0, 300));
+const getMeta = async (db, k) => (await db.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first())?.v;
+const setMeta = (db, k, v) => db.prepare('INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = ?2').bind(k, v).run();
+
+async function telegram(env, method, params = {}) {
+  if (!env.TG_TOKEN) throw new Error('חסר הטוקן של הבוט בהגדרות');
+  let r;
+  // the address holds the token, so a network error is never passed on as is
+  try {
+    r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN.trim()}/${method}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(params),
+    });
+  } catch { throw new Error('אין חיבור לטלגרם'); }
+  const d = await r.json().catch(() => ({}));
+  if (!d.ok) throw new Error(`Telegram ${d.error_code || r.status}: ${d.description || 'שגיאה'}`.slice(0, 300));
+  return d.result;
 }
 
-async function notify(env, values) {
+async function notify(env, text) {
   let state = 'ok';
-  try { await sendWhatsApp(env, values); } catch (e) { state = e.message; }
-  await env.DB.prepare('INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = ?2')
-    .bind('last_send', JSON.stringify({ at: Date.now(), state })).run();
+  try {
+    const chat = await getMeta(env.DB, 'chat');
+    if (!chat) throw new Error('הטלגרם עוד לא חובר');
+    await telegram(env, 'sendMessage', { chat_id: chat, text });
+  } catch (e) { state = e.message; }
+  await setMeta(env.DB, 'last_send', JSON.stringify({ at: Date.now(), state }));
   return state;
+}
+
+// Connecting: the private page shows a link with a one-time code, so only the owner's chat can become the target.
+async function connect(env) {
+  const db = env.DB;
+  try {
+    const code = await getMeta(db, 'code');
+    if (code) {
+      const updates = await telegram(env, 'getUpdates', { offset: -100, limit: 100 });
+      const hit = updates.find((u) => u.message?.chat?.type === 'private' && u.message.text === `/start ${code}`);
+      if (hit) {
+        await setMeta(db, 'chat', String(hit.message.chat.id));
+        await db.prepare("DELETE FROM meta WHERE k = 'code'").run();
+        return { connected: true, state: await notify(env, '✅ מחובר. מעכשיו תגיע לכאן הודעה על כל משתמש חדש במרכז המדיה.') };
+      }
+    }
+    const next = code || crypto.randomUUID().replaceAll('-', '');
+    if (!code) await setMeta(db, 'code', next);
+    const me = await telegram(env, 'getMe');
+    return { connected: false, link: `https://t.me/${me.username}?start=${next}` };
+  } catch (e) { return { connected: false, error: e.message }; }
 }
 
 async function ping(req, env, ctx) {
@@ -80,7 +103,7 @@ async function ping(req, env, ctx) {
     .bind(day, b.existing ? 0 : 1).first();
   if (!b.existing && d.alerts <= ALERTS_PER_DAY) {
     const { n } = await db.prepare('SELECT count(*) AS n FROM users').first();
-    ctx.waitUntil(notify(env, [PLATFORMS[b.platform], countryName(cc), n]));
+    ctx.waitUntil(notify(env, `🎉 משתמש חדש במרכז המדיה\nמכשיר: ${PLATFORMS[b.platform]}\nמדינה: ${countryName(cc)}\nסך הכול עד עכשיו: ${n}`));
   }
   return json({ ok: true }, 200, cors);
 }
@@ -94,18 +117,20 @@ async function allowed(req, env) {
 
 async function stats(env) {
   const db = env.DB, now = Date.now(), today = dayOf(now), from = dayOf(now - 29 * 864e5);
-  const [total, day, days, platforms, countries, last] = (await db.batch([
+  const [total, day, days, platforms, countries, last, chat] = (await db.batch([
     db.prepare('SELECT count(*) AS n FROM users'),
     db.prepare('SELECT fresh, active FROM days WHERE day = ?1').bind(today),
     db.prepare('SELECT day, fresh, active FROM days WHERE day >= ?1 ORDER BY day DESC').bind(from),
     db.prepare('SELECT platform AS k, count(*) AS n FROM users GROUP BY platform ORDER BY n DESC'),
     db.prepare('SELECT country AS k, count(*) AS n FROM users GROUP BY country ORDER BY n DESC LIMIT 50'),
     db.prepare("SELECT v FROM meta WHERE k = 'last_send'"),
+    db.prepare("SELECT 1 FROM meta WHERE k = 'chat'"),
   ])).map((r) => r.results);
   return json({
     total: total[0].n, today: day[0] || { fresh: 0, active: 0 }, days,
     platforms: platforms.map((p) => ({ name: PLATFORMS[p.k], n: p.n })),
     countries: countries.map((c) => ({ name: countryName(c.k), n: c.n })),
+    connected: chat.length > 0,
     lastSend: last[0] ? JSON.parse(last[0].v) : null,
   });
 }
@@ -119,11 +144,11 @@ export default {
       } });
     }
     if (pathname === '/ping' && req.method === 'POST') { await init(env.DB); return ping(req, env, ctx); }
-    if (pathname === '/api/stats' || pathname === '/api/test') {
+    if (['/api/stats', '/api/test', '/api/connect'].includes(pathname)) {
       if (!(await allowed(req, env))) return json({ error: 'password' }, 401);
       await init(env.DB);
       if (pathname === '/api/stats') return stats(env);
-      if (req.method === 'POST') return json({ state: await notify(env, ['בדיקה', 'ישראל', 0]) });
+      if (req.method === 'POST') return json(pathname === '/api/connect' ? await connect(env) : { state: await notify(env, 'הודעת בדיקה ממרכז המדיה ✅') });
     }
     return json({ error: 'not found' }, 404);
   },
