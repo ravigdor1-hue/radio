@@ -110,8 +110,11 @@ body.hasmini main{padding-bottom:96px}
 .trbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .stage.lyron{aspect-ratio:8/9;max-height:48vh;max-height:48dvh;width:100%;transition:aspect-ratio .3s}
 .stage.lyron .lyr p{font-size:23px}section:has(.stage.lyron) .opt{min-height:44px;font-size:11px}section:has(.stage.lyron) .opt i{font-size:15px}section:has(.stage.lyron) .card{padding:10px 14px}section:has(.stage.lyron) .seek{margin:6px 0 2px}section:has(.stage.lyron) .opts{margin-top:8px;gap:6px}.stage.lyron .lyr.plain p{font-size:18px}
-/* Nothing lies on the video in the page: full screen and live translation have buttons in the grid below */
-.stage:not(.vidfull) .vfsb,.stage:not(.vidfull) .subbtn{display:none}
+/* In the page, full screen and live translation have buttons in the grid below. On the user's own videos they also show on the picture
+   after a touch and hide again (.pgctl); a YouTube clip may not be covered and keeps its touches, so there they are only in the grid */
+.vfsb,.subbtn{transition:opacity .25s,visibility .25s}
+.stage:not(.vidfull):not(.pgctl) .vfsb,.stage:not(.vidfull):not(.pgctl) .subbtn{opacity:0;visibility:hidden;pointer-events:none}
+.stage.lyron:not(.vidfull) .vfsb,.stage.lyron:not(.vidfull) .subbtn{display:none}
 .opt svg{width:1.25em;height:1.25em;display:block}
 /* Words of a YouTube clip: next to the clip and never on it (YouTube's rules): under it on a phone, beside it on a wide screen */
 body:not(.apppip) .stage.ytl:not(.vidfull){aspect-ratio:auto!important;max-height:none!important;min-height:0!important;padding-bottom:clamp(150px,24vh,210px);transition:none}
@@ -985,7 +988,12 @@ function vfLay(){if(!vfOn)return;const st=$('stage'),B=document.body.classList,i
     h=Math.min(Math.max(200,W/a),H-top-48);if(h>room&&!B.contains('vfhide'))h=Math.max(200,room);
     w=Math.min(W,Math.max(200,h*a));x=(W-w)/2;y=Math.max(top,h>room?(H-h)/2:Math.min((H-h)/2,H-pch-h));set('--swy',y-top>50?(top+y)/2:top+30)}
   set('--yx',x);set('--yy',y);set('--yw',w);set('--yh',h)}
-$('stage').addEventListener('click',e=>{if(!vfOn||e.target.closest('button,select,input'))return;const st=$('stage');if(st.__swiped&&Date.now()-st.__swiped<400)return;vfBar(document.body.classList.contains('vfhide'))});
+// The same two buttons on the picture in the page: shown on a touch, hidden after a few seconds of playing
+let pgT=0;
+function pgBar(on){clearTimeout(pgT);const it=items[cur],ok=on&&!!it&&it.kind==='video';$('stage').classList.toggle('pgctl',ok);if(ok)pgT=setTimeout(()=>pgBar(vd.paused),3500)}
+document.addEventListener('playerItem',()=>pgBar(true));vd.addEventListener('pause',()=>pgBar(true));vd.addEventListener('play',()=>pgBar(true));
+$('stage').addEventListener('pointermove',e=>{if(!vfOn&&e.pointerType==='mouse')pgBar(true)});$('subbtn').addEventListener('click',()=>pgBar(true));
+$('stage').addEventListener('click',e=>{if(e.target.closest('button,select,input'))return;const st=$('stage');if(st.__swiped&&Date.now()-st.__swiped<400)return;if(!vfOn){pgBar(!st.classList.contains('pgctl'));return}vfBar(document.body.classList.contains('vfhide'))});
 $('pctl').addEventListener('pointerdown',()=>{vfDrag=true;vfBar(true)});for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{vfDrag=false},true);
 $('pctl').addEventListener('click',()=>vfBar(true));$('subbtn').addEventListener('click',()=>vfBar(true));
 document.addEventListener('pointermove',e=>{if(vfOn&&e.pointerType==='mouse'&&(e.movementX||e.movementY))vfBar(true)});document.addEventListener('keydown',()=>vfBar(true));
