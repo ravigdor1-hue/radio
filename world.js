@@ -53,7 +53,22 @@ const css=`.wp-sheet{position:fixed;inset:0;z-index:45;background:#0009;display:
 .wp-card b{display:block;font-size:18px}
 .wp-card small{color:#9fb0c8}
 .wp-zoom{position:absolute;bottom:10px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
-.wp-zoom .wp-b{width:44px;padding:0;justify-content:center;font-size:20px}`;
+.wp-zoom .wp-b{width:44px;padding:0;justify-content:center;font-size:20px}
+/* large system font, see theme.js */
+html.bigt .wp-top h3{white-space:normal;line-height:1.25;font-size:calc(18px*var(--c5))}
+html.bigt .wp-row{flex-wrap:wrap}
+html.bigt .wp-row .wp-in{flex:1 1 100%}
+html.bigt .wp-row .wp-b{flex:1 1 auto;justify-content:center}
+html.bigt .wp-in,html.bigt .wp-b{font-size:calc(16px*var(--c5))}
+html.bigt .wp-top .wp-b,html.bigt .wp-ghead .wp-b{font-size:calc(16px*var(--c3))}
+html.bigt .wp-list .f{width:auto;flex:none;font-size:calc(24px*var(--c3))}
+html.bigt .wp-list li.kid .f{width:auto;font-size:calc(14px*var(--c3))}
+html.bigt .wp-list li.kid{padding-inline-start:24px}
+html.bigt .wp-list .n{line-height:1.3}
+html.bigt .wp-list .c{flex:none;font-size:calc(14px*var(--c3))}
+html.bigt .wp-zoom .wp-b{line-height:1;font-size:calc(20px*var(--c1))}
+html.bigt .wp-card .gf{font-size:calc(34px*var(--c1))}
+html.bigt .wp-card b{font-size:calc(18px*var(--c5))}`;
 let built=false,O=null;
 const el=id=>document.getElementById(id);
 function build(){
