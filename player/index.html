@@ -55,6 +55,7 @@ main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .pvol{direction:ltr;display:flex;align-items:center;gap:10px;margin-top:10px;height:40px;padding:0 14px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--btn,#1e2330)}
 .pvol button{width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;flex:none}.pvol button svg{width:22px;height:22px}
 .pvol button.on{color:var(--acc)}.pvol input{flex:1;min-width:0;accent-color:var(--acc)}.pvol span{font-size:12px;color:var(--mute);width:32px;text-align:center;font-variant-numeric:tabular-nums}
+.opt[hidden]{display:none!important}
 .opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
 .opt{min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:12px;line-height:1.25;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .opt i{font-style:normal;font-size:18px}
@@ -109,6 +110,20 @@ body.hasmini main{padding-bottom:96px}
 .trbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
 .stage.lyron{aspect-ratio:8/9;max-height:48vh;max-height:48dvh;width:100%;transition:aspect-ratio .3s}
 .stage.lyron .lyr p{font-size:23px}section:has(.stage.lyron) .opt{min-height:44px;font-size:11px}section:has(.stage.lyron) .opt i{font-size:15px}section:has(.stage.lyron) .card{padding:10px 14px}section:has(.stage.lyron) .seek{margin:6px 0 2px}section:has(.stage.lyron) .opts{margin-top:8px;gap:6px}.stage.lyron .lyr.plain p{font-size:18px}
+/* Nothing lies on the video in the page: full screen and live translation have buttons in the grid below */
+.stage:not(.vidfull) .vfsb,.stage:not(.vidfull) .subbtn{display:none}
+.opt svg{width:1.25em;height:1.25em;display:block}
+/* Words of a YouTube clip: next to the clip and never on it (YouTube's rules): under it on a phone, beside it on a wide screen */
+body:not(.apppip) .stage.ytl:not(.vidfull){aspect-ratio:auto!important;max-height:none!important;min-height:0!important;padding-bottom:clamp(150px,24vh,210px);transition:none}
+body:not(.apppip) .stage.ytl.trs:not(.vidfull){padding-bottom:clamp(230px,34vh,300px)}
+body:not(.apppip) .stage.ytl:not(.vidfull) video,.stage.ytl .art{display:none}
+body:not(.apppip) .stage.ytl:not(.vidfull) #yt{position:relative;aspect-ratio:16/9}
+body:not(.apppip) .stage.ytl:not(.vidfull) .lyr{margin-top:56.25%;padding:80px 18px}
+.stage.ytl:not(.vidfull) .trlang,.stage.ytl:not(.vidfull) .trbtn{margin-top:56.25%}
+.stage.ytl:not(.vidfull) .trp{height:110px}.stage.ytl.trs:not(.vidfull) .lyr{bottom:110px}
+@media(min-width:700px){body:not(.apppip) .stage.ytl:not(.vidfull),body:not(.apppip) .stage.ytl.trs:not(.vidfull){padding-bottom:0}body:not(.apppip) .stage.ytl:not(.vidfull) #yt{width:60%;margin:0 0 0 40%}body:not(.apppip) .stage.ytl:not(.vidfull) .lyr{margin-top:0;left:0;right:60%}.stage.ytl:not(.vidfull) .trp{left:0;right:60%}.stage.ytl:not(.vidfull) .trlang,.stage.ytl:not(.vidfull) .trbtn{margin-top:0}.stage.ytl:not(.vidfull) .trbtn{left:8px;right:auto}.stage.ytl:not(.vidfull) .trlang,.stage.ytl:not(.vidfull) .lfbtn{left:auto;right:calc(60% + 8px)}}
+.lsync{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}.lsync[hidden]{display:none}
+.lsync button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font-size:14px}.lsync b{min-width:4.5em;text-align:center;color:var(--ink);font-weight:600}
 .lyr{position:absolute;inset:0;background:linear-gradient(#05070bd9,#05070bf2);overflow-y:auto;padding:30% 18px;text-align:center;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
 .lyr p,.trl p{unicode-bidi:plaintext}
@@ -321,11 +336,13 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
         <button class="opt" id="oslp"><i>😴</i><span>שינה</span></button>
         <button class="opt" id="oeq"><i>🎚</i><span>צליל: רגיל</span></button>
         <button class="opt" id="ofs"><i>⛶</i><span>מסך מלא</span></button>
-        <button class="opt" id="opip"><i>🗗</i><span>חלון צף</span></button>
+        <button class="opt" id="opip"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 11V5H4v14h6"/><path d="M13 14h8v6h-8z" fill="currentColor"/></svg></i><span>חלון צף</span></button>
         <button class="opt" id="oviz"><i>✨</i><span>אפקט: טבעת</span></button>
+        <button class="opt" id="osub" hidden aria-pressed="false"><i>💬</i><span>תרגום סימולטני</span></button>
         <button class="opt" id="olyr" aria-pressed="false"><i>🎤</i><span>מילים</span></button>
         <button class="opt" id="oadd"><i>➕</i><span>לרשימה</span></button>
       </div>
+      <div class="lsync" id="lsync" hidden><button id="lsm">המילים מאחרות</button><b id="lsv"></b><button id="lsp">המילים מקדימות</button></div>
     </div>
   </section>
   <section>
@@ -558,13 +575,17 @@ async function srcFor(it){
 }
 function stopAll(){if(hls){hls.destroy();hls=null}for(const m of [vd,au]){m.pause();m.removeAttribute('src');m.load()}const y=$('yt');y.innerHTML='';y.hidden=true;ytState=-1}
 // YouTube: the official embedded player; play/pause and "ended" go through its message channel
-let ytState=-1,ytTime=0,ytDur=0;
+let ytState=-1,ytTime=0,ytDur=0,ytAt=0,ytRate=1;
+// YouTube reports the time only now and then: between reports the time runs on by the clock, so the words keep the pace
+const ytNow=()=>ytTime+(ytState===1&&ytAt?Math.min(2,(Date.now()-ytAt)/1000)*ytRate:0);
+setInterval(()=>{if(ytState===1&&items[cur]&&items[cur].kind==='yt')lyrTick(ytNow())},200);
 function ytCmd(func,args=[]){const f=$('yt').querySelector('iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*')}
 addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}if(!/(^|\.)youtube(-nocookie)?\.com$/.test(h))return;let d;try{d=JSON.parse(e.data)}catch{return}
   const inf=d.info||{};if(typeof inf.playerState==='number'){ytState=inf.playerState;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
-  if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){ytTime=inf.currentTime;if(inf.duration)ytDur=inf.duration;tickYt()}});
-function tickYt(){$('tcur').textContent=fmt(ytTime);$('tdur').textContent=fmt(ytDur);if(!seeking&&ytDur)$('seek').value=Math.round(ytTime/ytDur*1000);miniProg(ytDur?ytTime/ytDur:0)}
-function playYt(it){const y=$('yt');y.hidden=false;ytTime=0;ytDur=0;
+  if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){ytTime=inf.currentTime;ytAt=Date.now();if(inf.duration)ytDur=inf.duration;tickYt()}
+  if(inf.playbackRate>0)ytRate=inf.playbackRate});
+function tickYt(){$('tcur').textContent=fmt(ytTime);$('tdur').textContent=fmt(ytDur);if(!seeking&&ytDur)$('seek').value=Math.round(ytTime/ytDur*1000);miniProg(ytDur?ytTime/ytDur:0);lyrTick(ytNow())}
+function playYt(it){const y=$('yt');y.hidden=false;ytTime=0;ytDur=0;ytAt=0;ytRate=1;
   y.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0${subs&&subs.on?'&cc_load_policy=1&cc_lang_pref='+subs.lang+'&hl='+subs.lang:''}${it._st?'&start='+it._st:''}&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="YouTube"></iframe>`;
   const f=y.querySelector('iframe');f.onload=()=>{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');setTimeout(applyVol,800)}}
 async function playAt(i,resume=true){
@@ -840,7 +861,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if((!windo
 function stageSize(){const on=!$('lyr').hidden,words=on&&!!lyr&&!lyr.none,has=words&&!lyrHeb();if(!on&&lfOn){lfSet(false);return}
   // The translation takes room only when it is switched on and this song has one; otherwise the words get the whole screen
   const ready=has&&trReady(),bad=has&&trBad===trKey();
-  $('trlang').hidden=!(words&&(has?trShow:lfOn));$('stage').classList.toggle('lyron',on);$('lfbtn').hidden=!words;
+  $('trlang').hidden=!(words&&(has?trShow:lfOn));$('stage').classList.toggle('lyron',on);$('stage').classList.toggle('ytl',on&&!lfOn&&!!items[cur]&&items[cur].kind==='yt');$('lfbtn').hidden=!words;lsDraw();
   const b=$('trbtn');b.hidden=!has;b.classList.toggle('on',trShow&&!bad);b.setAttribute('aria-pressed',trShow&&!bad);
   const bt=trShow&&bad?'🌐 אין תרגום':trShow&&has&&!ready?'🌐 מתרגם…':'🌐 תרגום';if(b.textContent!==bt)b.textContent=bt;
   const sh=has&&trShow&&!bad&&!lfOn;$('trp').hidden=!sh;$('stage').classList.toggle('trs',sh);$('stage').classList.toggle('trpl',sh&&!!lyr.plain);
@@ -914,8 +935,18 @@ function lyrRender(){const box=$('lyr');box.classList.remove('plain');
   if(lyr.none&&items[cur]&&isVideo(items[cur])){box.hidden=true;stageSize();if(lyrAsked){lyrAsked=false;toast(lyr.notsong?'זה לא נראה כמו שיר, אז המילים לא מוצגות':'לא נמצאו מילים לסרטון הזה')}return}
   if(lyr.none){box.innerHTML='<p class="msg">לא נמצאו מילים לשיר הזה.<br>אפשר להוסיף קובץ ‎.lrc עם אותו שם של השיר.</p>';return}
   box.classList.toggle('plain',!!lyr.plain);
-  box.innerHTML=(lyr.plain?lyr.plain.split(/\n/).map(x=>`<p>${esc(x)||'&nbsp;'}</p>`):lyr.lines.map((l,i)=>`<p data-t="${l.t}" data-i="${i}">${esc(l.x)||'♪'}</p>`)).join('');lyrIdx=-1;stageSize();lyrTick(media().currentTime)}
-function lyrTick(t){if(!lyr||!lyr.lines)return;let i=-1;for(let k=0;k<lyr.lines.length;k++){if(lyr.lines[k].t<=t+0.25)i=k;else break}
+  box.innerHTML=(lyr.plain?lyr.plain.split(/\n/).map(x=>`<p>${esc(x)||'&nbsp;'}</p>`):lyr.lines.map((l,i)=>`<p data-t="${l.t}" data-i="${i}">${esc(l.x)||'♪'}</p>`)).join('');lyrIdx=-1;stageSize();lyrTick(lyrPos())}
+// A clip may open before the song does: the user can move the words earlier or later, and it is remembered for that clip
+const lyrOff=store.get('lyrOff',{}),lyrShift=()=>items[cur]&&lyrOff[items[cur].id]||0;
+const lyrPos=()=>items[cur]&&items[cur].kind==='yt'?ytNow():media().currentTime;
+function lsDraw(){const it=items[cur];$('lsync').hidden=!(it&&isVideo(it)&&lyr&&lyr.lines&&!$('lyr').hidden);const o=lyrShift();$('lsv').textContent=o?(o>0?'+':'−')+Math.abs(o)+' שנ׳':'בדיוק'}
+function lsMove(d){const it=items[cur];if(!it)return;const o=Math.max(-60,Math.min(60,Math.round((lyrShift()+d)*2)/2));if(o)lyrOff[it.id]=o;else delete lyrOff[it.id];
+  const ks=Object.keys(lyrOff);if(ks.length>300)delete lyrOff[ks[0]];store.set('lyrOff',lyrOff);lsDraw();lyrTick(lyrPos())}
+$('lsm').onclick=()=>lsMove(-.5);$('lsp').onclick=()=>lsMove(.5);
+// a tap on a line goes to that line
+function lyrGo(p){const it=items[cur],l=p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i];if(!it||!l)return;const t=Math.max(0,l.t+lyrShift());
+  if(it.kind==='yt'){ytTime=t;ytAt=Date.now();ytCmd('seekTo',[t,true]);tickYt()}else media().currentTime=t}
+function lyrTick(t){if(!lyr||!lyr.lines)return;t-=lyrShift();let i=-1;for(let k=0;k<lyr.lines.length;k++){if(lyr.lines[k].t<=t+0.25)i=k;else break}
   if(i===lyrIdx)return;lyrIdx=i;lyrNow=i>=0?lyr.lines[i].x:'';trShowLine(i);if($('lyr').hidden)return;
   const ps=$('lyr').querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
   const p=ps[i],box=$('lyr');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
@@ -976,8 +1007,8 @@ addEventListener('resize',vfLay);
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',e=>{if(pid===e.pointerId){pid=null;drag=false;bub.hidden=true}})}
  st.addEventListener('click',e=>{if(st.__swiped&&Date.now()-st.__swiped<400){e.stopPropagation();e.preventDefault()}},true)}
 document.addEventListener('fullscreenchange',()=>{if(lfOn&&!document.fullscreenElement&&document.body.classList.contains('lfx'))lfSet(false);document.body.classList.toggle('lfx',!!document.fullscreenElement)});
-$('trl').onclick=e=>{const p=e.target.closest('p[data-i]');if(p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i]&&items[cur]&&!isVideo(items[cur]))au.currentTime=lyr.lines[+p.dataset.i].t};
-$('lyr').onclick=e=>{const p=e.target.closest('p[data-t]');if(p&&items[cur]&&!isVideo(items[cur]))au.currentTime=+p.dataset.t};
+$('trl').onclick=e=>lyrGo(e.target.closest('p[data-i]'));
+$('lyr').onclick=e=>lyrGo(e.target.closest('p[data-i]'));
 async function loadLyrics(force){
   lyr=null;lyrIdx=-1;lyrNow='';const it=items[cur];if(!it)return;
   if(it.lrc){const lines=parseLrc(it.lrc);lyr=lines.length?{lines}:{plain:it.lrc};lyrRender();return}
@@ -1191,6 +1222,10 @@ var subs=window.appSubs?appSubs({video:vd,box:$('stage'),btn:$('subbtn'),cues:()
   onToggle:on=>{const it=items[cur];if(it&&it.kind==='yt'){it._st=Math.floor(ytTime||0);playYt(it);delete it._st}
     if(on&&it&&it.src==='url'&&it.kind!=='yt')setTimeout(()=>{if(subs.on&&!subs.has()&&items[cur]===it)subs.note('בשידור הזה אין כתוביות. אם יגיעו, הן יתורגמו מיד')},4000)}}):null;
 $('subf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const it=items[cur];if(f&&it&&isVideo(it)&&it.kind!=='yt')await setSub(it,await f.text())};
+// The button in the grid stands for the one on the full-screen picture; for a video it takes the place of the sound effect
+$('osub').onclick=()=>$('subbtn').click();
+{const f=()=>{const on=$('subbtn').classList.contains('on');$('osub').classList.toggle('on',on);$('osub').setAttribute('aria-pressed',on);$('osub').hidden=$('subbtn').hidden;$('oviz').hidden=!$('subbtn').hidden};
+ new MutationObserver(f).observe($('subbtn'),{attributes:true,attributeFilter:['class','hidden']});f()}
 document.addEventListener('playerItem',subLoad);subUi();
 
 window.appFloat&&appFloat($('stage'),()=>!!items[cur]);
