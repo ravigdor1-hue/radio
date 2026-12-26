@@ -99,6 +99,15 @@ html.bigt .wktm b{font-size:calc(40px*var(--c3))}
 html.bigt .wkd button{font-size:calc(16px*var(--c3))}
 html.bigt .wkring h2{font-size:calc(34px*var(--c3))}
 html.bigt .wkring .clk{font-size:calc(64px*var(--c3))}`;
+css+=`
+.gear{position:relative}.gear.upd::after{content:"";position:absolute;top:1px;inset-inline-end:1px;width:11px;height:11px;border-radius:50%;background:#e10600;border:2px solid var(--bg)}
+.updw{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.updw>div{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-top:6px solid var(--acc);border-radius:16px;width:100%;max-width:400px;max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 18px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font:16px/1.4 Rubik,system-ui,sans-serif}
+.updw h2{margin:0;font-size:22px;font-weight:700}.updw p{margin:0}.updw small{font-size:13px;color:var(--mute);line-height:1.35}
+.updw button{flex:none;border-radius:12px;font:600 16px/1.2 Rubik,system-ui,sans-serif;padding:12px;min-height:48px;cursor:pointer;background:transparent;color:inherit;border:2px solid var(--mute)}
+.updw .y{background:var(--acc);color:var(--on-acc,#fff);border:0;font-size:18px;font-weight:700;padding:15px;min-height:54px}.updw button:disabled{opacity:.6}
+html.bigt .updw{padding:12px}html.bigt .updw>div{padding:16px 14px}
+html.bigt .updw h2{font-size:calc(22px*var(--c5))}html.bigt .updw>div,html.bigt .updw button{font-size:calc(16px*var(--c5))}html.bigt .updw .y{font-size:calc(18px*var(--c5))}html.bigt .updw small{font-size:calc(13px*var(--c5))}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 function apply(id){
  if(id)root.setAttribute('data-app-theme',id);else root.removeAttribute('data-app-theme');
@@ -211,7 +220,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.87';
+var VERSION='1.88';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -269,18 +278,9 @@ function settings(){
  sh.onclick=function(e){if(e.target===sh)close()};
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sh.hidden)close()});
  p.onclick=function(e){var x=e.target.closest('[data-id]');if(!x)return;var id=x.getAttribute('data-id');try{localStorage.setItem(KEY,id)}catch(err){}apply(id);draw()};
- ub.onclick=function(){
-  ub.disabled=true;msg.textContent='בודק אם יש גרסה חדשה…';
-  fetch(SRC.split('?')[0]+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-   var m=t.match(/VERSION='([^']+)'/),latest=m?m[1]:VERSION;
-   msg.textContent=latest!==VERSION?'נמצאה גרסה '+latest+'. מעדכן…':'זו הגרסה האחרונה. מרענן בכל זאת…';
-  }).catch(function(){msg.textContent='מרענן…'}).then(function(){
-   var jobs=[];
-   if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
-   if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
-   return Promise.all(jobs).catch(function(){});
-  }).then(function(){setTimeout(function(){location.reload()},600)});
- };
+ ub.onclick=function(){ub.disabled=true;msg.textContent='בודק אם יש גרסה חדשה…';
+  updRun(function(v){msg.textContent=v!==VERSION?'נמצאה גרסה '+v+'. מעדכן…':'זו הגרסה האחרונה. מרענן בכל זאת…'},
+   function(){ub.disabled=false;msg.textContent='לא הצלחתי לבדוק עדכון. בדקו את החיבור לאינטרנט ונסו שוב.'})};
 }
 
 /* ---------- App-wide sleep timer (radio, TV and player) ---------- */
@@ -433,6 +433,48 @@ addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnec
  appBtDraw(btEl)});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){p||navigator.storage.persist()})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
+
+/* ---------- "Software update" window ----------
+   When the app is opened (first page of a visit, or back after 30 minutes away) and a newer version of the pages is published, a window offers it.
+   It never opens over an open window, full screen, an alarm, or something the user is playing; then, and after "later", only a dot on the gear
+   and the line in the settings tell about it. New versions of the Android and Windows apps themselves are offered by the apps, with their own window. */
+var updNew='',updAway=0,UPD_AWAY=30*60000;
+function ses(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){}return null}
+// the published version. sw.js lets addresses with "fresh" through to the network, everything else gets the saved copy
+function updLatest(){return fetch(SRC.split('?')[0]+'?fresh=1',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){var m=t.match(/VERSION='([\d.]+)'/);if(!m)throw 0;return m[1]})}
+function verGt(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d>0}return false}
+// drop the saved copy and load the page again. The version is read first, so without internet the saved copy stays
+function updRun(found,fail){updLatest().then(function(v){found(v);ses('upd.tried',v);var jobs=[];
+  if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+  if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
+  Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},600)})},fail)}
+function updDot(){var g=document.querySelector('.gear'),b=document.querySelector('.setsh .setv~.setu'),v=document.querySelector('.setsh .setv');if(!g||g.classList.contains('upd'))return;
+ g.classList.add('upd');g.setAttribute('aria-label','הגדרות, יש גרסה חדשה');if(b)b.textContent='🔄 עדכן עכשיו';
+ if(v){var n=document.createElement('p');n.className='setv';n.style.fontWeight='600';n.textContent='יש גרסה חדשה לאפליקציה.';v.parentNode.insertBefore(n,v.nextSibling)}}
+function updPlaying(){return flNow||!!bgItem||medias().some(function(m){return !m.paused&&!m.ended})||!!document.querySelector('iframe[src*="youtube"]')}
+function updBusy(first){var d=document,A=window.RadioTVApp;
+ if(d.hidden||d.fullscreenElement||d.pictureInPictureElement||/\b(apppip|lfon|vfon)\b/.test(d.body.className)||/[?&](wake|play|rec|open|url)=/.test(location.search))return true;
+ try{if(A&&A.wakeRinging&&A.wakeRinging())return true}catch(e){}
+ if(Array.prototype.some.call(d.querySelectorAll('[role=dialog],[role=alertdialog]'),function(x){return x.getClientRects().length}))return true;
+ var t=d.activeElement;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='range')return true;
+ // a page that starts playing by itself on opening is fine: the window doesn't stop it. Something the user already touched is not
+ return updPlaying()&&!(first&&!(navigator.userActivation&&navigator.userActivation.hasBeenActive))}
+function updWin(){var ov=document.createElement('div'),back=document.activeElement;ov.className='updw';
+ ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT">🔄 עדכון תוכנה</h2><p>יש גרסה חדשה לאפליקציה. לעדכן עכשיו?</p><button type="button" class="y">עדכן עכשיו</button><button type="button" class="l">מאוחר יותר</button><small aria-live="polite">אם תבחר "מאוחר יותר", הגרסה החדשה תיכנס לבד בפעם הבאה שהאפליקציה תיפתח מחדש.</small></div>';
+ var y=ov.querySelector('.y'),l=ov.querySelector('.l'),n=ov.querySelector('small');
+ function close(){ov.remove();document.removeEventListener('keydown',key,true);if(back&&back.focus)back.focus({preventScroll:true})}
+ function key(e){if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===y?l:y).focus()}}
+ l.onclick=close;y.onclick=function(){y.disabled=l.disabled=true;y.textContent='מעדכן…';
+  updRun(function(){},function(){y.disabled=l.disabled=false;y.textContent='עדכן עכשיו';n.textContent='העדכון לא הצליח. בדקו את החיבור לאינטרנט ונסו שוב.'})};
+ document.addEventListener('keydown',key,true);document.body.appendChild(ov);y.focus({preventScroll:true})}
+function updCheck(open,first){updLatest().then(function(v){if(!verGt(v,VERSION))return;updNew=v;updDot();
+  if(!open||ses('upd.tried')===v||document.querySelector('.updw'))return; // already tried and the old one came back: no window again, so no loop
+  // the Android app is about to offer its own new version: one window at a time
+  var A=window.RadioTVApp,app=A&&!window.appWin&&A.appVersion?fetch('https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return +j.versionCode>A.appVersion()}).catch(function(){return false}):Promise.resolve(false);
+  return app.then(function(own){if(!own&&!updBusy(first))updWin()})}).catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(document.hidden){updAway=Date.now();return}if(updAway&&Date.now()-updAway>=UPD_AWAY)setTimeout(function(){updCheck(true,false)},1000)});
+function updStart(){var first=!ses('upd.seen');ses('upd.seen','1');updCheck(first,true)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',updStart);else updStart();
 })();
 /* The service that counts users and passes feedback on (repo media-center-alerts). */
 window.appService={url:'https://media-center-alerts.ravigdor1.workers.dev',platform:function(){var A=window.RadioTVApp;
