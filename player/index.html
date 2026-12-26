@@ -29,6 +29,7 @@ header{display:flex;gap:16px;align-items:center;padding:12px max(16px,calc(50% -
 .sw a,.sw b{min-height:40px;padding:0 16px;border-radius:20px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-weight:500}
 .sw b{background:var(--acc);color:#fff}
 main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:1100px) and (hover:hover) and (pointer:fine){header{padding-inline:max(20px,calc(50% - 830px))}main{max-width:1700px!important;padding-inline:20px!important}.stage:not(.vidfull):not(.lyrfull){max-height:calc(100vh - 520px);min-height:280px;width:100%}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
 .stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9}
 .stage video{width:100%;height:100%;display:block;background:#000}
@@ -286,7 +287,7 @@ const store={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v===null?
   try{for(const x of ['pl.lyrc2','pl.trc2','pl.tData'])localStorage.removeItem(x);localStorage.setItem('pl.'+k,s)}catch{}}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fmt=t=>{if(!isFinite(t))return '∞';t=Math.max(0,t|0);const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
-let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
+let toastT;function toast(t){const e=$('toast');e.textContent=appPc(t);e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
 
 // ---------- Library: items in localStorage, local file contents in IndexedDB (stay on the phone)
 // In the Android app (26+) the songs and the list are files of the app itself: the WebView may clear its own storage, the app's files stay
@@ -564,7 +565,7 @@ $('clear').onclick=()=>{const L=curList();if(L){if(!confirmClear('לחצו שו�
 // a quick extra tap left over from deleting a playlist must never land on it.
 function clearSheet(){if(document.getElementById('clrsh'))return;
   const n=items.length,sh=document.createElement('div');sh.className='pick';sh.id='clrsh';
-  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="clrt"><h3 id="clrt">${n===1?'למחוק את השיר שבנגן?':`למחוק את כל ${n} השירים שבנגן?`}</h3><p class="hint" style="margin:0 0 12px">השירים יימחקו מהנגן ומכל הרשימות, ואי אפשר לבטל את זה. הקבצים המקוריים בטלפון לא יימחקו.</p><div class="ft"><button data-a="x">ביטול</button><button data-a="ok" class="g" disabled>מחיקת הכול</button></div></div>`;
+  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="clrt"><h3 id="clrt">${n===1?'למחוק את השיר שבנגן?':`למחוק את כל ${n} השירים שבנגן?`}</h3><p class="hint" style="margin:0 0 12px">השירים יימחקו מהנגן ומכל הרשימות, ואי אפשר לבטל את זה. ${appPc('הקבצים המקוריים בטלפון לא יימחקו.')}</p><div class="ft"><button data-a="x">ביטול</button><button data-a="ok" class="g" disabled>מחיקת הכול</button></div></div>`;
   document.body.appendChild(sh);const born=Date.now();setTimeout(()=>{sh.querySelector('[data-a=ok]').disabled=false},1000);
   sh.onclick=e=>{const a=e.target.closest('[data-a]');if(Date.now()-born<1000)return;
     if(a&&a.dataset.a==='ok'){items.forEach(it=>it.src==='file'&&delFile(it.id).catch(()=>{}));items=[];lists.forEach(l=>l.ids=[]);saveLists();cur=-1;stopAll();save();draw();show();sh.remove();return}
@@ -936,7 +937,7 @@ function ySetup(){const S=$('ysetup');S.hidden=false;$('ylist').innerHTML='';
   <li>מומלץ: ליד המפתח לחצו "Edit", ותחת "Website restrictions" הוסיפו <span dir="ltr">ravigdor1-hue.github.io/*</span>, כדי שרק האפליקציה הזאת תוכל להשתמש בו.</li>
   <li>הדביקו את המפתח כאן:</li></ol>
   <div class="kr"><input id="ykey" placeholder="AIza..." autocomplete="off" spellcheck="false"><button id="ykok">שמירה</button></div>
-  <p class="hint">המפתח נשמר רק בטלפון שלכם. החשבון החינמי מאפשר בערך 100 חיפושים ביום.</p>`;
+  <p class="hint">${appPc('המפתח נשמר רק בטלפון שלכם.')} החשבון החינמי מאפשר בערך 100 חיפושים ביום.</p>`;
   $('ykok').onclick=()=>{const k=$('ykey').value.trim();if(!/^[\w-]{30,}$/.test(k)){toast('המפתח לא נראה תקין');return}ytKey=k;store.set('ytkey',k);S.hidden=true;toast('המפתח נשמר');$('yin').focus()}}
 const unent=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
 let yRes=[];
@@ -1033,7 +1034,8 @@ $('addurl').onclick=addUrl;$('url').addEventListener('keydown',e=>{if(e.key==='E
 for(const ev of ['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();$('add').classList.add('drop')});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('add').classList.remove('drop')});
 document.addEventListener('drop',e=>{e.preventDefault();$('add').classList.remove('drop');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')media().currentTime+=e.shiftKey?30:5;else if(e.key==='ArrowRight')media().currentTime-=e.shiftKey?30:5;else if(e.key==='n')next();else if(e.key==='p')prev()});
+document.addEventListener('keydown',e=>{const k=appKey(e);if(k==='Space'){e.preventDefault();toggle()}else if(k==='ArrowLeft')$('b10').click();else if(k==='ArrowRight')$('f10').click();else if(k==='KeyN')next();else if(k==='KeyP')prev();else if(k==='KeyM')$('pmute').click();else if(k==='KeyF'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else $('ofs').click()}
+  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();$('pvr').value=+$('pvr').value+(k==='ArrowUp'?5:-5);$('pvr').dispatchEvent(new Event('input'))}});
 addEventListener('pagehide',saveNow);
 const qs=new URLSearchParams(location.search).get('url');if(qs){$('url').value=qs;addUrl()}
 // Music files opened with the Android app ("Open with" / Share): the app serves them at /radio/__appfile/<id>
