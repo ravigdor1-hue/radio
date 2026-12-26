@@ -128,14 +128,14 @@ body:not(.apppip) .stage.ytl:not(.vidfull) .lyr{margin-top:56.25%;padding:80px 1
 .lsync{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}.lsync[hidden]{display:none}
 .lsync button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--btn,#1e2330);color:var(--ink);font-size:14px}.lsync b{min-width:4.5em;text-align:center;color:var(--ink);font-weight:600}
 .lyr{position:absolute;inset:0;background:linear-gradient(#05070bd9,#05070bf2);overflow-y:auto;padding:30% 18px;text-align:center;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
-.lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s;cursor:pointer}
+.lyr p{margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .12s,transform .12s;cursor:pointer}
 .lyr p,.trl p{unicode-bidi:plaintext}
 .lyr p.on{color:#fff;transform:scale(1.04)}
 .lyr p.done{color:#ffffff99}
 body.noscroll{overflow:hidden}
 .lfbtn{position:absolute;bottom:8px;inset-inline-start:8px;z-index:3;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:13px}
 .trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:8% 18px 60%;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
-.trl p{margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff);transform:scale(1.04);text-shadow:0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}.trl p.done{color:#ffffff99}
+.trl p{margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .12s,transform .12s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff);transform:scale(1.04);text-shadow:0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}.trl p.done{color:#ffffff99}
 .trlang{position:absolute;top:8px;inset-inline-start:8px;z-index:3;min-height:34px;border-radius:17px;border:1px solid #ffffff44;background:#000c;color:#fff;font:inherit;font-size:13px;padding:0 10px}
 body.lfon .pctl{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:#0a0d14;border-top:1px solid #ffffff22;padding:10px max(14px,calc(50% - 300px)) max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 body.lfon .pctl .ctl,body.vfon .pctl .ctl,body.vfon .pctl .seek,body.vfon .pctl .pvol{margin:0}body.lfon .pctl .rb,body.vfon .pctl .rb{width:52px;height:52px}body.lfon .pctl .rb.big,body.vfon .pctl .rb.big{width:64px;height:64px}
@@ -345,7 +345,7 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
         <button class="opt" id="olyr" aria-pressed="false"><i>🎤</i><span>מילים</span></button>
         <button class="opt" id="oadd"><i>➕</i><span>לרשימה</span></button>
       </div>
-      <div class="lsync" id="lsync" hidden><button id="lsm">המילים מאחרות</button><b id="lsv"></b><button id="lsp">המילים מקדימות</button></div>
+      <div class="lsync" id="lsync" hidden><button id="lsm">המילים מאחרות</button><b id="lsv"></b><button id="lsp">המילים מקדימות</button><button id="lsa" hidden>להחיל על כל השירים</button></div>
     </div>
   </section>
   <section>
@@ -581,11 +581,15 @@ function stopAll(){if(hls){hls.destroy();hls=null}for(const m of [vd,au]){m.paus
 let ytState=-1,ytTime=0,ytDur=0,ytAt=0,ytRate=1;
 // YouTube reports the time only now and then: between reports the time runs on by the clock, so the words keep the pace
 const ytNow=()=>ytTime+(ytState===1&&ytAt?Math.min(2,(Date.now()-ytAt)/1000)*ytRate:0);
-setInterval(()=>{if(ytState===1&&items[cur]&&items[cur].kind==='yt')lyrTick(ytNow())},200);
+
 function ytCmd(func,args=[]){const f=$('yt').querySelector('iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*')}
 addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}if(!/(^|\.)youtube(-nocookie)?\.com$/.test(h))return;let d;try{d=JSON.parse(e.data)}catch{return}
   const inf=d.info||{};if(typeof inf.playerState==='number'){ytState=inf.playerState;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
-  if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){ytTime=inf.currentTime;ytAt=Date.now();if(inf.duration)ytDur=inf.duration;tickYt()}
+  if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){
+    // a report can reach us late: use the moment it was measured when YouTube gives it, and otherwise don't let a late one pull the words back
+    const now=Date.now(),est=ytNow(),at=inf.currentTimeLastUpdated_*1000;let t=inf.currentTime;
+    if(at>now-3000&&at<=now){if(ytState===1)t+=(now-at)/1000*ytRate}else if(ytState===1&&t<est&&est-t<.5)t=est-(est-t)*.1;
+    ytTime=t;ytAt=now;if(inf.duration)ytDur=inf.duration;tickYt()}
   if(inf.playbackRate>0)ytRate=inf.playbackRate});
 function tickYt(){$('tcur').textContent=fmt(ytTime);$('tdur').textContent=fmt(ytDur);if(!seeking&&ytDur)$('seek').value=Math.round(ytTime/ytDur*1000);miniProg(ytDur?ytTime/ytDur:0);lyrTick(ytNow())}
 function playYt(it){const y=$('yt');y.hidden=false;ytTime=0;ytDur=0;ytAt=0;ytRate=1;
@@ -940,26 +944,36 @@ function lyrRender(){const box=$('lyr');box.classList.remove('plain');
   box.classList.toggle('plain',!!lyr.plain);
   box.innerHTML=(lyr.plain?lyr.plain.split(/\n/).map(x=>`<p>${esc(x)||'&nbsp;'}</p>`):lyr.lines.map((l,i)=>`<p data-t="${l.t}" data-i="${i}">${esc(l.x)||'♪'}</p>`)).join('');lyrIdx=-1;stageSize();lyrTick(lyrPos())}
 // A clip may open before the song does: the user can move the words earlier or later, and it is remembered for that clip
-const lyrOff=store.get('lyrOff',{}),lyrShift=()=>items[cur]&&lyrOff[items[cur].id]||0;
+const lyrOff=store.get('lyrOff',{}),lyrShift=()=>lyrAll+(items[cur]&&lyrOff[items[cur].id]||0);
+let lyrAll=store.get('lyrAll',0); // the same for all songs, for example for a speaker that plays late
 const lyrPos=()=>items[cur]&&items[cur].kind==='yt'?ytNow():media().currentTime;
-function lsDraw(){const it=items[cur];$('lsync').hidden=!(it&&isVideo(it)&&lyr&&lyr.lines&&!$('lyr').hidden);const o=lyrShift();$('lsv').textContent=o?(o>0?'+':'−')+Math.abs(o)+' שנ׳':'בדיוק'}
-function lsMove(d){const it=items[cur];if(!it)return;const o=Math.max(-60,Math.min(60,Math.round((lyrShift()+d)*2)/2));if(o)lyrOff[it.id]=o;else delete lyrOff[it.id];
+function lsDraw(){const it=items[cur];$('lsync').hidden=!(it&&lyr&&lyr.lines&&!$('lyr').hidden);const o=lyrShift();$('lsv').textContent=o?(o>0?'+':'−')+Math.abs(o)+' שנ׳':'בדיוק';$('lsa').hidden=!it||!lyrOff[it.id]}
+function lsMove(d){const it=items[cur];if(!it)return;const o=Math.max(-60,Math.min(60,Math.round((lyrShift()+d)*4)/4))-lyrAll;if(o)lyrOff[it.id]=o;else delete lyrOff[it.id];
   const ks=Object.keys(lyrOff);if(ks.length>300)delete lyrOff[ks[0]];store.set('lyrOff',lyrOff);lsDraw();lyrTick(lyrPos())}
-$('lsm').onclick=()=>lsMove(-.5);$('lsp').onclick=()=>lsMove(.5);
+$('lsa').onclick=()=>{const it=items[cur];if(!it)return;lyrAll=lyrShift();delete lyrOff[it.id];store.set('lyrAll',lyrAll);store.set('lyrOff',lyrOff);lsDraw();toast('הכיוון הזה חל עכשיו על כל השירים')};
+$('lsm').onclick=()=>lsMove(-.25);$('lsp').onclick=()=>lsMove(.25);
 // a tap on a line goes to that line
 function lyrGo(p){const it=items[cur],l=p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i];if(!it||!l)return;const t=Math.max(0,l.t+lyrShift());
   if(it.kind==='yt'){ytTime=t;ytAt=Date.now();ytCmd('seekTo',[t,true]);tickYt()}else media().currentTime=t}
-function lyrTick(t){if(!lyr||!lyr.lines)return;t-=lyrShift();let i=-1;for(let k=0;k<lyr.lines.length;k++){if(lyr.lines[k].t<=t+0.25)i=k;else break}
+// The line changes a little before it is sung, so that it is already in place, and read, when the singing starts
+const LYR_LEAD=.5;
+// Time updates come only a few times a second, so the words follow the clock of the song itself
+setInterval(()=>{const it=items[cur];if(it&&lyr&&lyr.lines&&!document.hidden&&(it.kind==='yt'?ytState===1:!media().paused))lyrTick(lyrPos())},50);
+// Scrolls a line into place in a fifth of a second (the browser's own smooth scroll can take much longer)
+function glide(box,to){cancelAnimationFrame(box.__gl);const a=box.scrollTop,t0=performance.now();to=Math.max(0,Math.min(box.scrollHeight-box.clientHeight,to));
+  if(Math.abs(to-a)<1)return;const f=n=>{const k=Math.min(1,Math.max(0,(n-t0)/200));box.scrollTop=a+(to-a)*(1-(1-k)**3);if(k<1)box.__gl=requestAnimationFrame(f)};box.__gl=requestAnimationFrame(f)}
+for(const id of ['lyr','trl'])$(id).addEventListener('pointerdown',e=>cancelAnimationFrame(e.currentTarget.__gl));
+function lyrTick(t){if(!lyr||!lyr.lines)return;t-=lyrShift();let i=-1;for(let k=0;k<lyr.lines.length;k++){if(lyr.lines[k].t<=t+LYR_LEAD)i=k;else break}
   if(i===lyrIdx)return;lyrIdx=i;lyrNow=i>=0?lyr.lines[i].x:'';trShowLine(i);if($('lyr').hidden)return;
   const ps=$('lyr').querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
-  const p=ps[i],box=$('lyr');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2,behavior:'smooth'})}
-function lyrCenter(){setTimeout(()=>{const box=$('lyr'),p=box.querySelector('p.on');if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2})},60)}
+  const p=ps[i],box=$('lyr');if(p)glide(box,p.offsetTop-box.clientHeight/2+p.clientHeight/2)}
+function lyrCenter(){setTimeout(()=>{const box=$('lyr'),p=box.querySelector('p.on');cancelAnimationFrame(box.__gl);if(p)box.scrollTo({top:p.offsetTop-box.clientHeight/2+p.clientHeight/2})},60)}
 // ---------- Lyrics full screen (portrait): the words on top and the translation below, both following the song; with no translation the words fill the screen
 let lfOn=false,lfFor=null;
 function lfTr(i){const L=$('trl');if(!lfOn||L.hidden||!trReady())return;
   const key=trFor;if(lfFor!==key){lfFor=key;L.innerHTML=lyr.plain?tr.map(x=>`<p class="on">${esc(x)||'&nbsp;'}</p>`).join(''):tr.map((x,k)=>`<p data-i="${k}">${esc(x)||(lyr.lines[k]&&lyr.lines[k].x?'':'♪')}</p>`).join('')}
   if(lyr.plain)return;const ps=L.querySelectorAll('p[data-i]');ps.forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('done',k<i)});
-  const p=ps[i];if(p)L.scrollTo({top:p.offsetTop-L.clientHeight*0.12,behavior:'smooth'})}
+  const p=ps[i];if(p)glide(L,p.offsetTop-L.clientHeight*0.12)}
 function lfSet(on){const st=$('stage');lfOn=on;st.classList.toggle('lyrfull',on);document.body.classList.toggle('noscroll',on);document.body.classList.toggle('lfon',on);if(on)requestAnimationFrame(()=>st.style.setProperty('--pch',$('pctl').offsetHeight+'px'));
   $('lfbtn').textContent=on?'✕ סגירה':'⛶ מסך מלא';if(!on)st.classList.remove('lone');lfFor=null;stageSize();trShowLine(lyrIdx);
   if(on){try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'show'}).catch(()=>{})}catch(e){}}
