@@ -1,0 +1,46 @@
+name: Build Windows app
+on:
+  push:
+    branches: [windows-app]
+    paths: ['windows/**', '.github/workflows/windows-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-app
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: windows
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      # the pages the app shows: the matching branch until it is merged, then main
+      - name: Get the pages
+        run: git clone -q --depth 1 -b windows-web "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/site" || git clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/site"
+      - run: npm test
+      - run: npm run dist
+      - name: Try the real app
+        run: node test/e2e.js "$RUNNER_TEMP/site" dist/win-unpacked/MediaCenter.exe
+      - name: Install, look, uninstall
+        shell: pwsh
+        run: ./test/install.ps1
+      # A draft: only the repository's owner sees it. Publishing it is what puts it out (and updates installed apps).
+      - name: Draft release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if [ "$(gh release view "$V" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then echo "$V is already published; raise the version"; exit 1; fi
+          gh release delete "$V" --yes 2>/dev/null || true
+          gh release create "$V" --draft --target "$GITHUB_SHA" --title "מרכז המדיה לווינדוס ${V#v}" --notes "אפליקציית ווינדוס: טלוויזיה, רדיו ונגן, עם הקלטה, שעון מעורר ושידור לטלוויזיה." \
+            dist/MediaCenter-Setup.exe dist/MediaCenter-Setup.exe.blockmap dist/latest.yml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: windows/shots }
