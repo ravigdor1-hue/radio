@@ -37,6 +37,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px;color:#c9ced8;pointer-events:none}
 .msg b{color:#fff;font-size:20px}
 .msg[hidden]{display:none}
+.msg:has(.badch){z-index:6}.badch{pointer-events:auto;min-height:48px;padding:0 12px;border:0;background:none;color:var(--acc);font:inherit;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.isfs .badch,.landfs .badch{display:none}
 .now{background:var(--panel);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .now .ch{display:flex;gap:14px;align-items:center}
 .now img,.now .ph{width:72px;height:72px;border-radius:12px;background:#fff1;object-fit:contain;flex:none}
@@ -234,6 +235,70 @@ footer a{color:var(--ink)}
 .card .mv button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn,#1e2330);font-size:16px}
 .card.drag{opacity:.7;transform:scale(1.06);border-color:var(--acc);z-index:2}
 .totop{position:fixed;inset-inline-end:16px;bottom:20px;z-index:37;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:22px;box-shadow:0 6px 18px #0008;display:grid;place-items:center;padding:0;transition:opacity .2s,transform .2s}.totop.off{opacity:0;transform:translateY(20px);pointer-events:none}
+/* Wide screen with a mouse: the picture on one side, the channel list next to it with its own scrolling */
+@media(min-width:1100px) and (hover:hover) and (pointer:fine){
+body{height:100vh;display:flex;flex-direction:column;overflow:hidden}header{padding-inline:20px;flex:none}
+main{width:100%;flex:1;min-height:0;max-width:none;padding:12px 20px;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,520px);grid-template-rows:auto auto 1fr;column-gap:20px;overflow:hidden}
+main>.tools{grid-column:1;grid-row:1;width:100%}main>.quick{grid-column:1;grid-row:2}
+main>.stage,main>.multi{grid-column:1;grid-row:3;overflow-y:auto;min-height:0;margin:0}
+.side{grid-column:2;grid-row:1/-1;overflow-y:auto;min-height:0;padding-inline:4px 8px}
+.side .tabs{margin-top:0;position:sticky;top:0;z-index:3;background:var(--bg);padding-block:2px 8px}.side .tabs{scrollbar-width:none;gap:4px}.side .tab{padding:0 10px;min-height:38px;font-size:15px}
+.side .grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.stage{display:flex;flex-direction:column;gap:12px}.stage>*{flex:none}
+.stage>.now{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 16px}.stage>.now .ch{flex:1 1 260px}.stage>.now .ctrls{flex:3 1 560px;grid-template-columns:repeat(5,minmax(0,1fr))}.stage>.now .ctrls .btn{grid-column:auto!important;padding:0 4px;font-size:14px;gap:5px}.stage>.now #nstatus{flex-basis:100%;margin-top:-6px}
+.screen:not(:fullscreen):not(.landfs){width:min(100%,calc((100vh - 455px)*16/9));min-width:min(100%,480px);margin-inline:auto}
+.tshift{margin-top:-4px}
+footer{display:none}}
+/* large system font, see theme.js */
+html.bigt #q{font-size:calc(16px*var(--c3))}
+html.bigt .quick:not(.tb){gap:3px}
+html.bigt .quick button{font-size:calc(18px*var(--c3))}
+html.bigt .quick button.b14{font-size:calc(19px*var(--c3))}
+html.bigt .quick button.b14.bcm{font-size:calc(12px*var(--c1))}
+html.bigt .msg{padding:12px}
+html.bigt .msg b{font-size:calc(20px*var(--c3));line-height:1.25}
+html.bigt .msg span,html.bigt .msg .badch{line-height:1.3;font-size:calc(16px*var(--c3))}
+html.bigt .now h1{font-size:calc(24px*var(--c3))}
+html.bigt .nstar,html.bigt .star{padding:0;line-height:1;font-size:calc(20px*var(--c3))}
+html.bigt .now .ph,html.bigt .card .ph{font-size:calc(22px*var(--c3))}
+html.bigt2 .now img,html.bigt2 .now .ph{width:52px;height:52px}
+html.bigt2 .now{padding:14px}
+html.bigt .ctrls{display:flex;flex-wrap:wrap}
+html.bigt .ctrls .btn svg{flex:none}
+html.bigt .ctrls .btn{flex:1 1 calc(50% - 4px);white-space:normal;overflow-wrap:anywhere;line-height:1.2;gap:5px;padding:6px 4px;font-size:calc(16px*var(--c3))}
+html.bigt .tsr button{font-size:calc(12px*var(--c3))}
+html.bigt .tab,html.bigt .cpick,html.bigt .filters .btn{font-size:calc(16px*var(--c5))}
+html.bigt .chip{font-size:calc(14px*var(--c5))}
+html.bigt .filters{flex-wrap:wrap}
+html.bigt .filters .cpick,html.bigt .filters .btn{flex:1 1 auto}
+html.bigt .cpick span{white-space:normal}
+html.bigt .fsq .ft b{font-size:calc(17px*var(--c3))}
+html.bigt .fsq .fsk{gap:8px;font-size:calc(14px*var(--c3))}
+html.bigt .fsq .fsj,html.bigt .fsq .flive{font-size:calc(14px*var(--c3))}
+html.bigt .fsq .fqr button{font-size:calc(16px*var(--c3))}
+html.bigt .fsq .fqr button.bcm,html.bigt .fsq .fqr .fv{font-size:calc(11px*var(--c1))}
+html.bigt .fsq .ic{font-size:calc(20px*var(--c1))}
+html.bigt .tile .tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(13px*var(--c3))}
+html.bigt .tile .x{line-height:1;font-size:calc(13px*var(--c1))}
+html.bigt .tile.add{line-height:1.25;font-size:calc(14px*var(--c3))}
+html.bigt .mgrid.big .tile:not(.bigt) .tl{font-size:calc(13px*var(--c1))}
+html.bigt .mbar .btns{flex-wrap:wrap;width:100%}
+html.bigt .mbar .btn{flex:1 1 auto;justify-content:center;font-size:calc(16px*var(--c5))}
+html.bigt .shd h2,html.bigt .csx h2{font-size:calc(22px*var(--c5));line-height:1.25}
+html.bigt .shd .btn{flex:none}
+html.bigt .csx button{flex:none;line-height:1;font-size:calc(16px*var(--c3))}
+html.bigt .rsh .rrow>*{flex:1 1 auto}
+html.bigt2 .rsh .rj{flex-wrap:wrap}
+html.bigt2 .rsh .rj .t{flex:1 1 100%}
+html.bigt .rsh .rj b{white-space:normal}
+html.bigt .rsh .rj button{flex:1 1 auto}
+html.bigt .dlb,html.bigt .grh,html.bigt .gup,html.bigt .sortbar,html.bigt .inst{flex-wrap:wrap}
+html.bigt .inst p{flex:1 1 100%}
+html.bigt2 .gup .gut{flex:1 1 60%}
+html.bigt .ghero .gt{font-size:calc(27px*var(--c5))}
+html.bigt .card .mv button{line-height:1;font-size:calc(16px*var(--c1))}
+html.bigt .totop{line-height:1;font-size:calc(22px*var(--c3))}
+.numk{position:absolute;top:16px;left:20px;z-index:6;font:700 44px Rubik,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none}
 </style>
 </head>
 <body>
@@ -282,6 +347,7 @@ footer a{color:var(--ink)}
     <div class="mgrid" id="mgrid"></div>
   </section>
 
+  <div class="side" id="side">
   <nav class="tabs" id="tabs"></nav>
   <div class="filters" id="filters" hidden>
     <button class="btn cpick" id="cpick" aria-label="בחירת מדינה">🌐 כל המדינות ▾</button>
@@ -294,6 +360,7 @@ footer a{color:var(--ink)}
   <div class="sortbar" id="sortbar" hidden><span>מצב סידור: גררו ערוצים או השתמשו בחיצים.</span><button class="btn" id="sortdone">סיום</button></div>
   <div class="grid" id="grid"></div>
   <button class="btn more" id="more" hidden>הצג עוד ערוצים</button>
+  </div>
 </main>
 <footer>
   רשימות הערוצים מגיעות מהמאגר הציבורי <a href="https://github.com/iptv-org/iptv">iptv-org</a>, שאוסף קישורים לשידורים שפורסמו בגלוי ברשת. חלק מהערוצים חסומים מחוץ למדינתם או מפסיקים לעבוד מדי פעם, וזה תקין. האפליקציה לא מאחסנת אף שידור.
@@ -554,6 +621,9 @@ async function fail(why,was){
     setHealth(c.url,false)}
   showMsg('השידור לא זמין כרגע',why||'ייתכן שהערוץ חסום מחוץ למדינה שלו או שהקישור הפסיק לעבוד. נסו ערוץ אחר.');
   status('לא הצלחנו לטעון את השידור.');
+  // inside the picture area, because that is what stays on screen while someone goes over the list. Not in full screen: the form opens behind it.
+  if(c&&window.appFeedback){const b=document.createElement('button');b.type='button';b.className='badch';b.textContent='הערוץ לא עובד? דווחו לנו';
+    b.onclick=e=>{e.stopPropagation();window.appFeedback(c.he||c.name)};$('msg').append(b)}
 }
 // Extra stream addresses for the same channel (some channels have more than one source).
 // A source picked by hand (🔄 מקור) is remembered. An automatic switch after a failure lasts only until the channel is opened again,
@@ -663,10 +733,14 @@ function castSheet(){let sh=document.getElementById('csh');if(sh){sh.hidden=fals
   <div class="cso"><b>📺 סמסונג (Smart View) / LG / כל טלוויזיה אחרת</b><span>שיקוף מסך: החליקו מלמעלה למטה פעמיים ← Smart View (או "שיקוף מסך") ← בחרו את הטלוויזיה. אחר כך הפכו את הטלפון לרוחב והערוץ יתמלא על כל המסך.</span></div>
   <div class="cso"><b>🌐 בלי טלפון: פותחים את האפליקציה בדפדפן של הטלוויזיה</b><span>בדפדפן של הטלוויזיה כתבו את הכתובת:</span><code dir="ltr">ravigdor1-hue.github.io/radio/tv</code><button data-c="copy" class="csc">העתקת הכתובת</button></div>
   <p class="csn">הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.</p></div>`;
+  if(window.appPC){const box=sh.querySelectorAll('.cso'),[,,gc,mir,web]=box;if(window.appWin)gc.hidden=true;else gc.querySelector('span').textContent='המחשב יחפש טלוויזיות ברשת, והערוץ יתנגן בטלוויזיה.';
+    mir.innerHTML='<b>🖥 שיקוף מסך המחשב לטלוויזיה (LG, סמסונג ועוד)</b><span>לוחצים במקלדת על <b dir="ltr">Windows + K</b> ובוחרים את הטלוויזיה. בטלוויזיית LG צריך לפעמים לפתוח קודם את "שיתוף מסך" (Screen Share). אחר כך מעבירים את הערוץ למסך מלא (F).</span>'+(window.appWin&&App.winCast?'<button class="csc" data-c="wincast">פתיחת חיפוש הטלוויזיות של ווינדוס</button>':'');
+    web.querySelector('b').textContent='🌐 בלי מחשב: פותחים את האפליקציה בדפדפן של הטלוויזיה';sh.querySelector('.csn').textContent='המחשב והטלוויזיה צריכים להיות באותה רשת ביתית (Wi-Fi או כבל).'}
   document.body.appendChild(sh);
   sh.onclick=async e=>{if(e.target===sh)return sh.hidden=true;const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
     if(c==='x')return sh.hidden=true;
     if(c==='copy'){try{await navigator.clipboard.writeText('https://ravigdor1-hue.github.io/radio/tv/');b.textContent='הועתק ✓'}catch(err){b.textContent='לא הצלחתי להעתיק'}return}
+    if(c==='wincast')App.winCast();
     if(c==='cast')castNow($('cstat'));
     if(c==='dlscan')dlScan();
     if(c==='dlstop'&&dl.on){App.dlnaStop(dl.on);dl.on=null;$('dlstop').hidden=true;$('dlstat').textContent='השידור בטלוויזיה נעצר.';dlDraw()}
@@ -681,7 +755,7 @@ function dlSend(id){if(!current){$('dlstat').textContent='בחרו קודם ער
   $('dlstat').textContent='שולח את הערוץ לטלוויזיה… (ב-LG זה פותח את הערוץ בדפדפן של הטלוויזיה, כמה שניות)';dl.pend=id;App.dlnaPlay(id,srcUrl(current),current.he||current.name)}
 addEventListener('dlna',e=>{const d=e.detail||{};
   if(d.type==='devices'){dl.scanning=false;dl.list=d.list||[];
-    $('dlstat').textContent=dl.list.length?'בחרו טלוויזיה. הערוץ ינוגן בה ישירות, ואפשר לנעול את הטלפון.':'לא נמצאו טלוויזיות. ודאו שהטלוויזיה דלוקה ובאותה רשת Wi-Fi, ונסו שוב.';dlDraw()}
+    $('dlstat').textContent=dl.list.length?'בחרו טלוויזיה. הערוץ ינוגן בה ישירות'+(window.appPC?'.':', ואפשר לנעול את הטלפון.'):'לא נמצאו טלוויזיות. ודאו שהטלוויזיה דלוקה ובאותה רשת Wi-Fi, ונסו שוב.'+(window.appWin?' אם ווינדוס שואל על חומת אש, אשרו גישה לרשתות פרטיות.':'');dlDraw()}
   else if(d.type==='status'){$('dlstat').textContent=d.text||''}
   else if(d.type==='played'){if(d.ok){dl.on=dl.pend;$('dlstop').hidden=false;$('dlstat').textContent=`משדר ל-${d.name}. כשמחליפים ערוץ, גם הטלוויזיה מתחלפת.`;status('משדר לטלוויזיה')}
     else $('dlstat').textContent='הטלוויזיה לא קיבלה את הערוץ'+(d.error?` (${d.error})`:'')+'. ערוצים מסוימים לא נתמכים בכל טלוויזיה. נסו ערוץ אחר או שיקוף מסך.';dlDraw()}});
@@ -703,7 +777,7 @@ async function gcSend(c,ask){const ctx=cast.framework.CastContext.getInstance();
   mi.streamType=chrome.cast.media.StreamType.LIVE;mi.metadata=new chrome.cast.media.GenericMediaMetadata();mi.metadata.title=c.he||c.name;if(c.logo&&/^https:/.test(c.logo))mi.metadata.images=[new chrome.cast.Image(c.logo)];
   const r=new chrome.cast.media.LoadRequest(mi);r.autoplay=true;const err=await ctx.getCurrentSession().loadMedia(r);if(err)throw err;
   const v=$('v');if(!v.paused)v.pause()}
-async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;status(t)};
+async function castNow(out){const v=$('v');const say=t=>{t=appPc(t);out.textContent=t;status(t)};
   if(!current){say('בחרו קודם ערוץ.');return}
   if(gcReady()){try{await gcSend(current,true);say('משדר ל-'+gcName()+'. כשמחליפים ערוץ בטלפון, גם הטלוויזיה מתחלפת.')}
     catch(e){const c=e&&(e.code||e);say(c==='cancel'?'החיפוש בוטל.':c==='receiver_unavailable'?'לא נמצא ברשת מכשיר Chromecast. בסמסונג או LG בלי Chromecast השתמשו בשיקוף מסך (Smart View) או באפליקציית האנדרואיד.':'הטלוויזיה לא הצליחה לנגן את הערוץ הזה ('+c+'). נסו ערוץ אחר.')}
@@ -720,7 +794,7 @@ async function castNow(out){const v=$('v');const say=t=>{out.textContent=t;statu
 $('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
 let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
-function onRotate(){const v=$('v'),sc=document.querySelector('.screen');
+function onRotate(){if(window.appPC)return;const v=$('v'),sc=document.querySelector('.screen');
   if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'show'}).catch(()=>{});fsMode()}
   else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{});fsMode()}}
 landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
@@ -775,11 +849,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!window.a
   else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
 v0.addEventListener('leavepictureinpicture',()=>{v0.style.visibility='hidden';requestAnimationFrame(()=>{v0.style.visibility=''})});
 addEventListener('keydown',e=>{
-  if(e.target.matches('input,select'))return;
-  if(e.key==='ArrowDown'){e.preventDefault();step(1)}
-  else if(e.key==='ArrowUp'){e.preventDefault();step(-1)}
-  else if(e.key==='f'||e.key==='F'||e.key==='כ')full();
+  const k=appKey(e);if(!k)return;const d=/^(?:Digit|Numpad)(\d)$/.exec(k);
+  if(k==='ArrowDown'){e.preventDefault();step(1)}
+  else if(k==='ArrowUp'){e.preventDefault();step(-1)}
+  else if(k==='ArrowLeft'){e.preventDefault();$('tsb10').click()}
+  else if(k==='ArrowRight'){e.preventDefault();$('tsf10').click()}
+  else if(k==='Space'){e.preventDefault();if(!multi&&current)window.appPipAct('toggle')}
+  else if(k==='KeyM')setGMute(!gMute);
+  else if(k==='KeyG')openGuide();
+  else if(k==='KeyR')recSheet();
+  else if(k==='KeyF'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(!multi)full()}
+  else if(d)numKey(d[1]);
 });
+// typing a channel number (11-15) on the keyboard, like on a remote
+let numB='',numT=0;
+function numKey(n){numB=(numB+n).slice(-2);let el=document.querySelector('.numk');if(!el){el=document.createElement('div');el.className='numk';el.translate=false;document.querySelector('.screen').appendChild(el)}el.textContent=numB;clearTimeout(numT);
+  const q=quickCh.find(q=>q.c&&q.n===numB);if(q)pick(q.c);numT=setTimeout(()=>{numB='';el.remove()},q?900:1800)}
 
 function sortIL(arr){
   const map=new Map(IL.map(([en,he],i)=>[en,{he,i}]));
@@ -999,8 +1084,11 @@ function recSheet(){let sh=$('rsh');
       if(k==='at'){if(!current)return;const t=Date.parse($('rat').value);if(!t||t<Date.now()-60000){$('rmsg').textContent='בחרו תאריך ושעה בעתיד.';return}recAdd(current,t,+$('rdur2').value);$('rmsg').textContent='ההקלטה תוזמנה ✓';recDraw()}
       if(k==='stop'||k==='cancel'){RadioTVApp.recCancel(id);setTimeout(recDraw,600)}
       if(k==='open')RadioTVApp.recOpen(id);
+      if(k==='folder')RadioTVApp.recFolder();
       if(k==='forget'){RadioTVApp.recForget(id);recDraw()}}}
   sh.hidden=false;
+  if(!recOk()&&window.appPC){sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקלטה"><div class="csx"><h2>⏺ הקלטה</h2><button data-r="x" aria-label="סגירה">✕</button></div>
+    <a class="cso dl" href="${WIN_URL}" style="text-decoration:none"><b>📥 ההקלטה עובדת באפליקציה לווינדוס. להורדה</b><span>היא מקליטה גם כשהחלון סגור, ובשעה שקבעתם מראש. בדפדפן אי אפשר להקליט כשהדף סגור.</span></a></div>`;return}
   if(!recOk()){sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקלטה"><div class="csx"><h2>⏺ הקלטה</h2><button data-r="x" aria-label="סגירה">✕</button></div>
     <div class="cso"><b>ההקלטה עובדת באפליקציית האנדרואיד של מרכז המדיה</b><span>היא מקליטה ברקע, גם כשהאפליקציה סגורה ואפילו בשעה שקבעתם מראש. בדפדפן אי אפשר להקליט כשהדף סגור.</span></div>
     <a class="cso dl" href="https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk" download="media-center.apk" style="text-decoration:none"><b>📥 הורדת האפליקציה</b><span>אחרי ההתקנה פותחים בה את הטלוויזיה ולוחצים שוב על "הקלטה".</span></a></div>`;return}
@@ -1009,7 +1097,7 @@ function recSheet(){let sh=$('rsh');
   sh.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקלטה"><div class="csx"><h2>⏺ הקלטה</h2><button data-r="x" aria-label="סגירה">✕</button></div>
     <div class="cso"><b>הקלטה עכשיו: <bdi translate="no">${esc(current?(current.he||current.name):'בחרו ערוץ')}</bdi></b><div class="rrow"><select id="rdur" aria-label="אורך ההקלטה">${durs}</select><button class="csc" data-r="now">⏺ להתחיל</button></div></div>
     <div class="cso"><b>הקלטה מתוזמנת של הערוץ הזה</b><div class="rrow"><input type="datetime-local" id="rat" value="${loc}" aria-label="מתי"><select id="rdur2" aria-label="אורך ההקלטה">${durs}</select></div><button class="csc" data-r="at">⏰ לתזמן</button><span id="rmsg" class="csn"></span></div>
-    <p class="csn">ההקלטה רצה ברקע גם כשהאפליקציה סגורה, ונשמרת בתיקיית הסרטונים של הטלפון (MediaCenter). אפשר גם להקליט תוכנית ישר מלוח השידורים.</p>
+    <p class="csn">${window.appWin?'ההקלטה ממשיכה גם כשסוגרים את החלון, ונשמרת כקובץ mp4 בתיקיית הסרטונים (Videos), בתוך MediaCenter. להקלטה מתוזמנת המחשב צריך להיות דלוק או במצב שינה. אפשר גם להקליט תוכנית ישר מלוח השידורים.':'ההקלטה רצה ברקע גם כשהאפליקציה סגורה, ונשמרת בתיקיית הסרטונים של הטלפון (MediaCenter). אפשר גם להקליט תוכנית ישר מלוח השידורים.'}</p>${window.appWin&&RadioTVApp.recFolder?'<button class="csc" data-r="folder">📂 פתיחת תיקיית ההקלטות</button>':''}
     <div id="rlist" class="dll"></div></div>`;
   recDraw()}
 const recSt={scheduled:'מתוזמנת',recording:'● מקליט עכשיו',done:'הסתיימה',failed:'נכשלה'};
@@ -1172,7 +1260,7 @@ const inst=$('inst'),instB=$('instB'),instT=$('instT');let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const dismissed=store.get('instX',0)>Date.now();
 const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent='התקינו את מרכז המדיה כאפליקציה בטלפון';instB.hidden=false;inst.hidden=false}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){instT.textContent=appPc('התקינו את מרכז המדיה כאפליקציה בטלפון');instB.hidden=false;inst.hidden=false}});
 instB.onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')inst.hidden=true};
 addEventListener('appinstalled',()=>{inst.hidden=true});
 $('instX').onclick=()=>{inst.hidden=true;store.set('instX',Date.now()+7*864e5)};

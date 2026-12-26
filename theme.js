@@ -3,7 +3,7 @@
 /* In the Android app: favorites, settings and the player's library are also kept by the app itself, so they
    come back even if the page's storage was lost or the app was closed before the browser saved it. */
 (function(){var A=window.RadioTVApp;if(!A||!A.kvSet||!A.kvAll)return;
- var SKIP=/^(tv\.health|pl\.(lyrc2|trc2|tData|pos)|i18n\.|sub\.tr\.|wake\.st|app\.sleepAt)/;
+ var SKIP=/^(tv\.health|pl\.(lyrc2|lyrc3|trc2|trc3|tData|pos)|i18n\.|sub\.tr\.|wake\.st|app\.sleepAt)/;
  var LS=window.localStorage,P=Storage.prototype,set0=P.setItem,rm0=P.removeItem,pend={},t=0;
  function flush(){t=0;for(var k in pend){try{A.kvSet(k,pend[k])}catch(e){}}pend={}}
  function q(k,v){if(SKIP.test(k))return;pend[k]=v;if(!t)t=setTimeout(flush,800)}
@@ -14,6 +14,13 @@
  P.setItem=function(k,v){if(this===LS)q(String(k),String(v));set0.call(this,k,v)};
  P.removeItem=function(k){rm0.call(this,k);if(this===LS)q(String(k),null)};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',function(){if(document.hidden)flush()});
+})();
+/* On a computer. appWin = inside the Windows app, appPC = any Windows computer, appPc(text) = the same text, for a computer. */
+(function(){var A=window.RadioTVApp;window.appWin=!!(A&&A.platform&&A.platform()==='win');window.appPC=window.appWin||(!A&&/Windows NT/.test(navigator.userAgent));
+ window.appPc=function(t){return window.appPC?String(t).replace(/טלפון/g,'מחשב').replace(/\(Smart View\)/g,'(Windows + K)'):t};
+ window.WIN_URL='https://github.com/ravigdor1-hue/radio/releases/latest/download/MediaCenter-Setup.exe';
+ if(!window.appPC)return;
+ document.addEventListener('DOMContentLoaded',function(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))if(/טלפון/.test(n.nodeValue)&&!/SCRIPT|STYLE/.test(n.parentNode.nodeName))n.nodeValue=window.appPc(n.nodeValue)});
 })();
 (function(){
 var THEMES=[
@@ -60,7 +67,38 @@ css+='html[data-app-theme] .sw b,html[data-app-theme] .play,html[data-app-theme]
  '.setx{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:18px;cursor:pointer}'+
  '.thp{display:grid;gap:4px}.thp button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;font:inherit;text-align:start;cursor:pointer}'+
  '.thp button[aria-checked=true]{outline:2px solid var(--acc)}.thp span{display:inline-flex}.thp span b{width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.5);margin-inline-end:-5px}'+
+ // a wide screen with a mouse: windows open in the middle, thin scroll bars
+ '@media(min-width:900px) and (hover:hover) and (pointer:fine){.setsh,.csh,.sheet,.pick{align-items:center!important}.setsh>div,.csh>div,.sheet>div,.pick>div{border-radius:18px!important;box-shadow:0 20px 60px #0009}}'+
+ '@media(hover:hover) and (pointer:fine){*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}.setk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0;font-size:15px}.setk kbd{font:600 14px Rubik,system-ui,sans-serif;direction:ltr;justify-self:start;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px 9px}'+
  '.setv{margin:0 0 8px}.setu{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500;cursor:pointer}.setu:disabled{opacity:.6}.setm{color:var(--mute);font-size:14px;min-height:1.5em}';
+/* Large system font: inside the Android app the phone's font size enlarges all text on the page but not the boxes around it.
+   Measure by how much, and only then (html.bigt from 15%, html.bigt2 from 45%) rearrange rows and buttons to make room; the normal look has none of this.
+   --tz = the enlargement. font-size:calc(Npx*var(--c1)) = N px, not enlarged; --c3 = enlarged up to 1.3 times; --c5 = up to 1.5 times. */
+(function(){var p=document.createElement('div'),z=1;p.style.cssText='position:absolute;visibility:hidden;font-size:100px;line-height:1';p.textContent='א';
+ root.appendChild(p);z=p.offsetHeight/100;p.remove();if(!(z>=1.15))return;
+ root.classList.add('bigt');if(z>=1.45)root.classList.add('bigt2');var s=root.style;s.setProperty('--tz',z);
+ s.setProperty('--c1',1/z);s.setProperty('--c3',Math.min(1,1.3/z));s.setProperty('--c5',Math.min(1,1.5/z))})();
+css+=`
+html.bigt .topbar,html.bigt header{flex-wrap:wrap}
+html.bigt .sw{flex:1 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
+html.bigt .sw a,html.bigt .sw b{flex:1 0 auto;justify-content:center;padding:0 10px;white-space:nowrap;font-size:calc(16px*var(--c5))}
+html.bigt .slp{font-size:calc(14px*var(--c3))}
+html.bigt .setx{flex:none;line-height:1;font-size:calc(18px*var(--c3))}
+html.bigt .app-fold{line-height:1;font-size:calc(16px*var(--c1))}
+html.bigt .seth{gap:10px}
+html.bigt .seth h2{font-size:calc(22px*var(--c5))}
+html.bigt .slg{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(66px*var(--tz))),1fr))}
+html.bigt .slg button{padding:4px 6px;line-height:1.25}
+html.bigt .slbig{font-size:calc(40px*var(--c3))}
+html.bigt .slr button,html.bigt .btr button{flex:1 1 auto;padding:6px 10px}
+html.bigt .setu{padding:8px 16px;line-height:1.3}
+html.bigt2 .wk{flex-wrap:wrap}
+html.bigt2 .wk .t{flex:1 1 100%}
+html.bigt .wktm select,html.bigt .wktb{font-size:calc(44px*var(--c3))}
+html.bigt .wktm b{font-size:calc(40px*var(--c3))}
+html.bigt .wkd button{font-size:calc(16px*var(--c3))}
+html.bigt .wkring h2{font-size:calc(34px*var(--c3))}
+html.bigt .wkring .clk{font-size:calc(64px*var(--c3))}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 function apply(id){
  if(id)root.setAttribute('data-app-theme',id);else root.removeAttribute('data-app-theme');
@@ -144,8 +182,15 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.77';
+var VERSION='1.84';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
+var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
+// one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
+window.appKey=function(e){if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return '';var t=e.target;
+ if(t.closest&&t.closest('input:not([type=range]):not([type=checkbox]),select,textarea,[contenteditable],[role=dialog]'))return '';
+ var c=e.code;if(c==='Space'&&t.closest&&t.closest('button,a,summary,[tabindex]'))return '';if(/^Arrow/.test(c)&&t.type==='range')return '';return c};
+// the wheel moves rows of buttons sideways
+addEventListener('wheel',function(e){if(e.deltaX||e.shiftKey||e.ctrlKey)return;var r=e.target.closest&&e.target.closest('.chips,.tabs,.pls,.src,.fqr');if(!r||r.scrollWidth<=r.clientWidth+2)return;r.scrollLeft+=(getComputedStyle(r).direction==='rtl'?-1:1)*e.deltaY;e.preventDefault()},{passive:false});
 function settings(){
  var nav=document.querySelector('.sw');if(!nav)return;
  var g=document.createElement('button');g.className='gear';g.type='button';g.setAttribute('aria-label','הגדרות');g.title='הגדרות';
@@ -156,32 +201,33 @@ function settings(){
  var gw=document.createElement('div');gw.className='gearw';gw.appendChild(g);row.appendChild(gw);if(window.appSleepBtn)gw.appendChild(window.appSleepBtn());
  var sh=document.createElement('div');sh.className='setsh';sh.hidden=true;
  sh.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="setT"><div class="seth"><h2 id="setT">הגדרות</h2><button type="button" class="setx" aria-label="סגירה">✕</button></div>'+
-  '<h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
+  '<div class="setfb"></div><h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
   [['audio','🎧 שמע בלבד ברקע','ביציאה מהאפליקציה, גם אחרי שסוגרים אותה, השידור ממשיך בלי תמונה. חלון צף נפתח רק בכפתור 🗗 חלון צף. עוצרים מההתראה.'],
    ['pip','🗗 חלון צף אוטומטי','ביציאה מהאפליקציה טלוויזיה ווידאו עוברים לחלון קטן מעצמם. סגירת החלון (✕) ממשיכה בשמע בלבד.'],
-   ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
+   ['stop','⏹ לעצור','הניגון נעצר כשיוצאים מהאפליקציה.']].map(function(o){return window.appWin?[o[0],{audio:'🎧 להמשיך ברקע',pip:'🗗 חלון צף אוטומטי',stop:'⏹ לעצור'}[o[0]],{audio:'כשסוגרים את החלון (✕) הצליל ממשיך. עוצרים או פותחים מהסמל ליד השעון.',pip:'כשממזערים את החלון, הווידאו עובר לחלון קטן מעל שאר התוכנות. סגירת החלון (✕) ממשיכה בצליל.',stop:'הניגון נעצר כשסוגרים את החלון.'}[o[0]]]:o}).map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setleave" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+'</div>'+
   '<p class="sln setapk" hidden style="margin:4px 0 0"></p>'+
-  (window.RadioTVApp?'<h3>כפתורי החלון הצף</h3><div class="setpl" role="radiogroup" aria-label="כפתורי החלון הצף">'+
+  (window.RadioTVApp&&!window.appWin?'<h3>כפתורי החלון הצף</h3><div class="setpl" role="radiogroup" aria-label="כפתורי החלון הצף">'+
    [['yt','<span dir="ltr" style="display:inline-block;direction:ltr;unicode-bidi:isolate">🎧 ⏯ ⏭</span> כמו ביוטיוב','אוזניות לשמע בלבד, ניגון/השהיה, והבא.'],['arrows','<span dir="ltr" style="display:inline-block;direction:ltr;unicode-bidi:isolate">⏮ ⏯ ⏭</span> חצים לשני הצדדים','הקודם, ניגון/השהיה, והבא.']].map(function(o){return '<label class="seth" style="min-height:48px;gap:10px;cursor:pointer;justify-content:flex-start"><input type="radio" name="setpl" value="'+o[0]+'" style="width:24px;height:24px;accent-color:var(--acc);flex:none"><span>'+o[1]+'<br><small style="color:var(--mute)">'+o[2]+'</small></span></label>'}).join('')+
    '<p class="sln" style="margin:4px 0 0">בטלפון שמרשה ארבעה כפתורים יופיעו כולם: <span dir="ltr" style="display:inline-block;direction:ltr;unicode-bidi:isolate">🎧 ⏮ ⏯ ⏭</span>.</p></div>'+
    (window.RadioTVApp.bgLog?'<details class="setbgl" style="margin-top:8px"><summary>📋 יומן שמע ברקע</summary><pre dir="rtl" style="white-space:pre-wrap;font-size:13px;color:var(--mute)"></pre></details>':''):'')+
-  (window.RadioTVApp?'':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
-  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">📲 עדכון האפליקציה</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
+  (window.RadioTVApp?'':window.appPC?'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן השמע נעצר כשסוגרים אותו. באפליקציה לווינדוס הוא ממשיך, ויש בה גם הקלטה, שעון מעורר ושידור לטלוויזיה. <a href="'+window.WIN_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה לווינדוס</a></p>':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
+  (matchMedia('(hover:hover) and (pointer:fine)').matches?'<h3>⌨️ קיצורי מקלדת</h3><details><summary style="cursor:pointer">הצגת הרשימה</summary><div class="setk">'+KEYS.map(function(k){return '<kbd>'+k[0]+'</kbd><span>'+k[1]+'</span>'}).join('')+'</div></details>':'')+
+  '<h3>גרסה</h3><p class="setv" data-v="'+VERSION+'">גרסה '+VERSION+' · '+(window.appWin?'💻 אפליקציית ווינדוס '+RadioTVApp.winVersion():window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">'+(window.appWin?'💻 עדכון אפליקציית ווינדוס':'📲 עדכון האפליקציה')+'</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
  var sl=sh.querySelector('.setlang');if(window.appLangs){sl.innerHTML=window.appLangs.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===window.appLangChoice?' selected':'')+'>'+l[1]+'</option>'}).join('');sl.onchange=function(){window.appSetLang(sl.value)}}else sl.parentNode.removeChild(sl);
  // In the Android app: compare the installed app with the newest published one, and offer the update right here
- var apkP=sh.querySelector('.setapk');function apkCheck(){var A=window.RadioTVApp;if(!A||!apkP)return;var mine=0;try{mine=A.appVersion?A.appVersion():0}catch(e){}
+ var apkP=sh.querySelector('.setapk');function apkCheck(){var A=window.RadioTVApp;if(!A||!apkP||window.appWin)return;var mine=0;try{mine=A.appVersion?A.appVersion():0}catch(e){}
   fetch('https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var n=+j.versionCode||0;
    apkNew=n;var ab=sh.querySelector('.setapp');if(ab)ab.textContent=n>mine?'📲 עדכון האפליקציה לגרסה '+n:'📲 האפליקציה מעודכנת ('+mine+')';
    if(n>mine){apkP.innerHTML='⚠️ יש גרסה חדשה של האפליקציה: '+n+' (אצלך '+(mine||'ישנה')+'). לחצו על "עדכון האפליקציה" למטה.';apkP.hidden=false}else apkP.hidden=true}).catch(function(){})}
  g.addEventListener('click',apkCheck);var apkNew=0;
  // update the app to the newest published version (18, 19, 20…): the app installs it itself, older apps download the file
- var ab=sh.querySelector('.setapp');if(ab)ab.onclick=function(){var A=window.RadioTVApp;
+ var ab=sh.querySelector('.setapp');if(ab)ab.onclick=function(){var A=window.RadioTVApp;if(window.appWin){A.appUpdate();return}
   if(A.appUpdate){msg.textContent='מוריד את הגרסה החדשה ומתקין… אם הטלפון שואל, אשרו את ההתקנה.';try{A.appUpdate()}catch(e){}}
   else{msg.textContent='מוריד את הקובץ. בסיום פתחו אותו ואשרו התקנה (כל ההגדרות נשמרות).';location.href=APK_URL+'?v='+(apkNew||Date.now())}};
  var pl=sh.querySelector('.setpl');if(pl){pl.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appPipLayout()});pl.onchange=function(e){try{localStorage.setItem('app.piplay',e.target.value)}catch(err){}pipLaySend()}}
@@ -257,6 +303,7 @@ function wkDays(d){if(!d)return 'פעם אחת';if(d===127)return 'כל יום';
 function wkWhen(t){if(!t)return '';var l=t-Date.now(),h=Math.floor(l/3600000),m=Math.round(l%3600000/60000);if(m===60){h++;m=0}return 'בעוד '+(h?(h===1?'שעה':h+' שעות')+(m?' ו-':''):'')+(m||!h?(m===1?'דקה':m+' דקות'):'')}
 function wkBt(){try{return JSON.parse(RadioTVApp.btState())}catch(e){return {}}}
 function wkDraw(el){if(!el)return;if(!wkEdit)wkPick='';
+ if(!wkApp&&window.appPC){el.innerHTML='<p class="sln" style="margin:0">השעון המעורר (מעיר עם תחנת רדיו, גם כשהמחשב במצב שינה) עובד באפליקציה לווינדוס, כי דפדפן לא יכול להעיר את המחשב.</p><div class="slr" style="margin-top:8px"><a class="pri" href="'+window.WIN_URL+'" style="flex:1;min-height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600">📥 הורדת האפליקציה לווינדוס</a></div>';return}
  if(!wkApp){var dl='<div class="slr" style="margin-top:8px"><a class="pri" href="'+APK_URL+'" style="flex:1;min-height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600">📥 '+(window.RadioTVApp?'הורדת הגרסה החדשה':'הורדת האפליקציה')+'</a></div>';
   el.innerHTML=window.RadioTVApp
    ?'<p class="sln" style="margin:0">השעון המעורר נמצא כאן, אבל הוא צריך את הגרסה החדשה של האפליקציה (גרסה 11). סגרו את האפליקציה לגמרי ופתחו אותה שוב, ובחלון "יש גרסה חדשה" לחצו "לעדכן עכשיו". אם החלון לא מופיע, לחצו על הכפתור למטה ופתחו את הקובץ שירד. הכול נשמר.</p>'+dl
@@ -266,7 +313,7 @@ function wkDraw(el){if(!el)return;if(!wkEdit)wkPick='';
  if(wkEdit){var w=wkEdit,st=wkStations();if(w.sid&&!st.some(function(x){return x.id===w.sid}))st.unshift({id:w.sid,name:w.name,urls:w.urls});
   var gr='';if(wkPick){var nn=wkPick==='h'?24:60,cv=wkPick==='h'?w.h:w.m;gr='<div class="wkgr'+(wkPick==='m'?' m':'')+'" dir="ltr" role="group" aria-label="'+(wkPick==='h'?'בחירת שעה':'בחירת דקות')+'">';for(var i=0;i<nn;i++)gr+='<button type="button" data-wv="'+i+'"'+(i===cv?' class="cur" aria-pressed="true"':'')+'>'+p2(i)+'</button>';gr+='</div>'}
   var vw=0;try{vw=RadioTVApp.appVersion?RadioTVApp.appVersion():0}catch(e){}
-  var sp=wkSpk(),so='<option value="">📱 רמקול הטלפון</option>';
+  var sp=wkSpk(),so='<option value="">'+(window.appPC?'💻 הרמקול הרגיל של המחשב':'📱 רמקול הטלפון')+'</option>';
   if(sp==='perm')so+='<option disabled>צריך לאשר גישה לבלוטות\' (חלון האישור נפתח)</option>';else if(typeof sp==='string')so+='<option disabled>הבלוטות\' כבוי או לא זמין</option>';
   else{if(w.addr&&!sp.some(function(d){return d.addr===w.addr}))sp.unshift({addr:w.addr,name:w.aname||w.addr});so+=sp.map(function(d){return '<option value="'+esc(d.addr)+'"'+(d.addr===w.addr?' selected':'')+' translate="no">🔊 '+esc(d.name)+'</option>'}).join('')}
   h+='<div class="wkf">'+(vw<15?'<div class="wkold">⚠️ כדי שהרדיו יתנגן בהשכמה צריך את גרסה 15 של האפליקציה (מותקנת: '+(vw||'ישנה')+'). <a href="'+APK_URL+'">📥 להורדה והתקנה</a></div>':'')+'<div class="wktm" dir="ltr"><button type="button" class="wktb'+(wkPick==='h'?' on':'')+'" data-wp="h" aria-label="שעה '+p2(w.h)+', לחיצה לבחירה">'+p2(w.h)+'</button><b>:</b><button type="button" class="wktb'+(wkPick==='m'?' on':'')+'" data-wp="m" aria-label="דקות '+p2(w.m)+', לחיצה לבחירה">'+p2(w.m)+'</button></div>'+gr+
@@ -279,7 +326,8 @@ function wkDraw(el){if(!el)return;if(!wkEdit)wkPick='';
    (typeof sp!=='string'?'<button type="button" class="wkmb" data-wa="mng">'+(wkMng?'סיום עריכת הרשימה':'✎ עריכת רשימת המכשירים')+'</button>'+(wkMng?'<div class="wkml">'+sp.map(function(d){return '<div><span translate="no">🔊 '+esc(d.name)+'</span><button type="button" data-wx="'+esc(d.addr)+'" aria-label="הסרה מהרשימה">✕</button></div>'}).join('')+(wkHid().length?'<button type="button" class="wkmb" data-wa="unhide">הצגת כל המכשירים שהוסרו ('+wkHid().length+')</button>':'')+'</div>':''):'')+
    '<div class="slr"><button type="button" class="pri" data-wa="save">שמירה</button><button type="button" data-wa="test">'+(wkTesting?'⏹ עצירת הניסיון':'▶ ניסיון')+'</button>'+(w.id?'<button type="button" data-wa="del">מחיקה</button>':'')+'<button type="button" data-wa="cancel">ביטול</button></div></div>';
  }else h+='<div class="slr" style="margin-top:8px"><button type="button" class="pri" data-wa="new">＋ השכמה חדשה</button></div>';
- h+='<p class="sln">בשעת ההשכמה האפליקציה מתחברת לרמקול, גם אם הטלפון מחובר באותו רגע לאוזניות או לרכב, מעלה את הקול בהדרגה במשך דקה ומנגנת את התחנה. אם התחנה לא עולה, יתנגן צליל ההשכמה של הטלפון. אפשר לכבות או לדחות ב-9 דקות מההתראה.</p>';
+ if(window.appWin)h+='<p class="sln">בשעת ההשכמה המחשב מתעורר ממצב שינה, הקול של ווינדוס נפתח לעוצמה שבחרתם (גם אם הוא מושתק), והתחנה מתחזקת בהדרגה במשך דקה. אם היא לא עולה, יתנגן צליל השכמה. ⚠️ מחשב כבוי לגמרי לא יכול להתעורר: השאירו אותו דלוק או במצב שינה. במחשב נייד כדאי גם לחבר לחשמל ולהשאיר את המכסה פתוח.</p>';
+ else h+='<p class="sln">בשעת ההשכמה האפליקציה מתחברת לרמקול, גם אם הטלפון מחובר באותו רגע לאוזניות או לרכב, מעלה את הקול בהדרגה במשך דקה ומנגנת את התחנה. אם התחנה לא עולה, יתנגן צליל ההשכמה של הטלפון. אפשר לכבות או לדחות ב-9 דקות מההתראה.</p>';
  if(RadioTVApp.wakeLog){var lg='';try{lg=RadioTVApp.wakeLog()}catch(e){}h+='<details class="wklog"><summary>📋 יומן ההשכמה</summary>'+(lg?'<pre dir="rtl">'+esc(lg.split('\n').reverse().join('\n'))+'</pre>':'<p class="sln">עוד אין רישומים. אחרי ההשכמה הבאה (או ניסיון) יופיע כאן מה קרה.</p>')+'</details>'}
  el.innerHTML=h;
  el.onclick=function(e){if(e.target.closest('.btbox'))return;var t=e.target.closest('[data-wt],[data-we],[data-wd],[data-wa],[data-wx],[data-wp],[data-wv]');if(!t)return;
@@ -300,6 +348,8 @@ function wkDraw(el){if(!el)return;if(!wkEdit)wkPick='';
   if(a==='del'){RadioTVApp.wakeDel(wkEdit.id);wkStop();wkEdit=null;wkDraw(el);return}
   if(a==='test'){if(wkTesting)wkStop();else{wkTesting=true;medias().forEach(function(m){try{m.pause()}catch(err){}});RadioTVApp.wakeTest(JSON.stringify(wkEdit))}wkDraw(el)}};
  var r=el.querySelector('.wkvol');if(r)r.oninput=function(){r.nextElementSibling.textContent=r.value+'%'}}
+// the alarm's own window (Windows app) was closed there: the test button goes back
+addEventListener('wakeend',function(){if(!wkTesting)return;wkTesting=false;var b=slpSh&&!slpSh.hidden&&slpSh.querySelector('.wkbox');if(b){wkRead(b);wkDraw(b)}});
 function wkStop(){if(wkTesting){wkTesting=false;try{RadioTVApp.wakeStop()}catch(e){}}}
 function wkHid(){try{return JSON.parse(localStorage.getItem('wake.hide')||'[]')}catch(e){return []}}
 function wkSpkAll(){try{var r=RadioTVApp.btList();if(r==='perm'||r==='off'||r==='none'||r==='err')return r;var a=JSON.parse(r),seen={};return a.filter(function(d){if(seen[d.addr])return false;seen[d.addr]=1;return true})}catch(e){return 'err'}}
@@ -354,4 +404,59 @@ addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnec
  appBtDraw(btEl)});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){p||navigator.storage.persist()})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
+})();
+/* The service that counts users and passes feedback on (repo media-center-alerts). */
+window.appService={url:'https://media-center-alerts.ravigdor1.workers.dev',platform:function(){var A=window.RadioTVApp;
+ if(A){var p='';try{p=A.platform?A.platform():''}catch(e){}return p==='win'?'windows':'android'}
+ return /iPhone|iPad|iPod/.test(navigator.userAgent)?'iphone':'web'}};
+/* Feedback: a button at the top of the settings. appFeedback('channel name') opens it as a report about that channel. */
+(function(){
+function start(){
+ var box=document.querySelector('.setsh .setfb'),gear=document.querySelector('.gear');if(!box||!gear)return;
+ var st=document.createElement('style');st.textContent='.setfb{margin-top:12px}.setfb>.setu{width:100%}.setfb form{display:grid;gap:10px}.setfb form[hidden]{display:none}.setfb label{display:grid;gap:4px}.setfb textarea,.setfb input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px}.setfb textarea{min-height:120px;resize:vertical}.setfb p{margin:0}.setfb small{color:var(--mute)}';document.head.appendChild(st);
+ box.innerHTML='<button type="button" class="setu" aria-expanded="false">💬 משוב, הצעה או תקלה</button><form hidden><p class="fbch" hidden><span>📺 דיווח על הערוץ:</span> <b translate="no"></b></p>'+
+  '<label><span class="fbl"></span><textarea maxlength="1300" dir="auto"></textarea></label>'+
+  '<label><span>טלפון או מייל, אם רוצים תשובה (לא חובה)</span><input type="text" maxlength="100" dir="auto" autocomplete="off"></label>'+
+  '<small>המשוב נשלח למפתח האפליקציה, עם סוג המכשיר, המדינה וגרסת האפליקציה.</small><button type="submit" class="setu">שליחה</button></form><p class="setm" role="status"></p>';
+ var b=box.querySelector('button'),f=box.querySelector('form'),t=box.querySelector('textarea'),i=box.querySelector('input'),m=box.querySelector('.setm'),go=f.querySelector('button'),ch='';
+ function show(on,c){ch=on&&c||'';f.hidden=!on;b.hidden=on;b.setAttribute('aria-expanded',String(on));m.textContent='';
+  box.querySelector('.fbch').hidden=!ch;box.querySelector('b').textContent=ch;t.required=!ch;
+  box.querySelector('.fbl').textContent=ch?'מה קורה בערוץ? (לא חובה)':'מה תרצו לספר לנו?';if(on)t.focus()}
+ b.onclick=function(){show(true)};
+ // opened from the gear: the plain button, unless there is a text that was not sent yet
+ gear.addEventListener('click',function(){if(!t.value)show(false);m.textContent=''});
+ window.appFeedback=function(c){gear.click();show(true,c)};
+ f.onsubmit=function(e){e.preventDefault();var x=t.value.trim();if(!x&&!ch){t.value='';t.reportValidity();return}
+  var v=(document.querySelector('.setsh .setv').dataset.v||''),A=window.RadioTVApp;
+  try{if(window.appWin)v+=' / ווינדוס '+A.winVersion();else if(A&&A.appVersion)v+=' / אפליקציה '+A.appVersion()}catch(err){}
+  go.disabled=true;m.textContent='שולח…';
+  fetch(window.appService.url+'/feedback',{method:'POST',body:JSON.stringify({app:'media',platform:window.appService.platform(),version:v.slice(0,40),contact:i.value.trim(),text:(ch?'📺 הערוץ לא עובד: '+ch+(x?'\n':''):'')+x})})
+   .then(function(r){if(!r.ok)throw r.status;t.value='';show(false);m.textContent='תודה! המשוב נשלח.'})
+   .catch(function(s){m.textContent=s===429?'נשלחו הרבה משובים. נסו שוב מאוחר יותר.':'המשוב לא נשלח. בדקו את החיבור לאינטרנט ונסו שוב.'})
+   .then(function(){go.disabled=false})}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+/* User count: only "+1" is sent, on the first use and once a day. Nothing about the person or the device, and no id.
+   This phone remembers what was already reported. It can be turned off in the settings. */
+(function(){
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v}catch(e){return null}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+if(ls('stat.kind')===null){ // decided once: someone who used the app before counting began is counted, but is not a new user
+ var old=ls('stat.old')==='1';
+ if(ls('stat.id')===null)try{for(var i=0;i<localStorage.length;i++)if(/^(tv\.|radio\.|pl\.|app\.theme)/.test(localStorage.key(i))){old=true;break}}catch(e){return}
+ if(ls('stat.day'))ls('stat.in','1'); // already counted by an earlier version
+ ls('stat.kind',old?'old':'new');['id','old','seen'].forEach(function(k){del('stat.'+k)})} // what the earlier version kept
+function off(){return ls('stat.off')==='1'}
+function send(){var today=new Date().toDateString(),was=ls('stat.day'),first=ls('stat.in')!=='1';if(off()||was===today)return;
+ // noted before sending, so that moving to another page can't count twice. No storage: every visit would look new, so nothing is sent
+ if(!ls('stat.day',today)||!ls('stat.in','1'))return;
+ function undo(){was?ls('stat.day',was):del('stat.day');if(first)del('stat.in')}
+ fetch(window.appService.url+'/count',{method:'POST',keepalive:true,body:JSON.stringify({app:'media',event:first?ls('stat.kind'):'day'})})
+  .then(function(r){if(!r.ok)undo()},undo)}
+function start(){
+ var v=document.querySelector('.setsh .setv');
+ if(v){var l=document.createElement('div');l.innerHTML='<h3>פרטיות</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>ספירת משתמשים<br><small style="color:var(--mute)">האפליקציה סופרת כמה משתמשים יש, במספר בלבד. לא נשמרים פרטים עליך או על המכשיר.</small></span><input type="checkbox" class="setstat" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>';
+  v.parentNode.insertBefore(l,v.previousElementSibling);var c=l.querySelector('input');c.checked=!off();c.onchange=function(){ls('stat.off',c.checked?'0':'1');send()}}
+ if(!new URLSearchParams(location.search).has('wake'))send()} // an alarm that opened the app is not a use
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
