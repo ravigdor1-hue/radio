@@ -1,0 +1,9 @@
+{
+  "name": "media-center-alerts",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-07-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "media-center-alerts" }],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://ravigdor1-hue.github.io"
+  }
+}

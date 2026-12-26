@@ -1,0 +1,19 @@
+{
+  "name": "media-center-alerts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "STATS_PASSWORD": { "description": "סיסמה שתבחר לדף הסטטיסטיקה, לפחות 12 תווים" },
+      "TG_TOKEN": { "description": "הטוקן שקיבלת מ-BotFather בטלגרם" }
+    }
+  }
+}
