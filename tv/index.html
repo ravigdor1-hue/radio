@@ -37,6 +37,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px;color:#c9ced8;pointer-events:none}
 .msg b{color:#fff;font-size:20px}
 .msg[hidden]{display:none}
+.msg:has(.badch){z-index:6}.badch{pointer-events:auto;min-height:48px;padding:0 12px;border:0;background:none;color:var(--acc);font:inherit;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.isfs .badch,.landfs .badch{display:none}
 .now{background:var(--panel);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .now .ch{display:flex;gap:14px;align-items:center}
 .now img,.now .ph{width:72px;height:72px;border-radius:12px;background:#fff1;object-fit:contain;flex:none}
@@ -571,6 +572,9 @@ async function fail(why,was){
     setHealth(c.url,false)}
   showMsg('השידור לא זמין כרגע',why||'ייתכן שהערוץ חסום מחוץ למדינה שלו או שהקישור הפסיק לעבוד. נסו ערוץ אחר.');
   status('לא הצלחנו לטעון את השידור.');
+  // inside the picture area, because that is what stays on screen while someone goes over the list. Not in full screen: the form opens behind it.
+  if(c&&window.appFeedback){const b=document.createElement('button');b.type='button';b.className='badch';b.textContent='הערוץ לא עובד? דווחו לנו';
+    b.onclick=e=>{e.stopPropagation();window.appFeedback(c.he||c.name)};$('msg').append(b)}
 }
 // Extra stream addresses for the same channel (some channels have more than one source).
 // A source picked by hand (🔄 מקור) is remembered. An automatic switch after a failure lasts only until the channel is opened again,
