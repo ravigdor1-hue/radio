@@ -81,5 +81,13 @@ const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/jso
     const gone = new Promise(ok => app.process().once('exit', ok)); await app.evaluate(() => globalThis.mc.win.close()).catch(() => {});
     await Promise.race([gone, wait(10000).then(() => { throw new Error('still running'); })]);
   });
+  await step('started by the Windows timer: no window, only the alarm; then leaves by itself', async () => {
+    fs.writeFileSync(path.join(env.MC_DATA, 'alarms.json'), JSON.stringify([{ id: 'w1', h: 3, m: 0, days: 0, on: true, name: 'רשת ב', urls: [c.url], vol: 30, at: Date.now() + 6000 }]));
+    app = await launch('--timer');
+    const w = await until(bell, 'alarm'); assert.equal(await app.evaluate(() => globalThis.mc.win), null);
+    await until(() => w.evaluate(() => document.querySelector('#a').currentTime > 0.5), 'station'); await w.click('#stop').catch(() => {});
+    const gone = new Promise(ok => app.process().once('exit', ok));
+    await Promise.race([gone, wait(15000).then(() => { throw new Error('still running'); })]);
+  });
   console.log('all passed'); c.stop(); srv.close(); process.exit(0);
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

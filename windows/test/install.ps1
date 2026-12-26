@@ -4,8 +4,8 @@ Start-Process dist/MediaCenter-Setup.exe -ArgumentList '/S' -Wait
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter MediaCenter.exe | Select-Object -First 1
 if (-not $exe) { throw 'not installed' }
 "installed: $($exe.FullName)"
-$link = Get-ChildItem ([Environment]::GetFolderPath('Desktop')), ([Environment]::GetFolderPath('Programs')) -Recurse -Filter *.lnk | Where-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath -eq $exe.FullName }
-"shortcuts: $($link.Count)"; if ($link.Count -lt 1) { throw 'no shortcut' }
+foreach ($d in 'Desktop', 'Programs') { $l = Join-Path ([Environment]::GetFolderPath($d)) 'מרכז המדיה.lnk'; if (-not (Test-Path $l)) { Get-ChildItem ([Environment]::GetFolderPath($d)); throw "no shortcut in $d" } }
+'shortcuts: desktop and start menu'
 $ff = Get-ChildItem $exe.DirectoryName -Recurse -Filter ffmpeg.exe; if (-not $ff) { throw 'ffmpeg.exe is missing' }
 & $ff.FullName -version | Select-Object -First 1
 $p = Start-Process $exe.FullName -PassThru; Start-Sleep 10

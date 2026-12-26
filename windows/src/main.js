@@ -248,6 +248,8 @@ function main() {
       js('window.appSleepFire&&appSleepFire()').then(() => setTimeout(() => { if (!win) return; if (busy()) { win.loadURL(START); win.hide(); refresh(); } else exit(); }, 2500));
     }
     if (++beat % 30 === 0) { awake(); arm(); }
+    // nothing playing, planned or open any more (the alarm it was started for has ended): no reason to stay
+    if (!win && !busy() && beat > 5) exit();
   }
 
   // ---- Updates, from the repository's releases
