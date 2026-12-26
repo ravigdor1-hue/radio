@@ -59,6 +59,13 @@ public class BgPlay extends Service {
         Intent s = new Intent(c, BgPlay.class).setAction("ready");
         try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s); else c.startService(s); } catch (Exception e) { log(c, "✖ אנדרואיד לא הרשה שירות ברקע: " + e.getClass().getSimpleName()); }
     }
+    /** In the background the page switched to another channel / station / song, or paused: show it, and remember it in case the app gets closed. */
+    static void keepUpdate(String json, boolean paused) {
+        if (!keeping || playing) return;
+        cur = json; keepPaused = paused;
+        BgPlay i = inst;
+        if (i != null) i.h.post(() -> { if (keeping) i.readyUpdate(); });
+    }
     /** Back in the app: the page plays as usual. */
     static void unkeep() { keeping = false; keepPaused = false; BgPlay i = inst; if (i != null) i.h.post(i::readyUpdate); }
     /** The app itself is going away (closed from recent apps, or the window was removed): the phone's player goes on. */
@@ -140,6 +147,93 @@ public class BgPlay extends Service {
     private MediaSession ms;
     private String url = "", title = "", sub = "";
     private int fails = 0;
+    /** From the page's item: radio / tv / player, whether there is something to skip to, favourite, and a song's place and length. */
+    private String kind = "", posOf = null;
+    private boolean many = false, fav = false;
+    private long durMs = 0, posMs = 0, posAt = 0;
+    private float speed = 1f;
+
+    // ---- The buttons of the media notification: ⏮ ⏯ ⏭ and two more, by what plays:
+    // TV: 10 seconds back, stop. Radio: favourite, stop. Songs: 10 seconds back and forward, and the bar can be dragged.
+    private String[] extras() {
+        if (kind.equals("player")) return new String[]{"back", "fwd"};
+        if (kind.equals("tv")) return new String[]{"back", "stop"};
+        // the favourites are kept by the page, so only while it is alive
+        return keeping ? new String[]{"fav", "stop"} : new String[]{"stop"};
+    }
+    private int icon(String c) {
+        switch (c) {
+            case "back": return R.drawable.ic_bg_back10;
+            case "fwd": return R.drawable.ic_bg_fwd10;
+            case "fav": return fav ? R.drawable.ic_bg_fav_on : R.drawable.ic_bg_fav;
+            default: return R.drawable.ic_bg_stop;
+        }
+    }
+    private String label(String c) {
+        switch (c) {
+            case "back": return "10 שניות אחורה";
+            case "fwd": return "10 שניות קדימה";
+            case "fav": return fav ? "הסרה מהמועדפים" : "הוספה למועדפים";
+            default: return "עצירה";
+        }
+    }
+    private PlaybackState state(int st) {
+        long acts = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;
+        if (many) acts |= PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS;
+        boolean song = keeping && durMs > 0;
+        if (song) acts |= PlaybackState.ACTION_SEEK_TO;
+        PlaybackState.Builder b = new PlaybackState.Builder().setActions(acts);
+        for (String c : extras()) b.addCustomAction(new PlaybackState.CustomAction.Builder(c, label(c), icon(c)).build());
+        if (song) b.setState(st, posMs, st == PlaybackState.STATE_PLAYING ? speed : 0f, posAt);
+        else b.setState(st, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f);
+        return b.build();
+    }
+    private MediaMetadata meta() {
+        MediaMetadata.Builder b = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub);
+        if (keeping && durMs > 0) b.putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
+        return b.build();
+    }
+    /** The same buttons on the notification itself (Android 12 and older draw these; newer ones draw the session's). */
+    private void buttons(Notification.Builder b, boolean on) {
+        java.util.List<Integer> compact = new java.util.ArrayList<>();
+        int n = 0;
+        if (many) { b.addAction(act(android.R.drawable.ic_media_previous, "הקודם", "cmd.prev", 124)); compact.add(n++); }
+        b.addAction(act(on ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, on ? "השהיה" : "ניגון", "toggle", 122)); compact.add(n++);
+        if (many) { b.addAction(act(android.R.drawable.ic_media_next, "הבא", "cmd.next", 125)); compact.add(n++); }
+        int rc = 126;
+        for (String c : extras()) { b.addAction(act(icon(c), label(c), c.equals("stop") ? "stop" : "cmd." + c, c.equals("stop") ? 123 : rc++)); if (!many && compact.size() < 3) compact.add(n); n++; }
+        int[] k = new int[compact.size()];
+        for (int i = 0; i < k.length; i++) k[i] = compact.get(i);
+        Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(k);
+        if (ms != null) style.setMediaSession(ms.getSessionToken());
+        b.setStyle(style);
+    }
+    private Notification.Action act(int ic, String txt, String action, int rc) {
+        PendingIntent p = PendingIntent.getService(this, rc, new Intent(this, BgPlay.class).setAction(action), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, ic), txt, p).build();
+    }
+    /** prev, next, back, fwd, fav: the page does it while it is alive; after the app was closed, the phone's player does. */
+    private void cmd(String c) {
+        if (keeping) { pageCmd(c); return; }
+        if (!playing) return;
+        if (c.equals("next")) skip(1);
+        else if (c.equals("prev")) skip(-1);
+        else if (c.equals("back") && xp != null && xp.isCurrentMediaItemSeekable()) xp.seekTo(Math.max(0, xp.getCurrentPosition() - 10000));
+    }
+    /** App closed: the next / previous one from the list the page left (q, with qi = the place of what plays). */
+    private void skip(int d) {
+        try {
+            JSONObject o = new JSONObject(cur);
+            org.json.JSONArray q = o.getJSONArray("q");
+            int i = Math.floorMod(o.optInt("qi") + d, q.length());
+            JSONObject e = q.getJSONObject(i);
+            o.put("qi", i).put("url", e.getString("url")).put("title", e.optString("title")).put("item", e.opt("item"));
+            cur = o.toString();
+            readItem();
+            fails = 0;
+            playUrl();
+        } catch (Exception ignored) {}
+    }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -152,6 +246,7 @@ public class BgPlay extends Service {
         }
         if ("toggle".equals(act) && keeping) { keepPaused = !keepPaused; pageCmd("toggle"); readyUpdate(); return START_NOT_STICKY; }
         if ("toggle".equals(act)) { if (xp == null && !playing) { notifyStart(false); return START_NOT_STICKY; } toggle(); return START_NOT_STICKY; }
+        if (act != null && act.startsWith("cmd.")) { if (!keeping && !playing) { notifyStart(false); return START_NOT_STICKY; } cmd(act.substring(4)); return START_NOT_STICKY; }
         if ("ready".equals(act)) { if (!playing) readyUpdate(); return START_NOT_STICKY; }
         begin();
         return START_NOT_STICKY;
@@ -189,6 +284,10 @@ public class BgPlay extends Service {
         try {
             JSONObject o = new JSONObject(cur);
             url = o.optString("url"); title = o.optString("title", "מרכז המדיה"); sub = o.optString("sub", "");
+            kind = o.optString("kind", ""); fav = o.optBoolean("fav");
+            org.json.JSONArray q = o.optJSONArray("q"); many = kind.equals("player") || (q != null && q.length() > 1);
+            durMs = (long) (o.optDouble("dur", 0) * 1000); posMs = (long) (o.optDouble("pos", 0) * 1000); speed = (float) o.optDouble("speed", 1);
+            if (!cur.equals(posOf)) { posOf = cur; posAt = android.os.SystemClock.elapsedRealtime(); }
             return true;
         } catch (Exception e) { return false; }
     }
@@ -208,16 +307,10 @@ public class BgPlay extends Service {
             if (keeping) {
                 // like YouTube: a real media notification (status-bar chip, lock screen, headphone buttons) for what the page plays
                 if (ms == null) session(); else ms.setActive(true);
-                ms.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub).build());
-                ms.setPlaybackState(new PlaybackState.Builder()
-                        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
-                        .setState(keepPaused ? PlaybackState.STATE_PAUSED : PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
-                PendingIntent tg = PendingIntent.getService(this, 122, new Intent(this, BgPlay.class).setAction("toggle"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                PendingIntent st = PendingIntent.getService(this, 123, new Intent(this, BgPlay.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                b.setContentText(sub.isEmpty() ? "🎧 מתנגן ברקע" : "🎧 " + sub).setCategory(Notification.CATEGORY_TRANSPORT).setVisibility(Notification.VISIBILITY_PUBLIC)
-                        .addAction(new Notification.Action.Builder(keepPaused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause, keepPaused ? "ניגון" : "השהיה", tg).build())
-                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "עצירה", st).build())
-                        .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1).setMediaSession(ms.getSessionToken()));
+                ms.setMetadata(meta());
+                ms.setPlaybackState(state(keepPaused ? PlaybackState.STATE_PAUSED : PlaybackState.STATE_PLAYING));
+                b.setContentText(sub.isEmpty() ? "🎧 מתנגן ברקע" : "🎧 " + sub).setCategory(Notification.CATEGORY_TRANSPORT).setVisibility(Notification.VISIBILITY_PUBLIC);
+                buttons(b, !keepPaused);
             } else if (ms != null) ms.setActive(false);
             locks(keeping);
             Notification n = b.build();
@@ -269,6 +362,10 @@ public class BgPlay extends Service {
         ms.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { if (keeping) { if (keepPaused) { keepPaused = false; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
             @Override public void onPause() { if (keeping) { if (!keepPaused) { keepPaused = true; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) xp.pause(); }
+            @Override public void onSkipToNext() { cmd("next"); }
+            @Override public void onSkipToPrevious() { cmd("prev"); }
+            @Override public void onSeekTo(long pos) { if (keeping) pageCmd("seek:" + pos); }
+            @Override public void onCustomAction(String c, android.os.Bundle x) { if ("stop".equals(c)) onStop(); else cmd(c); }
             @Override public void onStop() { if (keeping) { keeping = false; Runnable r = onStopPage; if (r != null) try { r.run(); } catch (Throwable ignored) {} } cur = null; playing = false; finish(); }
         });
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -343,11 +440,8 @@ public class BgPlay extends Service {
     private void update() {
         boolean playing = xp != null && xp.getPlayWhenReady();
         if (ms != null) {
-            ms.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub).build());
-            ms.setPlaybackState(new PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
-                    .setState(playing ? (xp.getPlaybackState() == Player.STATE_BUFFERING ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING) : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-                    .build());
+            ms.setMetadata(meta());
+            ms.setPlaybackState(state(playing ? (xp.getPlaybackState() == Player.STATE_BUFFERING ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING) : PlaybackState.STATE_PAUSED));
         }
         if (BgPlay.playing) try { getSystemService(NotificationManager.class).notify(NID, build(playing)); } catch (Exception ignored) {}
     }
@@ -356,7 +450,6 @@ public class BgPlay extends Service {
         channel(getSystemService(NotificationManager.class));
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent po = PendingIntent.getActivity(this, 121, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent tg = PendingIntent.getService(this, 122, new Intent(this, BgPlay.class).setAction("toggle"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent st = PendingIntent.getService(this, 123, new Intent(this, BgPlay.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_media_play)
@@ -367,12 +460,8 @@ public class BgPlay extends Service {
                 .setOngoing(playing)
                 .setShowWhen(false)
                 .setContentIntent(po)
-                .setDeleteIntent(st)
-                .addAction(new Notification.Action.Builder(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "השהיה" : "ניגון", tg).build())
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "עצירה", st).build());
-        Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(0, 1);
-        if (ms != null) style.setMediaSession(ms.getSessionToken());
-        b.setStyle(style);
+                .setDeleteIntent(st);
+        buttons(b, playing);
         return b.build();
     }
 

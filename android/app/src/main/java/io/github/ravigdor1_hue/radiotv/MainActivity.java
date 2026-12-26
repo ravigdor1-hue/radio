@@ -112,8 +112,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void appUpdate() { new Thread(() -> checkUpdate(true)).start(); }
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
         @JavascriptInterface public void bgSet(String json) {
-            bgNow = json == null ? "" : json;
-            if (!shown) return;
+            json = json == null ? "" : json;
+            // "paused" comes only from the background, to show the right button in the media notification
+            boolean paused = json.contains("\"paused\":true");
+            bgNow = paused ? "" : json;
+            if (!shown) { if (!json.isEmpty()) BgPlay.keepUpdate(json, paused); return; }
             bgIdle.removeCallbacksAndMessages(null);
             if (!bgNow.isEmpty()) {
                 // the page plays by itself again while the app is open: the background player waits (Android lets it start only now)
@@ -121,6 +124,8 @@ public class MainActivity extends Activity {
                 BgPlay.ready(MainActivity.this, bgNow);
             } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown) BgPlay.idle(MainActivity.this); }, 4000);
         }
+        /** This version has more buttons in the media notification: the page may report also while paused in the background. */
+        @JavascriptInterface public boolean bgCmds() { return true; }
         /** The page's 🗗 button: open the floating window now (it no longer opens by itself unless the setting says so). */
         @JavascriptInterface public void enterPip() { runOnUiThread(() -> { try { enterPictureInPictureMode(pipParams()); } catch (Exception ignored) {} }); }
         @JavascriptInterface public String bgLog() { return BgPlay.logOut(MainActivity.this); }
@@ -287,7 +292,7 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
-        BgPlay.onPageCmd = c -> runOnUiThread(() -> { try { if (web == null) return; if ("toggle".equals(c)) web.evaluateJavascript("window.appMediaToggle&&appMediaToggle()", null); else web.evaluateJavascript("window.appMediaCmd&&appMediaCmd('" + ("play".equals(c) ? "play" : "pause") + "')", null); } catch (Throwable ignored) {} });
+        BgPlay.onPageCmd = c -> runOnUiThread(() -> { try { if (web == null) return; if ("toggle".equals(c)) web.evaluateJavascript("window.appMediaToggle&&appMediaToggle()", null); else { String[] a = c.split(":"); web.evaluateJavascript("window.appMediaCmd&&appMediaCmd('" + a[0].replaceAll("[^a-z]", "") + "'" + (a.length > 1 ? "," + Long.parseLong(a[1]) / 1000.0 : "") + ")", null); } } catch (Throwable ignored) {} });
         BgPlay.onStopPage = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         BgPlay.onTook = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         updatePipParams();
