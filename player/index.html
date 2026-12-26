@@ -119,11 +119,36 @@ body.noscroll{overflow:hidden}
 .trl{position:absolute;inset:50% 0 0 0;overflow-y:auto;padding:8% 18px 60%;text-align:center;background:#0a0d14;border-top:2px solid var(--acc);-webkit-mask:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
 .trl p{margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.35;color:#ffffff55;transition:color .25s,transform .25s}.trl p.on{color:color-mix(in srgb,var(--acc) 70%,#fff);transform:scale(1.04);text-shadow:0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}.trl p.done{color:#ffffff99}
 .trlang{position:absolute;top:8px;inset-inline-start:8px;z-index:3;min-height:34px;border-radius:17px;border:1px solid #ffffff44;background:#000c;color:#fff;font:inherit;font-size:13px;padding:0 10px}
-body.vfon .pctl,body.lfon .pctl{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:#0a0d14;border-top:1px solid #ffffff22;padding:10px max(14px,calc(50% - 300px)) max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
-body.lfon .pctl .ctl,body.vfon .pctl .ctl{margin:0}body.lfon .pctl .rb,body.vfon .pctl .rb{width:52px;height:52px}body.lfon .pctl .rb.big,body.vfon .pctl .rb.big{width:64px;height:64px}
+body.lfon .pctl{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:#0a0d14;border-top:1px solid #ffffff22;padding:10px max(14px,calc(50% - 300px)) max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+body.lfon .pctl .ctl,body.vfon .pctl .ctl,body.vfon .pctl .seek,body.vfon .pctl .pvol{margin:0}body.lfon .pctl .rb,body.vfon .pctl .rb{width:52px;height:52px}body.lfon .pctl .rb.big,body.vfon .pctl .rb.big{width:64px;height:64px}
 .vfsb{position:absolute;top:8px;inset-inline-end:8px;z-index:4;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:20px;display:grid;place-items:center;padding:0;cursor:pointer}
-.stage.vidfull{position:fixed!important;inset:0 0 var(--pch,170px) 0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
-.stage.vidfull video{object-fit:contain}.stage.vidfull .vfsb{top:max(10px,env(safe-area-inset-top))}
+.stage.vidfull{position:fixed!important;inset:0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
+.stage.vidfull video{object-fit:contain}.stage.vidfull .vfsb,.stage.vidfull .subbtn{top:max(10px,env(safe-area-inset-top))}
+.stage.vidfull .subbtn{max-width:calc(100% - 76px)}
+.stage.vidfull .lyr,.stage.vidfull .trp,.stage.vidfull .trl,.stage.vidfull .trlang,.stage.vidfull .lfbtn,.stage.vidfull #trbtn{display:none!important}
+/* Video full screen: the picture gets the whole screen. The controls lie over the user's own videos and hide after a few seconds (body.vfhide).
+   Nothing may cover a YouTube player (YouTube's rules), so there (body.vfyt) the controls use only the black area around it:
+   above and below the picture when upright, a narrow column beside it when the phone lies on its side (body.vfside). */
+body.vfon .pctl{position:fixed;left:0;right:0;bottom:0;z-index:1001;color:#fff;background:linear-gradient(transparent,#000b 35%,#000d);padding:30px max(14px,calc(50% - 300px)) max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+body.vfon .pctl .seek{color:#fff}
+body.vfon .pctl,.stage.vidfull .vfsb,.stage.vidfull .subbtn{transition:opacity .25s,visibility .25s}
+body.vfhide:not(.vfside) .pctl,body.vfhide:not(.vfyt) .stage .vfsb,body.vfhide:not(.vfyt) .stage .subbtn{opacity:0;visibility:hidden;pointer-events:none}
+body.vfhide:not(.vfyt) .stage{cursor:none}
+.stage.vidfull .subx{bottom:6%;transition:bottom .25s}body.vfon:not(.vfhide) .stage.vidfull .subx{bottom:calc(var(--pch,170px) - 12px)}
+@media(orientation:landscape) and (max-height:560px){body.vfon:not(.vfyt) .pctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 14px;padding-inline:24px;direction:ltr}body.vfon:not(.vfyt) .pctl .seek{grid-column:1/-1}body.vfon:not(.vfyt) .pctl .ctl{grid-column:2}body.vfon:not(.vfyt) .pctl .pvol{width:min(100%,220px);justify-self:end}}
+@media(orientation:landscape) and (max-height:560px) and (max-width:700px){body.vfon:not(.vfyt) .pctl .pvol span{display:none}}
+body.vfyt .pctl{background:#000;padding-top:10px}
+body.vfyt .stage.vidfull #yt{position:absolute;left:var(--yx,0);top:var(--yy,0);width:var(--yw,100%);height:var(--yh,100%)}
+body.vfside .pctl{top:112px;right:auto;width:60px;padding:0;justify-content:center}
+body.vfside .pctl .seek,body.vfside .pctl .pvol{display:none}
+body.vfside .pctl .ctl{flex-direction:column;gap:6px}body.vfside .pctl .rb,body.vfside .pctl .rb.big{width:44px;height:44px}
+@media(max-height:371px){body.vfside #b10,body.vfside #f10{display:none}}
+body.vfside .stage.vidfull .vfsb,body.vfside .stage.vidfull .subbtn{inset-inline:auto;left:8px;top:8px;width:44px;height:44px}
+body.vfside .stage.vidfull .subbtn{top:60px;padding:0;border-radius:50%;font-size:0!important;line-height:1}body.vfside .subbtn::before{content:"💬";font-size:calc(20px*var(--c1,1))}
+body.vfyt .stage.vidfull .swp{top:var(--swy,50%)}
+body.vfyt .stage.vidfull .volb{top:var(--swy,50%)}body.vfside .stage.vidfull .volb,body.vfside .pctl .volb{position:fixed;left:30px;top:50%;width:56px;box-sizing:border-box;padding:8px 2px;flex-direction:column;gap:4px;font-size:calc(14px*var(--c1,1));background:#000}body.vfside .volb i{width:44px}body.vfside .volb span{min-width:0}
+body.apppip.vfon .pctl{display:none!important}body.apppip .stage.vidfull #yt{left:0!important;top:0!important;width:100%!important;height:100%!important}
+.swa{position:relative;touch-action:pan-y}.stage.vidfull,body.vfside .pctl{touch-action:none}.rb svg{pointer-events:none}
 .swp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#000c;color:#fff;border-radius:16px;padding:12px 18px;font:600 20px Rubik,system-ui,sans-serif;pointer-events:none;direction:ltr;white-space:nowrap}
 .stage{touch-action:pan-y}
 .stage.lyrfull{position:fixed!important;inset:0 0 var(--pch,190px) 0!important;width:auto!important;z-index:1000!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
@@ -274,8 +299,10 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
     </div>
     <audio id="au" hidden></audio>
     <div class="card" style="margin-top:12px">
+      <div class="swa" id="swa">
       <div class="ttl" id="ttl">לא נבחר קובץ</div>
       <div class="sub" id="sub">&nbsp;</div>
+      </div>
       <div class="pctl" id="pctl">
       <div class="seek"><span id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="מיקום"><span id="tdur">0:00</span></div>
       <div class="ctl">
@@ -910,24 +937,43 @@ $('trlang').value=[...$('trlang').options].some(o=>o.value===TL)?TL:'iw';trDir()
 $('trlang').onclick=e=>e.stopPropagation();
 $('trlang').onchange=()=>{TL=$('trlang').value;store.set('trl',TL);trDir();tr=null;trFor=null;trBad=null;lfFor=null;trShow=true;store.set('trShow',true);stageSize()};
 $('lfbtn').onclick=e=>{e.stopPropagation();lfSet(!lfOn)};
-/* Video full screen (with the player controls at the bottom) and swipe-to-seek on the screen */
-let vfOn=false;
-function vfSet(on){const st=$('stage');vfOn=on;st.classList.toggle('vidfull',on);document.body.classList.toggle('noscroll',on);document.body.classList.toggle('vfon',on);$('vfsb').textContent=on?'✕':'⛶';$('vfsb').setAttribute('aria-label',on?'יציאה ממסך מלא':'מסך מלא');
-  if(on){requestAnimationFrame(()=>st.style.setProperty('--pch',$('pctl').offsetHeight+'px'));try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'show'}).catch(()=>{});screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}}
-  else{try{screen.orientation?.unlock?.()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});stageSize()}}
+/* Video full screen (controls show on a tap and hide again) and swipe-to-seek on the screen */
+let vfOn=false,vfT=0,vfDrag=false;
+function vfSet(on){const st=$('stage'),B=document.body.classList;vfOn=on;st.classList.toggle('vidfull',on);B.toggle('noscroll',on);B.toggle('vfon',on);$('vfsb').textContent=on?'✕':'⛶';$('vfsb').setAttribute('aria-label',on?'יציאה ממסך מלא':'מסך מלא');
+  if(on){vfBar(true);try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen({navigationUI:'show'}).catch(()=>{});screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}}
+  else{clearTimeout(vfT);B.remove('vfhide','vfyt','vfside');try{screen.orientation?.unlock?.()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});stageSize()}}
+function vfBar(show){clearTimeout(vfT);if(!vfOn)return;document.body.classList.toggle('vfhide',!show);vfLay();
+  if(show)vfT=setTimeout(()=>{const it=items[cur],paused=it&&(it.kind==='yt'?ytState===2:vd.paused);vfBar(!!paused||vfDrag)},3500)}
+// where the YouTube picture goes: as large as its shape allows, and never under our controls
+function vfLay(){if(!vfOn)return;const st=$('stage'),B=document.body.classList,it=items[cur],yt=!!it&&it.kind==='yt',W=st.clientWidth,H=st.clientHeight,side=yt&&W>H;
+  B.toggle('vfyt',yt);B.toggle('vfside',side);const pch=$('pctl').offsetHeight,set=(k,v)=>st.style.setProperty(k,Math.round(v)+'px');
+  if(!side)set('--pch',pch);if(!yt)return;
+  const a=/\/shorts\//.test(it.url||'')?9/16:16/9;let x,y,w,h;
+  if(side){w=Math.min(W-60,H*a);h=Math.min(H,w/a);x=60+(W-60-w)/2;y=(H-h)/2}
+  else{const sb=$('subbtn'),top=Math.max(64,sb.offsetTop+sb.offsetHeight+8),room=H-top-pch;
+    h=Math.min(Math.max(200,W/a),H-top-48);if(h>room&&!B.contains('vfhide'))h=Math.max(200,room);
+    w=Math.min(W,Math.max(200,h*a));x=(W-w)/2;y=Math.max(top,h>room?(H-h)/2:Math.min((H-h)/2,H-pch-h));set('--swy',y-top>50?(top+y)/2:top+30)}
+  set('--yx',x);set('--yy',y);set('--yw',w);set('--yh',h)}
+$('stage').addEventListener('click',e=>{if(!vfOn||e.target.closest('button,select,input'))return;const st=$('stage');if(st.__swiped&&Date.now()-st.__swiped<400)return;vfBar(document.body.classList.contains('vfhide'))});
+$('pctl').addEventListener('pointerdown',()=>{vfDrag=true;vfBar(true)});for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{vfDrag=false},true);
+$('pctl').addEventListener('click',()=>vfBar(true));$('subbtn').addEventListener('click',()=>vfBar(true));
+document.addEventListener('pointermove',e=>{if(vfOn&&e.pointerType==='mouse'&&(e.movementX||e.movementY))vfBar(true)});document.addEventListener('keydown',()=>vfBar(true));
+document.addEventListener('playerItem',()=>vfBar(true));
 $('vfsb').onclick=e=>{e.stopPropagation();vfSet(!vfOn)};
-setInterval(()=>{const it=cur>=0&&items[cur];const show=!!(it&&isVideo(it))&&!lfOn;$('vfsb').hidden=!show;if(!show&&vfOn)vfSet(false)},500);
+setInterval(()=>{const it=cur>=0&&items[cur];const show=!!(it&&isVideo(it))&&!lfOn;$('vfsb').hidden=!show;if(!show&&vfOn)vfSet(false);else vfLay()},500);
 document.addEventListener('fullscreenchange',()=>{if(vfOn&&!document.fullscreenElement)vfSet(false)});
-addEventListener('resize',()=>{if(vfOn)$('stage').style.setProperty('--pch',$('pctl').offsetHeight+'px')});
-{let sx=0,sy=0,t0=0,drag=false,pid=null,to=0;const st=$('stage'),bub=$('swp');
- const canSeek=()=>{const it=cur>=0&&items[cur];if(!it||it.kind==='yt')return false;const m=media();return m&&isFinite(m.duration)&&m.duration>0};
- st.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,select,input,a,#yt'))return;if(!canSeek())return;sx=e.clientX;sy=e.clientY;t0=media().currentTime;drag=false;pid=e.pointerId});
- st.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;const dx=e.clientX-sx,dy=e.clientY-sy;
-   if(!drag){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){pid=null;return}if(Math.abs(dx)<18)return;drag=true;try{st.setPointerCapture(e.pointerId)}catch(err){}}
-   const m=media(),span=Math.min(m.duration,Math.max(60,m.duration/4));to=Math.max(0,Math.min(m.duration-0.5,t0+dx/st.clientWidth*span));
-   const d=Math.round(to-t0);bub.textContent=(d>=0?'⏩ +':'⏪ −')+fmt(Math.abs(d))+'  ·  '+fmt(to)+' / '+fmt(m.duration);bub.hidden=false;e.preventDefault()});
- const end=e=>{if(pid!==e.pointerId)return;pid=null;if(drag){drag=false;const m=media();try{m.currentTime=to}catch(err){}bub.hidden=true;st.__swiped=Date.now()}};
- st.addEventListener('pointerup',end);st.addEventListener('pointercancel',e=>{if(pid===e.pointerId){pid=null;drag=false;bub.hidden=true}});
+addEventListener('resize',vfLay);
+// The YouTube player gets its touches itself and may not be covered, so for YouTube the swipe works around the picture: the black area in full screen, and the song's name in the page
+{let sx=0,sy=0,t0=0,drag=false,pid=null,to=0,D=0;const st=$('stage'),bub=$('swp'),isYt=()=>cur>=0&&items[cur]&&items[cur].kind==='yt';
+ const dur=()=>{if(!(cur>=0&&items[cur]))return 0;const d=isYt()?ytDur:media().duration;return isFinite(d)&&d>0?d:0};
+ for(const el of [st,$('swa')]){
+ el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,select,input,a,#yt'))return;D=dur();if(!D)return;sx=e.clientX;sy=e.clientY;t0=isYt()?ytTime:media().currentTime;drag=false;pid=e.pointerId});
+ el.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+   if(!drag){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){pid=null;return}if(Math.abs(dx)<18)return;drag=true;if(bub.parentNode!==el)el.appendChild(bub);try{el.setPointerCapture(e.pointerId)}catch(err){}}
+   const span=Math.min(D,Math.max(60,D/4));to=Math.max(0,Math.min(D-0.5,t0+dx/el.clientWidth*span));
+   const d=Math.round(to-t0);bub.textContent=(d>=0?'⏩ +':'⏪ −')+fmt(Math.abs(d))+'  ·  '+fmt(to)+' / '+fmt(D);bub.hidden=false;e.preventDefault()});
+ const end=e=>{if(pid!==e.pointerId)return;pid=null;if(drag){drag=false;try{if(isYt()){ytTime=to;ytCmd('seekTo',[to,true]);tickYt()}else media().currentTime=to}catch(err){}bub.hidden=true;st.__swiped=Date.now()}};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',e=>{if(pid===e.pointerId){pid=null;drag=false;bub.hidden=true}})}
  st.addEventListener('click',e=>{if(st.__swiped&&Date.now()-st.__swiped<400){e.stopPropagation();e.preventDefault()}},true)}
 document.addEventListener('fullscreenchange',()=>{if(lfOn&&!document.fullscreenElement&&document.body.classList.contains('lfx'))lfSet(false);document.body.classList.toggle('lfx',!!document.fullscreenElement)});
 $('trl').onclick=e=>{const p=e.target.closest('p[data-i]');if(p&&lyr&&lyr.lines&&lyr.lines[+p.dataset.i]&&items[cur]&&!isVideo(items[cur]))au.currentTime=lyr.lines[+p.dataset.i].t};
@@ -1148,6 +1194,10 @@ $('subf').onchange=async e=>{const f=e.target.files[0];e.target.value='';const i
 document.addEventListener('playerItem',subLoad);subUi();
 
 window.appFloat&&appFloat($('stage'),()=>!!items[cur]);
+// Swipe up / down on the right side = volume. Not on a YouTube picture (it takes its own touches); beside it, the whole column of controls works
+if(window.appVolSwipe){const o={get:()=>pVol,muted:()=>pMute,set:v=>{pVol=v;pMute=false;store.set('vol',v);store.set('mute',false);applyVol()}};
+  appVolSwipe($('stage'),{...o,from:e=>!items[cur]?null:document.body.classList.contains('vfside')?0:e.target.closest('.lyr,.trl,.trp')?.8:.5});appVolSwipe($('swa'),o);
+  appVolSwipe($('pctl'),{...o,from:()=>document.body.classList.contains('vfside')?0:null})}
 drawOpts();draw();show();$('lyr').hidden=!lyrShow;$('olyr').classList.toggle('on',lyrShow);$('olyr').setAttribute('aria-pressed',lyrShow);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 }

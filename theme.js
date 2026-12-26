@@ -141,6 +141,35 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
  addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',function(){if(on){set(false)}if(!raf)raf=requestAnimationFrame(check)});
  setInterval(check,1500);
  return {check:check}};
+/* Swipe up / down on the right side of the playing screen: louder / quieter (touch only).
+   In the Android app (28+) it moves the phone's own volume, elsewhere the page's volume.
+   el = the screen; get()/set(0..1) = the page's volume (set also ends mute); muted() = the page is muted;
+   from(e) = where the "right side" starts, as a part of the width (default half; a scrolling area gives a narrow strip, so it can still scroll).
+   A swipe that starts elsewhere scrolls the page as always, and a sideways one is left to the page (seek). */
+window.appVolSwipe=function(el,o){if(!el||el.__vs)return;el.__vs=1;
+ var A=window.RadioTVApp,sys=!!(A&&A.volGet&&A.volSet),g=null,hideT=0;
+ if(!document.getElementById('volcss')){var st=document.createElement('style');st.id='volcss';
+  st.textContent='.volb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;display:flex;align-items:center;gap:10px;direction:ltr;background:#000c;color:#fff;border-radius:16px;padding:10px 16px;font:600 18px Rubik,system-ui,sans-serif;pointer-events:none;white-space:nowrap}.volb[hidden]{display:none}.volb i{display:block;width:90px;height:6px;border-radius:3px;background:#fff4;overflow:hidden}.volb i b{display:block;height:100%;background:var(--acc)}.volb span{min-width:2.8em;text-align:end;font-variant-numeric:tabular-nums}html.bigt .volb{font-size:calc(18px*var(--c3))}';document.head.appendChild(st)}
+ var b=document.createElement('div');b.className='volb';b.hidden=true;b.setAttribute('translate','no');b.innerHTML='<em style="font-style:normal">🔊</em><i><b></b></i><span></span>';
+ function show(v){var n=Math.round(v*100);if(b.parentNode!==el)el.appendChild(b);b.firstChild.textContent=n?'🔊':'🔇';b.querySelector('b').style.width=n+'%';b.lastChild.textContent=n+'%';b.hidden=false;clearTimeout(hideT);hideT=setTimeout(function(){b.hidden=true},900)}
+ el.addEventListener('touchstart',function(e){g=null;if(e.touches.length!==1||e.target.closest('input,select,textarea'))return;
+  var t=e.touches[0],r=el.getBoundingClientRect(),f=o.from?o.from(e):.5;if(f==null||t.clientX<r.left+r.width*f)return;
+  g={x:t.clientX,y:t.clientY,on:false,h:Math.max(180,Math.min(320,r.height*.7)),t:e.target,free:getComputedStyle(el).touchAction==='none'};
+  // on the touched element itself: pages redraw their buttons, and a removed element's touches no longer reach el
+  g.t.addEventListener('touchmove',move,{passive:false});g.t.addEventListener('touchend',end);g.t.addEventListener('touchcancel',end)},{passive:true});
+ el.addEventListener('touchmove',function(){},{passive:false});
+ function move(e){if(!g)return;if(e.touches.length!==1){g=null;return}var t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.on){if(Math.abs(dx)>=Math.abs(dy)){if(Math.abs(dx)>8)g=null;return}
+   if(e.cancelable)e.preventDefault();else if(!g.free){g=null;return}if(Math.abs(dy)<10)return;
+   // ends whatever a button or the split screen started on the press (hold to run, long press)
+   g.on=true;g.t.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}));
+   g.y=t.clientY;dy=0;g.v=sys?A.volGet()/100:(o.muted()?0:o.get())}
+  if(e.cancelable)e.preventDefault();var v=Math.max(0,Math.min(1,g.v-dy/g.h));
+  if(sys){var n=Math.round(v*100);if(n!==g.n){g.n=n;A.volSet(n);if(dy<0&&(o.muted()||!o.get()))o.set(o.get()||1)}}else o.set(Math.round(v*100)/100);
+  show(v)}
+ function end(e){var t=e.currentTarget;t.removeEventListener('touchmove',move);t.removeEventListener('touchend',end);t.removeEventListener('touchcancel',end);if(g&&g.on)el.__volEnd=Date.now();g=null}
+ // the end of a swipe is not a tap
+ el.addEventListener('click',function(e){if(el.__volEnd&&Date.now()-el.__volEnd<350){e.stopPropagation();e.preventDefault()}},true)};
 /* What happens when leaving or closing the app while something plays (setting app.leave):
    'pip' (default) = floating window for video, and sound in the background for the rest (radio, headphones mode, or when no window opens);
    'audio' = always sound only in the background, also after closing the app (like YouTube); 'stop' = stop. */
@@ -182,7 +211,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.84';
+var VERSION='1.86';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
