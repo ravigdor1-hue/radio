@@ -180,6 +180,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void btPick(String addr, String name) { runOnUiThread(() -> bt.pick(addr, name)); }
         @JavascriptInterface public void btForget() { runOnUiThread(bt::forget); }
         @JavascriptInterface public void btConnect() { runOnUiThread(bt::connect); }
+        /** The phone's media volume in percent, for the volume swipe on the playing screen. */
+        @JavascriptInterface public int volGet() {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            return max > 0 ? Math.round(am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100f / max) : 0;
+        }
+        @JavascriptInterface public void volSet(int v) {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            try { am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, Math.max(0, Math.min(max, Math.round(v * max / 100f))), 0); } catch (Exception ignored) {}
+        }
         @JavascriptInterface public void btSetVol(int v) { runOnUiThread(() -> bt.setVol(v)); }
         /** Alarm clock (radio wake-up through the app's speaker). Lists come back as JSON with each alarm's next time. */
         @JavascriptInterface public String wakeList() { return Waker.listOut(MainActivity.this); }

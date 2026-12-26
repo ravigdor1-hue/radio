@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.ravigdor1_hue.radiotv'
         minSdk 26
         targetSdk 34
-        versionCode 27
-        versionName '27.0'
+        versionCode 28
+        versionName '28.0'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
