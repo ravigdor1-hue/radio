@@ -71,6 +71,34 @@ css+='html[data-app-theme] .sw b,html[data-app-theme] .play,html[data-app-theme]
  '@media(min-width:900px) and (hover:hover) and (pointer:fine){.setsh,.csh,.sheet,.pick{align-items:center!important}.setsh>div,.csh>div,.sheet>div,.pick>div{border-radius:18px!important;box-shadow:0 20px 60px #0009}}'+
  '@media(hover:hover) and (pointer:fine){*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}.setk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0;font-size:15px}.setk kbd{font:600 14px Rubik,system-ui,sans-serif;direction:ltr;justify-self:start;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px 9px}'+
  '.setv{margin:0 0 8px}.setu{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:500;cursor:pointer}.setu:disabled{opacity:.6}.setm{color:var(--mute);font-size:14px;min-height:1.5em}';
+/* Large system font: inside the Android app the phone's font size enlarges all text on the page but not the boxes around it.
+   Measure by how much, and only then (html.bigt from 15%, html.bigt2 from 45%) rearrange rows and buttons to make room; the normal look has none of this.
+   --tz = the enlargement. font-size:calc(Npx*var(--c1)) = N px, not enlarged; --c3 = enlarged up to 1.3 times; --c5 = up to 1.5 times. */
+(function(){var p=document.createElement('div'),z=1;p.style.cssText='position:absolute;visibility:hidden;font-size:100px;line-height:1';p.textContent='א';
+ root.appendChild(p);z=p.offsetHeight/100;p.remove();if(!(z>=1.15))return;
+ root.classList.add('bigt');if(z>=1.45)root.classList.add('bigt2');var s=root.style;s.setProperty('--tz',z);
+ s.setProperty('--c1',1/z);s.setProperty('--c3',Math.min(1,1.3/z));s.setProperty('--c5',Math.min(1,1.5/z))})();
+css+=`
+html.bigt .topbar,html.bigt header{flex-wrap:wrap}
+html.bigt .sw{flex:1 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
+html.bigt .sw a,html.bigt .sw b{flex:1 0 auto;justify-content:center;padding:0 10px;white-space:nowrap;font-size:calc(16px*var(--c5))}
+html.bigt .slp{font-size:calc(14px*var(--c3))}
+html.bigt .setx{flex:none;line-height:1;font-size:calc(18px*var(--c3))}
+html.bigt .app-fold{line-height:1;font-size:calc(16px*var(--c1))}
+html.bigt .seth{gap:10px}
+html.bigt .seth h2{font-size:calc(22px*var(--c5))}
+html.bigt .slg{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(66px*var(--tz))),1fr))}
+html.bigt .slg button{padding:4px 6px;line-height:1.25}
+html.bigt .slbig{font-size:calc(40px*var(--c3))}
+html.bigt .slr button,html.bigt .btr button{flex:1 1 auto;padding:6px 10px}
+html.bigt .setu{padding:8px 16px;line-height:1.3}
+html.bigt2 .wk{flex-wrap:wrap}
+html.bigt2 .wk .t{flex:1 1 100%}
+html.bigt .wktm select,html.bigt .wktb{font-size:calc(44px*var(--c3))}
+html.bigt .wktm b{font-size:calc(40px*var(--c3))}
+html.bigt .wkd button{font-size:calc(16px*var(--c3))}
+html.bigt .wkring h2{font-size:calc(34px*var(--c3))}
+html.bigt .wkring .clk{font-size:calc(64px*var(--c3))}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 function apply(id){
  if(id)root.setAttribute('data-app-theme',id);else root.removeAttribute('data-app-theme');
@@ -154,7 +182,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.82';
+var VERSION='1.83';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
