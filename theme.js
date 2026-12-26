@@ -154,7 +154,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.81';
+var VERSION='1.82';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -408,32 +408,27 @@ function start(){
    .then(function(){go.disabled=false})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
-/* Anonymous usage count (alerts-server/): once a day, a random id and the device type. Off while ALERTS_URL is empty.
-   Nothing is sent before the notice was on screen for a few seconds, or after someone chose not to be counted. */
+/* User count: only "+1" is sent, on the first use and once a day. Nothing about the person or the device, and no id.
+   This phone remembers what was already reported. It can be turned off in the settings. */
 (function(){
-var ALERTS_URL=window.appService.url,platform=window.appService.platform;
-if(!ALERTS_URL||!window.crypto||!crypto.randomUUID)return;
-function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
-if(ls('stat.id')===null){var old=false; // used the app before counting began: counted, but not a new user
- try{for(var i=0;i<localStorage.length;i++)if(/^(tv\.|radio\.|pl\.|app\.theme)/.test(localStorage.key(i))){old=true;break}}catch(e){return}
- ls('stat.id',crypto.randomUUID());ls('stat.old',old?'1':'0')}
-if(!ls('stat.id'))return; // storage is blocked: every visit would look like a new user
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v}catch(e){return null}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+if(ls('stat.kind')===null){ // decided once: someone who used the app before counting began is counted, but is not a new user
+ var old=ls('stat.old')==='1';
+ if(ls('stat.id')===null)try{for(var i=0;i<localStorage.length;i++)if(/^(tv\.|radio\.|pl\.|app\.theme)/.test(localStorage.key(i))){old=true;break}}catch(e){return}
+ if(ls('stat.day'))ls('stat.in','1'); // already counted by an earlier version
+ ls('stat.kind',old?'old':'new');['id','old','seen'].forEach(function(k){del('stat.'+k)})} // what the earlier version kept
 function off(){return ls('stat.off')==='1'}
-function send(){var today=new Date().toDateString();if(off()||ls('stat.day')===today)return;
- fetch(ALERTS_URL+'/ping',{method:'POST',body:JSON.stringify({id:ls('stat.id'),platform:platform(),existing:ls('stat.old')==='1'})})
-  .then(function(r){if(r.ok)ls('stat.day',today)}).catch(function(){})}
-function notice(){var n=document.createElement('div');n.className='statn';n.setAttribute('role','status');
- n.innerHTML='<p>האפליקציה סופרת משתמשים באופן אנונימי. נשמרים סוג המכשיר, המדינה וימי השימוש, בלי שם ובלי מיקום מדויק.</p><div><button type="button" class="ok">הבנתי</button><button type="button">לא לספור אותי</button></div>';
- var t=setTimeout(function(){ls('stat.seen','1');send()},8000),b=n.querySelectorAll('button');
- b[0].onclick=function(){clearTimeout(t);ls('stat.seen','1');n.remove();send()};
- b[1].onclick=function(){clearTimeout(t);ls('stat.seen','1');ls('stat.off','1');n.remove();var c=document.querySelector('.setstat');if(c)c.checked=false};
- document.body.appendChild(n)}
+function send(){var today=new Date().toDateString(),was=ls('stat.day'),first=ls('stat.in')!=='1';if(off()||was===today)return;
+ // noted before sending, so that moving to another page can't count twice. No storage: every visit would look new, so nothing is sent
+ if(!ls('stat.day',today)||!ls('stat.in','1'))return;
+ function undo(){was?ls('stat.day',was):del('stat.day');if(first)del('stat.in')}
+ fetch(window.appService.url+'/count',{method:'POST',keepalive:true,body:JSON.stringify({app:'media',event:first?ls('stat.kind'):'day'})})
+  .then(function(r){if(!r.ok)undo()},undo)}
 function start(){
- var st=document.createElement('style');st.textContent='.statn{position:fixed;z-index:9000;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:14px 16px;border-radius:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 30px #0008;font-size:16px;line-height:1.45}.statn p{margin:0 0 10px}.statn div{display:flex;gap:8px}.statn button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;cursor:pointer}.statn .ok{background:var(--acc);color:var(--on-acc,#fff);border-color:transparent}';document.head.appendChild(st);
  var v=document.querySelector('.setsh .setv');
- if(v){var l=document.createElement('div');l.innerHTML='<h3>פרטיות</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>ספירת משתמשים אנונימית<br><small style="color:var(--mute)">נשמרים סוג המכשיר, המדינה וימי השימוש, בלי שם ובלי מיקום מדויק.</small></span><input type="checkbox" class="setstat" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>';
+ if(v){var l=document.createElement('div');l.innerHTML='<h3>פרטיות</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>ספירת משתמשים<br><small style="color:var(--mute)">האפליקציה סופרת כמה משתמשים יש, במספר בלבד. לא נשמרים פרטים עליך או על המכשיר.</small></span><input type="checkbox" class="setstat" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>';
   v.parentNode.insertBefore(l,v.previousElementSibling);var c=l.querySelector('input');c.checked=!off();c.onchange=function(){ls('stat.off',c.checked?'0':'1');send()}}
- if(new URLSearchParams(location.search).has('wake'))return; // the alarm screen stays clean
- if(ls('stat.seen')==='1')send();else notice()}
+ if(!new URLSearchParams(location.search).has('wake'))send()} // an alarm that opened the app is not a use
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
