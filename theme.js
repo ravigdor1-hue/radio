@@ -154,7 +154,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.80';
+var VERSION='1.81';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -173,7 +173,7 @@ function settings(){
  var gw=document.createElement('div');gw.className='gearw';gw.appendChild(g);row.appendChild(gw);if(window.appSleepBtn)gw.appendChild(window.appSleepBtn());
  var sh=document.createElement('div');sh.className='setsh';sh.hidden=true;
  sh.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="setT"><div class="seth"><h2 id="setT">הגדרות</h2><button type="button" class="setx" aria-label="סגירה">✕</button></div>'+
-  '<h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
+  '<div class="setfb"></div><h3>🌐 שפה · Language</h3><select class="setlang" translate="no" aria-label="Language" style="width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px;padding:0 12px"></select>'+
   '<h3>ערכת צבעים</h3><div class="thp" role="radiogroup" aria-label="ערכת צבעים"></div>'+
   '<h3>איכות שידור</h3><label class="seth" style="min-height:48px;gap:10px;cursor:pointer"><span>🎧 איכות מקסימלית<br><small style="color:var(--mute)">טלוויזיה ושידורים: תמיד הרזולוציה והסאונד הכי גבוהים שיש. בחיבור חלש עלול לגמגם.</small></span><input type="checkbox" class="sethq" style="width:26px;height:26px;accent-color:var(--acc);flex:none"></label>'+
   '<h3>כשיוצאים או סוגרים את האפליקציה</h3><div class="setleave" role="radiogroup" aria-label="כשיוצאים מהאפליקציה">'+
@@ -187,7 +187,7 @@ function settings(){
    (window.RadioTVApp.bgLog?'<details class="setbgl" style="margin-top:8px"><summary>📋 יומן שמע ברקע</summary><pre dir="rtl" style="white-space:pre-wrap;font-size:13px;color:var(--mute)"></pre></details>':''):'')+
   (window.RadioTVApp?'':window.appPC?'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן השמע נעצר כשסוגרים אותו. באפליקציה לווינדוס הוא ממשיך, ויש בה גם הקלטה, שעון מעורר ושידור לטלוויזיה. <a href="'+window.WIN_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה לווינדוס</a></p>':'<p class="sln" style="margin:4px 0 0">⚠️ בדפדפן (גם כשהאתר מותקן מכרום) אנדרואיד לא מרשה לפתוח חלון צף לבד, והשמע נעצר כשסוגרים את הדפדפן. חלון צף אוטומטי ושמע ברקע אחרי סגירה עובדים באפליקציית האנדרואיד של מרכז המדיה. <a href="'+APK_URL+'" style="color:var(--acc);font-weight:600">הורדת האפליקציה</a></p>')+
   (matchMedia('(hover:hover) and (pointer:fine)').matches?'<h3>⌨️ קיצורי מקלדת</h3><details><summary style="cursor:pointer">הצגת הרשימה</summary><div class="setk">'+KEYS.map(function(k){return '<kbd>'+k[0]+'</kbd><span>'+k[1]+'</span>'}).join('')+'</div></details>':'')+
-  '<h3>גרסה</h3><p class="setv">גרסה '+VERSION+' · '+(window.appWin?'💻 אפליקציית ווינדוס '+RadioTVApp.winVersion():window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">'+(window.appWin?'💻 עדכון אפליקציית ווינדוס':'📲 עדכון האפליקציה')+'</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
+  '<h3>גרסה</h3><p class="setv" data-v="'+VERSION+'">גרסה '+VERSION+' · '+(window.appWin?'💻 אפליקציית ווינדוס '+RadioTVApp.winVersion():window.RadioTVApp&&RadioTVApp.isApp?'📱 אפליקציית האנדרואיד'+(RadioTVApp.appVersion?' '+RadioTVApp.appVersion():' (ישנה, כדאי לעדכן)'):'🌐 בדפדפן (לא באפליקציה)')+'</p><button type="button" class="setu">בדיקת עדכונים</button>'+(window.RadioTVApp?' <button type="button" class="setu setapp">'+(window.appWin?'💻 עדכון אפליקציית ווינדוס':'📲 עדכון האפליקציה')+'</button>':'')+'<p class="setm" aria-live="polite"></p></div>';
  document.body.appendChild(sh);
  var p=sh.querySelector('.thp'),msg=sh.querySelector('.setm'),ub=sh.querySelector('.setu');
  function draw(){var cur=get();p.innerHTML=THEMES.map(function(t){return '<button type="button" role="radio" aria-checked="'+(t.id===cur)+'" data-id="'+t.id+'"><span>'+t.sw.map(function(c){return '<b style="background:'+c+'"></b>'}).join('')+'</span>'+t.name+'</button>'}).join('')}
@@ -377,10 +377,41 @@ addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnec
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){p||navigator.storage.persist()})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
 })();
+/* The service that counts users and passes feedback on (repo media-center-alerts). */
+window.appService={url:'https://media-center-alerts.ravigdor1.workers.dev',platform:function(){var A=window.RadioTVApp;
+ if(A){var p='';try{p=A.platform?A.platform():''}catch(e){}return p==='win'?'windows':'android'}
+ return /iPhone|iPad|iPod/.test(navigator.userAgent)?'iphone':'web'}};
+/* Feedback: a button at the top of the settings. appFeedback('channel name') opens it as a report about that channel. */
+(function(){
+function start(){
+ var box=document.querySelector('.setsh .setfb'),gear=document.querySelector('.gear');if(!box||!gear)return;
+ var st=document.createElement('style');st.textContent='.setfb{margin-top:12px}.setfb>.setu{width:100%}.setfb form{display:grid;gap:10px}.setfb form[hidden]{display:none}.setfb label{display:grid;gap:4px}.setfb textarea,.setfb input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:17px}.setfb textarea{min-height:120px;resize:vertical}.setfb p{margin:0}.setfb small{color:var(--mute)}';document.head.appendChild(st);
+ box.innerHTML='<button type="button" class="setu" aria-expanded="false">💬 משוב, הצעה או תקלה</button><form hidden><p class="fbch" hidden><span>📺 דיווח על הערוץ:</span> <b translate="no"></b></p>'+
+  '<label><span class="fbl"></span><textarea maxlength="1300" dir="auto"></textarea></label>'+
+  '<label><span>טלפון או מייל, אם רוצים תשובה (לא חובה)</span><input type="text" maxlength="100" dir="auto" autocomplete="off"></label>'+
+  '<small>המשוב נשלח למפתח האפליקציה, עם סוג המכשיר, המדינה וגרסת האפליקציה.</small><button type="submit" class="setu">שליחה</button></form><p class="setm" role="status"></p>';
+ var b=box.querySelector('button'),f=box.querySelector('form'),t=box.querySelector('textarea'),i=box.querySelector('input'),m=box.querySelector('.setm'),go=f.querySelector('button'),ch='';
+ function show(on,c){ch=on&&c||'';f.hidden=!on;b.hidden=on;b.setAttribute('aria-expanded',String(on));m.textContent='';
+  box.querySelector('.fbch').hidden=!ch;box.querySelector('b').textContent=ch;t.required=!ch;
+  box.querySelector('.fbl').textContent=ch?'מה קורה בערוץ? (לא חובה)':'מה תרצו לספר לנו?';if(on)t.focus()}
+ b.onclick=function(){show(true)};
+ // opened from the gear: the plain button, unless there is a text that was not sent yet
+ gear.addEventListener('click',function(){if(!t.value)show(false);m.textContent=''});
+ window.appFeedback=function(c){gear.click();show(true,c)};
+ f.onsubmit=function(e){e.preventDefault();var x=t.value.trim();if(!x&&!ch){t.value='';t.reportValidity();return}
+  var v=(document.querySelector('.setsh .setv').dataset.v||''),A=window.RadioTVApp;
+  try{if(window.appWin)v+=' / ווינדוס '+A.winVersion();else if(A&&A.appVersion)v+=' / אפליקציה '+A.appVersion()}catch(err){}
+  go.disabled=true;m.textContent='שולח…';
+  fetch(window.appService.url+'/feedback',{method:'POST',body:JSON.stringify({app:'media',platform:window.appService.platform(),version:v.slice(0,40),contact:i.value.trim(),text:(ch?'📺 הערוץ לא עובד: '+ch+(x?'\n':''):'')+x})})
+   .then(function(r){if(!r.ok)throw r.status;t.value='';show(false);m.textContent='תודה! המשוב נשלח.'})
+   .catch(function(s){m.textContent=s===429?'נשלחו הרבה משובים. נסו שוב מאוחר יותר.':'המשוב לא נשלח. בדקו את החיבור לאינטרנט ונסו שוב.'})
+   .then(function(){go.disabled=false})}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
 /* Anonymous usage count (alerts-server/): once a day, a random id and the device type. Off while ALERTS_URL is empty.
    Nothing is sent before the notice was on screen for a few seconds, or after someone chose not to be counted. */
 (function(){
-var ALERTS_URL='https://media-center-alerts.ravigdor1.workers.dev';
+var ALERTS_URL=window.appService.url,platform=window.appService.platform;
 if(!ALERTS_URL||!window.crypto||!crypto.randomUUID)return;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 if(ls('stat.id')===null){var old=false; // used the app before counting began: counted, but not a new user
@@ -388,9 +419,6 @@ if(ls('stat.id')===null){var old=false; // used the app before counting began: c
  ls('stat.id',crypto.randomUUID());ls('stat.old',old?'1':'0')}
 if(!ls('stat.id'))return; // storage is blocked: every visit would look like a new user
 function off(){return ls('stat.off')==='1'}
-function platform(){var A=window.RadioTVApp;
- if(A){var p='';try{p=A.platform?A.platform():''}catch(e){}return p==='win'?'windows':'android'}
- return /iPhone|iPad|iPod/.test(navigator.userAgent)?'iphone':'web'}
 function send(){var today=new Date().toDateString();if(off()||ls('stat.day')===today)return;
  fetch(ALERTS_URL+'/ping',{method:'POST',body:JSON.stringify({id:ls('stat.id'),platform:platform(),existing:ls('stat.old')==='1'})})
   .then(function(r){if(r.ok)ls('stat.day',today)}).catch(function(){})}
