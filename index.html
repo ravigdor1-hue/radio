@@ -47,7 +47,7 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
  box-shadow:0 0 12px var(--acc);transition:left .7s cubic-bezier(.3,1.3,.5,1);left:50%}
 .dial .lbl{position:absolute;bottom:10px;inset-inline-start:16px;color:#9fd8cf;font-size:13px}
 /* player */
-.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin:16px 0 22px;
+.player{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;margin:16px 0 22px;
  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .play{width:64px;height:64px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;
  box-shadow:0 6px 18px rgba(255,90,78,.35)}
@@ -328,6 +328,8 @@ function setMute(m){au.muted=m;muteB.innerHTML=m?MUT:SPK;muteB.setAttribute('ari
 setMute(false);
 muteB.addEventListener('click',()=>setMute(!au.muted));
 vol.addEventListener('input',()=>{au.volume=+vol.value;store.set('radio.vol',+vol.value);if(au.muted)setMute(false)});
+// Swipe up / down on the right side of the player or the dial = volume
+if(window.appVolSwipe){const o={get:()=>+vol.value,muted:()=>au.muted,set:v=>{vol.value=v;vol.dispatchEvent(new Event('input'))}};appVolSwipe($('.player'),o);appVolSwipe($('#dial'),o)}
 document.addEventListener('keydown',e=>{const k=appKey(e);if(k==='KeyM')setMute(!au.muted);
  else if(k==='Space'){e.preventDefault();toggle()}
  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();vol.value=+vol.value+(k==='ArrowUp'?.05:-.05);vol.dispatchEvent(new Event('input'))}});

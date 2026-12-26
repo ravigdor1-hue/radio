@@ -170,7 +170,7 @@ footer a{color:var(--ink)}
 .quick button.lg.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc)}
 .multi{margin-bottom:8px}
 .mbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;color:var(--mute);font-size:14px}
-.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mgrid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 @media(min-width:860px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile:fullscreen video{object-fit:contain}
 .tile{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;border:2px solid transparent;cursor:pointer}
@@ -1174,6 +1174,9 @@ $('mgrid').onclick=e=>{if(dgSup)return;if(e.target.closest('[data-bm]'))return s
   const pb=e.target.closest('[data-p]');if(pb){const i=+pb.dataset.p;setPaused(i,!mPaused.has(mlist[i].url));return}
   const bf=e.target.closest('[data-bf]');if(bf){fsTile(bf.closest('.tile'));return}const z=e.target.closest('[data-z]');if(z){const i=+z.dataset.z;mBig=mBig===i?-1:i;mActive=i;drawMulti();return}const x=e.target.closest('[data-x]');if(x){const i=+x.dataset.x;mlist.splice(i,1);if(mBig===i)mBig=-1;else if(mBig>i)mBig--;if(mActive>=mlist.length)mActive=0;drawMulti();return}const t=e.target.closest('[data-t]');if(t)setActive(+t.dataset.t)};
 $('mgrid').ondblclick=e=>{const t=e.target.closest('[data-t]');if(t)exitMulti(mlist[+t.dataset.t])};
+// Swipe up / down on the right side of the picture = volume (one channel, full screen and split screen)
+if(window.appVolSwipe){const o={get:()=>gVol,muted:()=>gMute,set:v=>{gVol=v;store.set('gvol',v);if(gMute)setGMute(false);else applySound();if(!$('fsq').classList.contains('off'))fsDraw()}};
+  appVolSwipe(document.querySelector('.screen'),{...o,from:()=>current?.5:null});appVolSwipe($('mgrid'),o)}
 $('mv').onclick=enterMulti;$('mdone').onclick=()=>exitMulti();
 
 // --- Extra channels from the Free-TV project (only https HLS streams not already listed)
