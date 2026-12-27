@@ -1073,6 +1073,10 @@ function setMedia(it){
 }
 // Android app: tell it what plays, so the app stays awake and shows media controls while in the background (screen off, other app)
 window.appBgKind='player';
+// a video on the screen keeps it on (theme.js); songs let it turn off
+window.appWatch=()=>{const it=items[cur];if(!it||!isVideo(it))return '';
+  if(it.kind==='yt')return ytState===1?'play':ytState===3?'wait':'';
+  return vd.paused||vd.ended?'':vd.readyState>2?'play':'wait'};
 {let sw=0,t=0;const rep=()=>{if(!window.appBgMore)return;const it=items[cur],m=media(),more=appBgMore(),yt=it&&it.kind==='yt';
   if(!it||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
   const dur=yt?ytDur:isFinite(m.duration)?m.duration:0,paused=more&&(yt?ytState!==1&&Date.now()-sw>8000:appBgPaused(m,sw,rep));
