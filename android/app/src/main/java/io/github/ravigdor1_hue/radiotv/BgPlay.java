@@ -52,6 +52,7 @@ public class BgPlay extends Service {
     private android.net.wifi.WifiManager.WifiLock wifi;
 
     static void keep(Context c, String json) {
+        if (!keeping) keepPaused = false;  // the page plays now; a pause from an earlier time in the background is over
         cur = json; keeping = true;
         BgPlay i = inst;
         log(c, "⏸ האפליקציה ברקע, הדף ממשיך לנגן");
@@ -72,6 +73,8 @@ public class BgPlay extends Service {
     static void fromKeep(Context c) {
         if (!keeping || playing || cur == null) return;
         keeping = false;
+        // paused: closing the app must not start the sound again
+        if (keepPaused) { keepPaused = false; log(c, "האפליקציה נסגרה בזמן השהיה: לא ממשיך לנגן"); cur = null; stop(c); return; }
         if (cur.contains("\"nox\"")) { log(c, "האפליקציה נסגרה: שיר מהטלפון לא יכול להמשיך בלי האפליקציה"); cur = null; stop(c); return; }
         log(c, "האפליקציה נסגרה, ממשיך בנגן של הטלפון");
         if (!go(cur)) start(c, cur);
