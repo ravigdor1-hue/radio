@@ -105,6 +105,13 @@ public class MainActivity extends Activity {
     /** Called from the page: true while a video (not audio-only) is playing. */
     public class Bridge {
         @JavascriptInterface public void setVideoPlaying(boolean on) { videoPlaying = on; updatePipParams(); }
+        /** True while a picture is being watched (also in full screen, split screen and the floating window): the phone doesn't turn the screen off. */
+        @JavascriptInterface public void keepScreen(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
         /** Shows ⏸ or ▶ on the floating window's middle button. */
         @JavascriptInterface public void pipPaused(boolean p) { if (pipPausedNow != p) { pipPausedNow = p; updatePipParams(); } }
         @JavascriptInterface public boolean isApp() { return true; }
