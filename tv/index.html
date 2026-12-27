@@ -696,16 +696,17 @@ let bgAudio=false,bgT;
 let vAlive=0;$('v').addEventListener('timeupdate',()=>{if(!$('v').paused)vAlive=Date.now()});addEventListener('appbgout',()=>{vAlive=0});addEventListener('appsleep',()=>{vAlive=0});
 document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
   if(document.hidden){if((inApp&&window.appLeave&&appLeave()==='stop')||multi||audioOnly||!current||userPaused||($('v').paused&&Date.now()-vAlive>1500)||document.body.classList.contains('apppip'))return;
-    bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;bgAudio=true;audioOnly=true;play(current)},700)}
+    bgT=setTimeout(()=>{if(!document.hidden||userPaused||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;bgAudio=true;audioOnly=true;play(current)},700)}
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
 // Android app: tell it what is playing, so the sound goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='tv';
-var bgSw=0; // when a channel started loading, until it plays
+var bgSw=0,bgSoon=()=>{}; // bgSw = when a channel started loading, until it plays
 {let t=0;const bgRep=()=>{if(!window.appBgMore)return;const m=audioOnly?$('a'):$('v'),more=appBgMore();if(!current||multi||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
   const L=zapList().slice().reverse(),one=c=>({url:srcUrl(c),title:c.he||c.name,item:slim(c)});
   appBgNow({...one(current),sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',...appBgList(L,L.findIndex(c=>c.url===current.url),one),...(more&&!waiting&&(userPaused||appBgPaused(m,bgSw,bgRep))?{paused:true}:{})})};
  const soon=()=>{if(!window.appBgMore||!appBgMore())return bgRep();clearTimeout(t);t=setTimeout(bgRep,300)};
- for(const el of [$('v'),$('a')]){el.addEventListener('playing',()=>{bgSw=0;soon()});el.addEventListener('emptied',soon);
+ bgSoon=soon;
+ for(const el of [$('v'),$('a')]){el.addEventListener('playing',()=>{bgSw=0;if(!el.paused)userPaused=false;soon()});el.addEventListener('emptied',soon);
   // The phone itself stops the picture when the app is left, a moment before the sound-only version starts. That is not a pause:
   // reported as one, closing the app right then would end the broadcast (the app doesn't go on with what is paused).
   el.addEventListener('pause',()=>{if(userPaused||window.appBgAway)return soon();bgSw=Date.now();clearTimeout(t);t=setTimeout(bgRep,400)})}
@@ -855,7 +856,12 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
 // Buttons of the app's floating window: ⏮ ⏯ ⏭ (same directions as above) and 🎧 sound only
 window.appMediaToggle=()=>window.appPipAct('toggle');
 window.appMediaCmd=c=>{if(c==='next'||c==='prev')return window.appPipAct(c);if(c==='back'){$('tsb10').click();return}
-  if(waiting){if(c==='pause')stopRetry();return}const m=audioOnly?$('a'):v0;if((c==='pause')!==m.paused)window.appPipAct('toggle')};
+  // Another app records: the phone may have taken the sound a moment earlier, so the player is already paused here. It must still
+  // count as a wanted pause, or the sound would start again by itself during the recording.
+  if(c==='pause'){userPaused=true;bgSw=0;clearTimeout(keepT);if(waiting)stopRetry();else{const m=audioOnly?$('a'):v0;if(m.paused)bgSoon();else m.pause()}return}
+  if(waiting)return;
+  if(document.hidden&&inApp&&!audioOnly&&!multi&&current&&v0.paused){userPaused=false;bgAudio=audioOnly=true;play(current);return}
+  if((audioOnly?$('a'):v0).paused)window.appPipAct('toggle')};
 window.appPipAct=a=>{const m=audioOnly?$('a'):v0;
   if(a==='next')zap(-1);else if(a==='prev')zap(1);
   else if(a==='toggle'){bgSw=0;if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
