@@ -700,6 +700,10 @@ document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
 // Android app: tell it what is playing, so the sound goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='tv';
+// what is on the screen, so it doesn't turn off while watching (theme.js)
+window.appWatch=()=>{const on=v=>!v.paused&&!v.ended&&v.readyState>2;
+  if(multi)return [...document.querySelectorAll('#mgrid video')].some(on)?'play':mlist.some(c=>!mPaused.has(c.url))?'wait':'';
+  return !current||audioOnly||userPaused?'':on($('v'))?'play':'wait'};
 var bgSw=0,bgSoon=()=>{}; // bgSw = when a channel started loading, until it plays
 {let t=0;const bgRep=()=>{if(!window.appBgMore)return;const m=audioOnly?$('a'):$('v'),more=appBgMore();if(!current||multi||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
   const L=zapList().slice().reverse(),one=c=>({url:srcUrl(c),title:c.he||c.name,item:slim(c)});

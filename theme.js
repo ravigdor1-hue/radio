@@ -221,6 +221,24 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&win
 var APK_URL='https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk',flNow=false;
 window.appPipState=function(on){flNow=!!on;var A=window.RadioTVApp;if(!A||!A.setVideoPlaying)return;try{A.setVideoPlaying(flNow&&window.appAutoPip())}catch(e){}};
 addEventListener('pagehide',function(){var A=window.RadioTVApp;if(A&&A.setVideoPlaying)try{A.setVideoPlaying(false)}catch(e){}});
+/* The screen stays on while a picture is being watched, and may turn off as usual for sound only or a paused picture.
+   Pages say what is on through window.appWatch: 'play' = a picture is playing, 'wait' = loading or reconnecting, '' = nothing to look at.
+   The Android app (31 and up) holds the screen itself; in a browser, and in older apps where possible, the page asks for it. */
+(function(){var on=false,seen=0,lock=null,asking=false,retry=0,WAIT=120000;
+ function ask(){if(lock||asking||!navigator.wakeLock||document.hidden||Date.now()<retry)return;asking=true;
+  navigator.wakeLock.request('screen').then(function(l){asking=false;if(!on){l.release().catch(function(){});return}lock=l;l.addEventListener('release',function(){if(lock===l)lock=null})},function(){asking=false;retry=Date.now()+30000})}
+ function set(v){var A=window.RadioTVApp,own=A&&A.keepScreen;
+  if(v!==on){on=v;if(own)try{A.keepScreen(v)}catch(e){}if(!v&&lock){var l=lock;lock=null;l.release().catch(function(){})}}
+  if(on&&!own)ask()}
+ function check(){var s='';try{s=window.appWatch?window.appWatch():''}catch(e){}
+  if(s==='play')seen=Date.now();
+  // a broken broadcast doesn't keep the screen on all night
+  set(s==='play'||s==='wait'&&Date.now()-seen<WAIT)}
+ setInterval(check,2000);
+ ['playing','pause','ended'].forEach(function(e){document.addEventListener(e,function(){setTimeout(check,50)},true)});
+ document.addEventListener('visibilitychange',function(){retry=0;check()});
+ addEventListener('appsleep',function(){seen=0;setTimeout(check,50)});
+ addEventListener('pagehide',function(){set(false)})})();
 window.appHQ=function(){try{return localStorage.getItem('app.hq')!=='0'}catch(e){return true}};
 window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var o={};for(var k in base)o[k]=base[k];
  o.capLevelToPlayerSize=false;o.startLevel=-1;o.abrEwmaDefaultEstimate=12e6;o.abrBandWidthFactor=0.95;o.abrBandWidthUpFactor=0.9;o.testBandwidth=false;
@@ -228,7 +246,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.94';
+var VERSION='1.95';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
