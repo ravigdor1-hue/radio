@@ -692,8 +692,10 @@ for(const el of [$('v'),$('a')]){
   if(Date.now()-at>20000){at=Date.now();if(hls){hls.destroy();hls=null}fail('',true)}},1000)}
 addEventListener('appsleep',stopRetry);
 let bgAudio=false,bgT;
+// Some phones stop the picture a moment before the page hears that the app was left: it still counts as playing then.
+let vAlive=0;$('v').addEventListener('timeupdate',()=>{if(!$('v').paused)vAlive=Date.now()});addEventListener('appbgout',()=>{vAlive=0});addEventListener('appsleep',()=>{vAlive=0});
 document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
-  if(document.hidden){if((inApp&&window.appLeave&&appLeave()==='stop')||multi||audioOnly||!current||userPaused||$('v').paused||document.body.classList.contains('apppip'))return;
+  if(document.hidden){if((inApp&&window.appLeave&&appLeave()==='stop')||multi||audioOnly||!current||userPaused||($('v').paused&&Date.now()-vAlive>1500)||document.body.classList.contains('apppip'))return;
     bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;bgAudio=true;audioOnly=true;play(current)},700)}
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
 // Android app: tell it what is playing, so the sound goes on in the background (also after the app is closed), and take it back on return.
@@ -701,9 +703,12 @@ window.appBgKind='tv';
 var bgSw=0; // when a channel started loading, until it plays
 {let t=0;const bgRep=()=>{if(!window.appBgMore)return;const m=audioOnly?$('a'):$('v'),more=appBgMore();if(!current||multi||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
   const L=zapList().slice().reverse(),one=c=>({url:srcUrl(c),title:c.he||c.name,item:slim(c)});
-  appBgNow({...one(current),sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',...appBgList(L,L.findIndex(c=>c.url===current.url),one),...(more&&!waiting&&appBgPaused(m,bgSw,bgRep)?{paused:true}:{})})};
+  appBgNow({...one(current),sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',...appBgList(L,L.findIndex(c=>c.url===current.url),one),...(more&&!waiting&&(userPaused||appBgPaused(m,bgSw,bgRep))?{paused:true}:{})})};
  const soon=()=>{if(!window.appBgMore||!appBgMore())return bgRep();clearTimeout(t);t=setTimeout(bgRep,300)};
- for(const el of [$('v'),$('a')]){el.addEventListener('playing',()=>{bgSw=0;soon()});for(const ev of ['pause','emptied'])el.addEventListener(ev,soon)}
+ for(const el of [$('v'),$('a')]){el.addEventListener('playing',()=>{bgSw=0;soon()});el.addEventListener('emptied',soon);
+  // The phone itself stops the picture when the app is left, a moment before the sound-only version starts. That is not a pause:
+  // reported as one, closing the app right then would end the broadcast (the app doesn't go on with what is paused).
+  el.addEventListener('pause',()=>{if(userPaused||window.appBgAway)return soon();bgSw=Date.now();clearTimeout(t);t=setTimeout(bgRep,400)})}
  addEventListener('appbgout',()=>{stopRetry();clearTimeout(keepT);clearTimeout(bgT);clearTimeout(timer);if(hls)hls.stopLoad();for(const el of [$('v'),$('a')])el.pause()});
  addEventListener('appbgin',e=>{const it=e.detail&&e.detail.item;if(!it||!it.url)return;play(israel.find(x=>x.url===it.url)||(current&&current.url===it.url?current:it))});}
 // Keep the screen in view while scrolling the channel list
