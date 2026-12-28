@@ -32,7 +32,7 @@ window.appParseSubs=function(text){var out=[];String(text||'').replace(/\r/g,'')
 window.appSubs=function(o){
   var v=o.video,box=o.box,on=lsGet('sub.on',false),last='';
   if(!document.getElementById('subcss')){var st=document.createElement('style');st.id='subcss';
-    st.textContent='.subx{position:absolute;inset-inline:0;bottom:12%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;padding:0 12px;text-align:center}'
+    st.textContent='.subx{position:absolute;left:0;right:0;bottom:12%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;padding:0 12px;text-align:center}'
     +'.subx b{background:#000c;color:#fff;font-size:18px;font-weight:700;padding:3px 10px;border-radius:7px;line-height:1.35;white-space:pre-line;max-width:100%}'
     +'.subx span{background:#0009;color:#ffffffb0;font-size:12px;padding:1px 8px;border-radius:5px;line-height:1.3;white-space:pre-line}'
     +'.subx.wait b{opacity:.75}.subx:empty,.subx b:empty,.subx span:empty{display:none}'
