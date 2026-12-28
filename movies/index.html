@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" style="background:#0c0e13">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סרטים וסדרות</title>
+<meta name="description" content="סרטים וסדרות לצפייה חוקית וחינמית, ברשימה שמתעדכנת לבד">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0c0e13">
+<script src="../theme.js"></script>
+<script src="../i18n.js"></script>
+<link rel="apple-touch-icon" href="../appicon-apple-touch.png">
+<link rel="icon" href="../appicon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--bg:#0c0e13;--panel:#161a22;--line:#262b36;--ink:#f1f2f5;--mute:#9aa1b0;--acc:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;gap:10px;align-items:center;padding:12px max(16px,calc(50% - 620px));background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sw{display:inline-flex;gap:4px;padding:4px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.sw a,.sw b{min-height:40px;padding:0 14px;border-radius:20px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-weight:500}
+.sw b{background:var(--acc);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.watch{display:grid;gap:12px;margin-bottom:20px}
+.screen{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;width:100%;max-width:min(100%,calc(74vh*16/9));margin:0 auto}
+.screen video,.screen iframe{width:100%;height:100%;display:block;border:0;background:#000}
+.msg{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:#000c;color:#fff}
+.meta h1{margin:0;font-size:24px;line-height:1.2}.meta p{margin:4px 0 0}.mt{color:var(--mute);font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.eps{display:grid;gap:6px;max-height:340px;overflow:auto}
+.eps button{min-height:46px;text-align:start;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);line-height:1.3}
+.eps button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.eps button.seen{color:var(--mute)}
+#q{width:100%;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:0 18px}
+.tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:12px 0}
+.tab{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:transparent;white-space:nowrap;flex:none}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+.info{color:var(--mute);font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;padding:0;text-align:start;display:flex;flex-direction:column;justify-content:flex-start}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pic{position:relative;width:100%;aspect-ratio:4/3;background:#0006;display:grid;place-items:center;overflow:hidden;font-size:34px}
+.pic img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.pic i{position:absolute;bottom:0;right:0;height:4px;background:var(--acc)}
+.pic em{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:var(--on-acc,#fff);font:600 12px/1 Rubik,system-ui;padding:5px 8px;border-radius:8px}
+.tx{padding:8px 10px 10px;display:block}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.25}
+.tx .mt{font-size:13px;display:block}
+.more{display:flex;margin:16px auto}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+footer{max-width:1240px;margin:20px auto;padding:0 16px 30px;color:var(--mute);font-size:13px}
+@media(max-width:480px){.sw a,.sw b{padding:0 10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.bigt .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(140px*var(--tz))),1fr))}
+html.bigt .btn,html.bigt .tab{padding:6px 12px}
+body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;right:0;bottom:0;left:0;z-index:1000;border-radius:0;aspect-ratio:auto;max-width:none}
+</style>
+</head>
+<body>
+<header>
+  <nav class="sw" aria-label="מעבר"><a href="../">רדיו</a><a href="../tv/">טלוויזיה</a><b aria-current="page">סרטים</b><a href="../player/">נגן</a></nav>
+</header>
+<main>
+<section class="watch" id="watch" hidden>
+  <div class="screen" id="screen"><div class="msg" id="msg" hidden></div></div>
+  <div class="meta"><h1 id="wn" translate="no"></h1><p class="mt" id="wm"></p><p id="wd" translate="no"></p></div>
+  <div class="acts">
+    <button class="btn" id="bfs">⛶ מסך מלא</button>
+    <button class="btn" id="bnext" hidden>⏭ הפרק הבא</button>
+    <button class="btn" id="bsave"></button>
+    <a class="btn" id="bsrc" target="_blank" rel="noopener"></a>
+    <button class="btn" id="bclose">✕ סגירה</button>
+  </div>
+  <div class="eps" id="eps" hidden></div>
+</section>
+<input id="q" type="search" placeholder="חיפוש סרט או סדרה" aria-label="חיפוש סרט או סדרה">
+<div class="tabs" id="tabs"></div>
+<div class="chips" id="chips"></div>
+<p class="info" id="info"></p>
+<div class="grid" id="grid"></div>
+<button class="btn more" id="more" hidden>עוד</button>
+</main>
+<footer>כאן מופיעים רק סרטים וסדרות שמותר לצפות בהם בחינם: יצירות שנמצאות ברשות הציבור, וסרטונים שבעלי הזכויות פרסמו בעצמם בערוצים הרשמיים שלהם ביוטיוב. הרשימה מתעדכנת לבד כל יום.</footer>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('mv.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mv.'+k,JSON.stringify(v))}catch{}}};
+const PAGE=48,DAY=864e5;
+let all=[],stamp=0,tab=store.get('tab','new'),genre='',shown=PAGE;
+let saved=store.get('saved',[]),pos=store.get('pos',{}),last=store.get('last',{});
+let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
+const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
+
+// ---- list ----
+function take(d){if(!d||!Array.isArray(d.items)||d.t===stamp)return;stamp=d.t;all=d.items;draw()}
+async function load(){
+  let ok=false;
+  try{const r=await fetch('../movies.json');if(r.ok){take(await r.json());ok=true}}catch{}
+  try{const r=await fetch('../movies.json?fresh='+Math.floor(Date.now()/36e5));if(r.ok){take(await r.json());ok=true}}catch{}
+  if(!ok&&!all.length)$('grid').innerHTML='<p class="empty">הרשימה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.</p>';
+}
+const vid=it=>it.eps?it.eps.map(e=>e.id):[it.id];
+const part=id=>pos[id]&&pos[id][1]?pos[id][0]/pos[id][1]:0;
+function lastOf(it){return it.eps?(it.eps.find(e=>e.id===last[it.id])||null):it}
+function started(it){return it.eps?!!last[it.id]:!!pos[it.id]}
+function stampOf(it){const p=pos[(lastOf(it)||it).id];return p?p[2]:0}
+function pick(){
+  const w=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let L=all;
+  if(w.length)L=L.filter(it=>{const s=[it.n,it.o,it.y,it.c].join(' ').toLowerCase();return w.every(x=>s.includes(x))});
+  else if(tab==='film'||tab==='series')L=L.filter(it=>it.k===tab);
+  else if(tab==='go')L=L.filter(started).sort((a,b)=>stampOf(b)-stampOf(a));
+  else if(tab==='saved')L=saved.map(id=>all.find(x=>x.id===id)).filter(Boolean);
+  if(!w.length&&tab!=='go'&&tab!=='saved')L=L.slice().sort((a,b)=>(b.a||0)-(a.a||0));
+  return L}
+function card(it){const e=lastOf(it),f=e?part(e.id):0,mt=[it.k==='series'?'סדרה · '+(it.eps.length===1?'פרק אחד':it.eps.length+' פרקים'):it.y,it.k==='film'&&it.m?it.m+' דק׳':''].filter(Boolean).join(' · ');
+  return `<button class="card${cur&&cur.id===it.id?' on':''}" data-id="${esc(it.id)}"><span class="pic">🎬${it.p?`<img src="${esc(it.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${Date.now()-(it.a||0)*1e3<7*DAY?'<em>חדש</em>':''}${f?`<i style="width:${Math.round(f*100)}%"></i>`:''}</span><span class="tx"><b translate="no">${esc(it.n)}</b><span class="mt">${esc(mt)}</span></span></button>`}
+function draw(){
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${n}</button>`).join('');
+  let L=pick();const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
+  const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
+  $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
+  if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
+  $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(stamp*1e3).toLocaleDateString('he-IL'):'');
+  $('grid').innerHTML=L.slice(0,shown).map(card).join('')||`<p class="empty" style="grid-column:1/-1">${tab==='go'?'סרט שתתחילו לראות יופיע כאן, ותוכלו להמשיך מאותו מקום.':tab==='saved'?'לחיצה על "שמירה" בסרט תוסיף אותו לכאן.':'לא נמצאו תוצאות.'}</p>`;
+  $('more').hidden=L.length<=shown}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;store.set('tab',tab);genre='';shown=PAGE;$('q').value='';draw()};
+$('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;genre=b.dataset.g;shown=PAGE;draw()};
+$('q').oninput=()=>{shown=PAGE;draw()};
+$('more').onclick=()=>{shown+=PAGE;draw()};
+$('grid').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const it=all.find(x=>x.id===b.dataset.id);if(it)open(it)};
+
+// ---- watching ----
+function open(it,e){
+  if(!cur)history.pushState({mv:1},'');
+  cur=it;$('watch').hidden=false;
+  play(e||(it.eps?lastOf(it)||it.eps[0]:it));scrollTo({top:0});draw()}
+function stop(){keep();if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}if(yt)yt.remove();v=yt=null;ytS=-1;ytT=ytD=0;pip()}
+function close(){stop();cur=ep=null;$('watch').hidden=true;draw()}
+function say(t,link){const m=$('msg');m.hidden=!t;m.innerHTML=t?`<b>${esc(t)}</b>${link?`<a class="btn" target="_blank" rel="noopener" href="${esc(link)}">פתיחה ביוטיוב</a>`:''}`:''}
+const ytUrl=e=>'https://www.youtube.com/watch?v='+e.yt;
+function play(e){
+  stop();ep=e;say('');if(cur.eps){last[cur.id]=e.id;store.set('last',last)}
+  const p=pos[e.id],at=p&&p[0]>10&&p[0]<p[1]-30?Math.floor(p[0]):0;
+  if(e.yt){
+    yt=document.createElement('iframe');yt.title='YouTube';yt.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';yt.allowFullscreen=true;
+    const lg=window.appLang==='he'||!window.appLang?'iw':window.appLang;
+    yt.src=`https://www.youtube-nocookie.com/embed/${e.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&hl=${lg}&cc_lang_pref=${lg}&cc_load_policy=1${at?'&start='+at:''}&origin=${encodeURIComponent(location.origin)}`;
+    const f=yt;f.onload=()=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');
+    $('screen').prepend(yt)}
+  else{
+    v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(cur.p)v.poster=cur.p;
+    const m=v;m.addEventListener('loadedmetadata',()=>{if(at)m.currentTime=at},{once:true});
+    m.addEventListener('error',()=>{if(m===v)say('הסרט הזה לא זמין כרגע. נסו שוב מאוחר יותר או בחרו סרט אחר.')});
+    m.addEventListener('ended',()=>{if(m===v)ended()});
+    for(const n of ['playing','pause','ended'])m.addEventListener(n,pip);
+    m.addEventListener('pause',keep);
+    m.src=e.v;$('screen').prepend(m);m.play().catch(()=>{})}
+  info();media()}
+function info(){
+  const it=cur,e=ep;$('wn').textContent=it.eps?it.n+' · '+e.n:it.n;
+  $('wm').innerHTML=[it.o&&it.o!==it.n?it.o:'',it.y,it.m?it.m+' דק׳':'',(it.g||[]).join(', '),it.c].filter(Boolean).map(x=>`<bdi>${esc(x)}</bdi>`).join(' · ');
+  $('wd').textContent=it.d||'';$('wd').hidden=!it.d;
+  const on=saved.includes(it.id);$('bsave').textContent=on?'★ שמור':'☆ שמירה';$('bsave').classList.toggle('on',on);
+  $('bsrc').textContent=e.yt?'פתיחה ביוטיוב':'מקור הסרט';$('bsrc').href=e.yt?ytUrl(e):it.u||e.v;
+  $('eps').hidden=!it.eps;$('bnext').hidden=!nextEp();
+  if(it.eps){$('eps').innerHTML=it.eps.map((x,i)=>`<button data-i="${i}" class="${x===e?'on':part(x.id)>.9?'seen':''}" translate="no">${esc(x.n)}</button>`).join('');
+    const b=$('eps').querySelector('.on');if(b)$('eps').scrollTop=b.offsetTop-$('eps').offsetTop-60}}
+function nextEp(){return cur&&cur.eps?cur.eps[cur.eps.indexOf(ep)+1]||null:null}
+function ended(){const n=nextEp();if(n)play(n)}
+function now(){return v?[v.currentTime,isFinite(v.duration)?v.duration:0]:[ytT,ytD]}
+function playing(){return v?!v.paused&&!v.ended:!!yt&&ytS===1}
+function keep(){if(!ep)return;const [t,d]=now();if(!(t>5&&d))return;pos[ep.id]=[Math.round(t),Math.round(d),Date.now()];
+  const k=Object.keys(pos);if(k.length>300){k.sort((a,b)=>pos[a][2]-pos[b][2]).slice(0,k.length-300).forEach(x=>delete pos[x])}store.set('pos',pos)}
+setInterval(()=>{if(playing())keep()},20000);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+function ytCmd(f,a=[]){if(yt)yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),'*')}
+addEventListener('message',e=>{if(!yt||e.source!==yt.contentWindow)return;let d;try{d=JSON.parse(e.data)}catch{return}
+  if(d.event==='onError'){say('הסרטון הזה לא זמין לצפייה כאן.',ytUrl(ep));return}
+  const i=d.info||{};if(typeof i.currentTime==='number')ytT=i.currentTime;if(i.duration)ytD=i.duration;
+  if(typeof i.playerState==='number'&&i.playerState!==ytS){ytS=i.playerState;pip();if(ytS===2)keep();if(ytS===0)ended()}});
+function toggle(){if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}else if(yt)ytCmd(ytS===1?'pauseVideo':'playVideo')}
+function skip(s){if(v)v.currentTime=Math.max(0,v.currentTime+s);else if(yt)ytCmd('seekTo',[Math.max(0,ytT+s),true])}
+function full(){if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+  const el=v||yt,f=el&&(el.requestFullscreen||el.webkitRequestFullscreen||el.webkitEnterFullscreen);if(!f)return;
+  const r=f.call(el);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}}).catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}});
+$('bfs').onclick=full;$('bnext').onclick=()=>{const n=nextEp();if(n)play(n)};
+$('bsave').onclick=()=>{const i=saved.indexOf(cur.id);if(i<0)saved.unshift(cur.id);else saved.splice(i,1);store.set('saved',saved);info();draw()};
+$('eps').onclick=e=>{const b=e.target.closest('[data-i]');if(b)play(cur.eps[+b.dataset.i])};
+$('bclose').onclick=()=>history.back();
+addEventListener('popstate',()=>{if(cur)close()});
+function media(){if(!navigator.mediaSession)return;try{navigator.mediaSession.metadata=new MediaMetadata({title:$('wn').textContent,artist:'סרטים וסדרות',artwork:cur.p?[{src:cur.p}]:[]});
+  const S=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};S('play',toggle);S('pause',toggle);S('seekbackward',()=>skip(-10));S('seekforward',()=>skip(10));S('nexttrack',nextEp()?()=>ended():null)}catch{}}
+function pip(){if(window.appPipState)appPipState(playing())}
+window.appWatch=()=>!cur?'':playing()?'play':v&&v.readyState<3&&!v.paused||yt&&ytS===3?'wait':'';
+addEventListener('appsleep',()=>{if(v)v.pause();ytCmd('pauseVideo')});
+addEventListener('keydown',e=>{const k=window.appKey&&appKey(e);if(!k||!cur)return;
+  if(k==='Space'){e.preventDefault();toggle()}else if(k==='KeyF')full();else if(k==='ArrowLeft')skip(-10);else if(k==='ArrowRight')skip(10);else if(k==='KeyM'&&v)v.muted=!v.muted});
+if(window.appFloat)appFloat($('screen'),()=>!!cur);
+load();
+}
+</script>
+</body>
+</html>

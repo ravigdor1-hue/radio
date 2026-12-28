@@ -1,0 +1,41 @@
+name: Update films and series (movies.json)
+
+on:
+  schedule:
+    # Twice a day: 04:41 and 16:41 UTC
+    - cron: '41 4,16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: movies
+  cancel-in-progress: false
+
+jobs:
+  movies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the list (fails on thin data, keeping the old file)
+        run: node scripts/build-movies.mjs movies.json
+
+      - name: Commit movies.json if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add movies.json
+          if git diff --cached --quiet; then
+            echo "movies.json unchanged"
+          else
+            git commit -m "Update films and series (movies.json)"
+            git pull --rebase
+            git push
+          fi

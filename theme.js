@@ -67,6 +67,8 @@ css+='html[data-app-theme] .sw b,html[data-app-theme] .play,html[data-app-theme]
  '.setx{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:18px;cursor:pointer}'+
  '.thp{display:grid;gap:4px}.thp button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;font:inherit;text-align:start;cursor:pointer}'+
  '.thp button[aria-checked=true]{outline:2px solid var(--acc)}.thp span{display:inline-flex}.thp span b{width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.5);margin-inline-end:-5px}'+
+ // four tabs, the sleep button and the gear stay in one row on a phone
+ '@media(max-width:480px){html:not(.bigt) header:has(>.sw){gap:6px;padding-left:12px;padding-right:12px}html:not(.bigt) .sw{gap:0}html:not(.bigt) .sw a,html:not(.bigt) .sw b{padding:0 9px;font-size:15px}html:not(.bigt) .gearw{gap:4px}html:not(.bigt) .slp{padding:0 4px}}'+
  // a wide screen with a mouse: windows open in the middle, thin scroll bars
  '@media(min-width:900px) and (hover:hover) and (pointer:fine){.setsh,.csh,.sheet,.pick{align-items:center!important}.setsh>div,.csh>div,.sheet>div,.pick>div{border-radius:18px!important;box-shadow:0 20px 60px #0009}}'+
  '@media(hover:hover) and (pointer:fine){*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}.setk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0;font-size:15px}.setk kbd{font:600 14px Rubik,system-ui,sans-serif;direction:ltr;justify-self:start;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px 9px}'+
@@ -249,7 +251,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='2.01';
+var VERSION='2.03';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
