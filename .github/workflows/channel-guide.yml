@@ -1,0 +1,37 @@
+name: Update channel guide (guide-data branch)
+
+on:
+  schedule:
+    # Every 4 hours: the source reaches about 12 hours ahead
+    - cron: '41 1/4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: channel-guide
+  cancel-in-progress: false
+
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-channel-guide.mjs "$RUNNER_TEMP/out"
+      # One commit that is replaced each time, on a branch of its own, so the repository does not grow
+      - name: Publish to the guide-data branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b guide-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Channel guide data"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}.git" guide-data
