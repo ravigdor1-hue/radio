@@ -310,7 +310,7 @@ async function next(){clearTimeout(stallT);steady=false;
  const u=tries[tryIdx++];setStatus('מתחבר…');play.innerHTML=ICON.load;await load(u);
  stallT=setTimeout(()=>{if(au.paused||au.readyState<3)next()},9000);
  try{await au.play()}catch(e){if(e.name==='NotAllowedError'){clearTimeout(stallT);play.innerHTML=ICON.play;setStatus('לחצו על כפתור הניגון כדי להתחיל')}}}
-function toggle(){if(!cur)return;if(retryWait){stopRetry();au.pause();play.innerHTML=ICON.play;setStatus('מושהה');return}
+function toggle(){if(!cur)return;bgSw=0;if(retryWait){stopRetry();au.pause();play.innerHTML=ICON.play;setStatus('מושהה');return}
  if(au.paused){if(!curUrl&&!au.src){tune(cur);return}play.innerHTML=ICON.load;load(curUrl||au.src).then(()=>au.play()).catch(()=>next())}else{au.pause()}}
 play.addEventListener('click',toggle);
 au.addEventListener('playing',()=>{stopRetry();wasLive=steady=true;lastMove=Date.now();liveT=setTimeout(()=>{retryN=0},20000);cur.looked=false;play.innerHTML=ICON.pause;play.setAttribute('aria-label','השהה');setStatus('משדר עכשיו');render();
@@ -336,9 +336,20 @@ document.addEventListener('keydown',e=>{const k=appKey(e);if(k==='KeyM')setMute(
 // Android app: tell it what is playing, so the station goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='radio';
 window.appMediaToggle=()=>toggle();
-window.appMediaCmd=c=>{if(c==='pause'){if(retryWait)toggle();else if(!au.paused)au.pause()}else if(au.paused)toggle()};
-{const bgRep=()=>{if(window.appBgNow)appBgNow(cur&&!au.paused&&!window.appBgAway?{url:curUrl||au.currentSrc,title:cur.name,sub:'רדיו',kind:'radio',item:cur}:null)};
- au.addEventListener('playing',bgRep);au.addEventListener('pause',bgRep);
+// ⏮ ⏭ in the media notification: the stations of the open list, else the favourites, else the list that holds the station.
+// The arrows point the way the stations are laid out on the page (right to left), like the channel arrows of the TV's floating window.
+const zapList=()=>{const has=L=>L&&L.length>1&&L.some(s=>s.id===cur.id);return [list(),favs,IL,US,EU,results,worldRes].find(has)||(favs.length?favs:IL)};
+let bgSw=0,bgT=0,bgRep=()=>{};
+const zap=d=>{if(!cur)return;const L=zapList(),i=L.findIndex(s=>s.id===cur.id);bgSw=Date.now();curUrl='';tune(L[i<0?0:(i+d+L.length)%L.length]);bgRep()};
+window.appMediaCmd=c=>{if(c==='next')zap(-1);else if(c==='prev')zap(1);
+ else if(c==='fav'){if(!cur)return;favs=isFav(cur)?favs.filter(f=>f.id!==cur.id):[...favs,cur];store.set('radio.favs',favs);render();bgRep()}
+ else if(c==='pause'){if(retryWait)toggle();else if(!au.paused)au.pause()}else if(au.paused)toggle()};
+{bgRep=()=>{if(!window.appBgMore)return;const more=appBgMore();if(!cur||window.appBgAway||(au.paused&&!more)){appBgNow(null);return}
+  // some stations have no fixed address (it is looked up when they are chosen), so they can't be on the list for a closed app
+  const url=curUrl||cur.urls[0]||(bgSw?'':au.currentSrc)||'wait:',L=zapList().filter(s=>s.id===cur.id||s.urls.length).reverse(),one=s=>({url:s.id===cur.id?url:s.urls[0],title:s.name,item:s});
+  appBgNow({url,title:cur.name,sub:'רדיו',kind:'radio',item:cur,fav:isFav(cur),...appBgList(L,L.findIndex(s=>s.id===cur.id),one),...(more&&!retryWait&&appBgPaused(au,bgSw,bgRep)?{paused:true}:{})})};
+ const soon=()=>{if(!window.appBgMore||!appBgMore())return bgRep();clearTimeout(bgT);bgT=setTimeout(bgRep,300)};
+ au.addEventListener('playing',()=>{bgSw=0;soon()});au.addEventListener('pause',soon);au.addEventListener('emptied',()=>{if(window.appBgMore&&appBgMore())soon()});
  addEventListener('appbgout',()=>{stopRetry();au.pause()});
  addEventListener('appbgin',e=>{const st=e.detail&&e.detail.item;if(!st||!st.urls)return;
   if(cur&&cur.name===st.name&&curUrl){play.innerHTML=ICON.load;load(curUrl).then(()=>au.play()).catch(()=>next())}else tune(st)});}

@@ -166,6 +166,7 @@ footer a{color:var(--ink)}
 .quick button.lg{background:#fff;overflow:hidden;padding:5px}
 .quick button.b14{background:#fff;color:#0b2a5b;font-size:19px;font-weight:800;letter-spacing:-.5px}
 .quick button.b14.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc);background:#fff;color:#0b2a5b}
+.quick button.b14r,.quick button.b14r.on,.fsq .fqr button.b14r{background:#e41f26;overflow:hidden}.quick button.b14r{border-color:#e41f26}.quick button.b14r.on{border:2px solid #fff}.b14r svg{width:100%;height:100%;display:block}
 .quick button.lg img{width:100%;height:100%;object-fit:contain}
 .quick button.lg.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc)}
 .multi{margin-bottom:8px}
@@ -384,6 +385,8 @@ const catHe=c=>CAT[c]||c;
 // Hebrew names and order for the main Israeli channels
 const IL=[['Kan 11','כאן 11'],['Keshet 12','קשת 12'],['Channel 13','רשת 13'],['Now 14','עכשיו 14'],['i24NEWS Hebrew','i24NEWS עברית'],['Knesset Channel','ערוץ הכנסת'],['Kan Educational','כאן חינוכית'],['Makan 33','מכאן 33'],['Channel 9','ערוץ 9'],['Arutz HaYeladim','ערוץ הילדים'],['Hidabroot','הידברות'],['5Sport','ספורט 5'],['5Plus','ספורט 5+'],['5Live','ספורט 5 לייב'],['5Gold','ספורט 5 גולד'],['5Stars','ספורט 5 סטארס'],['5Max','ספורט 5 מקס'],['5Sport 4K','ספורט 5 4K'],['One (Israel)','ONE'],['One 2','ONE 2'],['Junior','ג׳וניור'],['Foody','פודי'],['Music IL','מיוזיק']];
 const QUICK=[['11','Kan 11','כאן'],['12','Keshet 12','קשת'],['13','Channel 13','רשת'],['14','Now 14','עכשיו'],['15','i24NEWS Hebrew','i24NEWS'],['קומדי','Comedy Channel','Comedy']];
+// Channel 14's own mark: white 14 on a red disc, fills the whole round button
+const ICO14='<svg viewBox="0 0 268 268" aria-hidden="true"><circle cx="134" cy="134" r="134" fill="#e41f26"/><path fill="#fff" d="M44 76 81 66h16v136H67V96l-23 5zM161 66h32l-50 87h39v-22h30v22h16v25h-16v24h-30v-24h-72v-23z"/></svg>';
 let quickCh=[],togglePip=null,audioOnly=store.get('audioOnly',false),userPaused=false,autoMuted=false,gMute=store.get('gmute',false),gVol=store.get('gvol',1),gvT;
 // Global sound: mute and volume stay the same across channel changes and are saved.
 const GM_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',GM_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
@@ -398,7 +401,7 @@ addEventListener('pointerdown',()=>{if(!autoMuted)return;autoMuted=false;if(gMut
 function drawQuick(){setTimeout(fsDraw,0);
   quickCh=QUICK.map(([n,en,lbl])=>({n,lbl,c:israel.find(c=>ilKey(c.name)===en||c.name===en)}));
   const useLogo=q=>q.c&&q.c.logo&&q.n!=='14'&&q.n!=='קומדי';
-  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 ':q.n==='קומדי'?'b14 bcm ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n}</button>`).join('')+``;
+  $('quick').innerHTML=quickCh.map((q,i)=>`<button data-q="${i}"${q.c?'':' disabled'} class="${useLogo(q)?'lg ':q.n==='14'?'b14 b14r ':q.n==='קומדי'?'b14 bcm ':''}${current&&q.c&&current.url===q.c.url?'on':''}" title="${q.n} ${q.lbl}" aria-label="ערוץ ${q.n} ${q.lbl}">${useLogo(q)?`<img src="${esc(q.c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.replaceWith('${q.n}')">`:q.n==='14'?ICO14:q.n}</button>`).join('')+``;
   $('tbtns').innerHTML=`<button id="aud" class="${audioOnly?'on':''}" title="האזנה בלי צפייה" aria-label="האזנה בלי צפייה" aria-pressed="${audioOnly}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg></button>`;
 }
 const ilKey=n=>n.replace(/\s*\(Israel\)\s*/,' ').trim();
@@ -643,7 +646,7 @@ function switchSrc(auto){const c=current;if(!c)return false;const a=sources(c);i
   if(auto){srcTried=srcTried||new Set();srcTried.add(srcIdx(c));if(srcTried.size>=a.length)return false}
   if(auto)srcAuto={id:c.id||c.url,k};else{srcAuto=null;srcPref[c.id||c.url]=k;store.set('srcPick',srcPref)}play(c,true);if(!auto)status(`עברנו למקור ${k+1} מתוך ${a.length}.`);return true}
 function play(c,keepTried){if(gcSess())gcSend(c,false).then(()=>status('הערוץ הוחלף גם בטלוויזיה')).catch(()=>status('הטלוויזיה לא הצליחה לנגן את הערוץ הזה'));
-  if(!c)return;waiting=false;stopRetry();wantPlay=true;if(!keepTried)retryN=0;if(!current||current.url!==c.url)liveUrl='';userPaused=false;if(!keepTried)srcTried=srcAuto=null;
+  if(!c)return;bgSw=Date.now();waiting=false;stopRetry();wantPlay=true;if(!keepTried)retryN=0;if(!current||current.url!==c.url)liveUrl='';userPaused=false;if(!keepTried)srcTried=srcAuto=null;
   current=c;nowBox();
   if(typeof dl!=='undefined'&&dl.on&&App){dl.pend=dl.on;App.dlnaPlay(dl.on,srcUrl(c),c.he||c.name)}
   recent=[slim(c),...recent.filter(r=>r.url!==c.url)].slice(0,30);store.set('recent',recent);
@@ -689,14 +692,28 @@ for(const el of [$('v'),$('a')]){
   if(Date.now()-at>20000){at=Date.now();if(hls){hls.destroy();hls=null}fail('',true)}},1000)}
 addEventListener('appsleep',stopRetry);
 let bgAudio=false,bgT;
+// Some phones stop the picture a moment before the page hears that the app was left: it still counts as playing then.
+let vAlive=0;$('v').addEventListener('timeupdate',()=>{if(!$('v').paused)vAlive=Date.now()});addEventListener('appbgout',()=>{vAlive=0});addEventListener('appsleep',()=>{vAlive=0});
 document.addEventListener('visibilitychange',()=>{clearTimeout(bgT);
-  if(document.hidden){if((inApp&&window.appLeave&&appLeave()==='stop')||multi||audioOnly||!current||userPaused||$('v').paused||document.body.classList.contains('apppip'))return;
-    bgT=setTimeout(()=>{if(!document.hidden||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;bgAudio=true;audioOnly=true;play(current)},700)}
+  if(document.hidden){if((inApp&&window.appLeave&&appLeave()==='stop')||multi||audioOnly||!current||userPaused||($('v').paused&&Date.now()-vAlive>1500)||document.body.classList.contains('apppip'))return;
+    bgT=setTimeout(()=>{if(!document.hidden||userPaused||document.pictureInPictureElement||document.body.classList.contains('apppip'))return;bgAudio=true;audioOnly=true;play(current)},700)}
   else if(bgAudio){bgAudio=false;audioOnly=false;if(current)play(current)}});
 // Android app: tell it what is playing, so the sound goes on in the background (also after the app is closed), and take it back on return.
 window.appBgKind='tv';
-{const bgRep=()=>{if(!window.appBgNow)return;const m=audioOnly?$('a'):$('v');appBgNow(current&&!multi&&!m.paused&&!window.appBgAway?{url:srcUrl(current),title:current.he||current.name,sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',item:slim(current)}:null)};
- for(const el of [$('v'),$('a')])for(const ev of ['playing','pause','emptied'])el.addEventListener(ev,bgRep);
+// what is on the screen, so it doesn't turn off while watching (theme.js)
+window.appWatch=()=>{const on=v=>!v.paused&&!v.ended&&v.readyState>2;
+  if(multi)return [...document.querySelectorAll('#mgrid video')].some(on)?'play':mlist.some(c=>!mPaused.has(c.url))?'wait':'';
+  return !current||audioOnly||userPaused?'':on($('v'))?'play':'wait'};
+var bgSw=0,bgSoon=()=>{}; // bgSw = when a channel started loading, until it plays
+{let t=0;const bgRep=()=>{if(!window.appBgMore)return;const m=audioOnly?$('a'):$('v'),more=appBgMore();if(!current||multi||window.appBgAway||(m.paused&&!more)){appBgNow(null);return}
+  const L=zapList().slice().reverse(),one=c=>({url:srcUrl(c),title:c.he||c.name,item:slim(c)});
+  appBgNow({...one(current),sub:audioOnly?'טלוויזיה · שמע בלבד':'טלוויזיה',kind:'tv',...appBgList(L,L.findIndex(c=>c.url===current.url),one),...(more&&!waiting&&(userPaused||appBgPaused(m,bgSw,bgRep))?{paused:true}:{})})};
+ const soon=()=>{if(!window.appBgMore||!appBgMore())return bgRep();clearTimeout(t);t=setTimeout(bgRep,300)};
+ bgSoon=soon;
+ for(const el of [$('v'),$('a')]){el.addEventListener('playing',()=>{bgSw=0;if(!el.paused)userPaused=false;soon()});el.addEventListener('emptied',soon);
+  // The phone itself stops the picture when the app is left, a moment before the sound-only version starts. That is not a pause:
+  // reported as one, closing the app right then would end the broadcast (the app doesn't go on with what is paused).
+  el.addEventListener('pause',()=>{if(userPaused||window.appBgAway)return soon();bgSw=Date.now();clearTimeout(t);t=setTimeout(bgRep,400)})}
  addEventListener('appbgout',()=>{stopRetry();clearTimeout(keepT);clearTimeout(bgT);clearTimeout(timer);if(hls)hls.stopLoad();for(const el of [$('v'),$('a')])el.pause()});
  addEventListener('appbgin',e=>{const it=e.detail&&e.detail.item;if(!it||!it.url)return;play(israel.find(x=>x.url===it.url)||(current&&current.url===it.url?current:it))});}
 // Keep the screen in view while scrolling the channel list
@@ -832,6 +849,8 @@ $('tbtns').onclick=e=>{if(e.target.closest('#aud'))return setAudioOnly(!audioOnl
 $('quick').onclick=e=>{if(e.target.closest('[data-x]')){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}const b=e.target.closest('[data-q]');if(b&&quickCh[+b.dataset.q]?.c)pick(quickCh[+b.dataset.q].c)};
 // In the floating window, next/previous cycle through channels 11-15 when one of them is playing
 const zap=d=>{const qs=quickCh.filter(q=>q.c);const i=current?qs.findIndex(q=>q.c.url===current.url):-1;if(i<0)return step(d);play(qs[(i+d+qs.length)%qs.length].c)};
+// what the arrows move through: the quick channels while one of them plays, else the open list
+const zapList=()=>{const qs=quickCh.filter(q=>q.c).map(q=>q.c);return current&&qs.some(c=>c.url===current.url)?qs:list};
 const ms=navigator.mediaSession;
 function setMedia(c){if(!ms)return;try{ms.metadata=new MediaMetadata({title:c.he||c.name,artist:'טלוויזיה חיה',artwork:c.logo?[{src:c.logo,sizes:'512x512'}]:[{src:'../appicon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
 if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
@@ -840,10 +859,16 @@ if(ms){const h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
  h('enterpictureinpicture',()=>v0.requestPictureInPicture().catch(()=>{}));}
 // Buttons of the app's floating window: ⏮ ⏯ ⏭ (same directions as above) and 🎧 sound only
 window.appMediaToggle=()=>window.appPipAct('toggle');
-window.appMediaCmd=c=>{if(waiting){if(c==='pause')stopRetry();return}const m=audioOnly?$('a'):v0;if((c==='pause')!==m.paused)window.appPipAct('toggle')};
+window.appMediaCmd=c=>{if(c==='next'||c==='prev')return window.appPipAct(c);if(c==='back'){$('tsb10').click();return}
+  // Another app records: the phone may have taken the sound a moment earlier, so the player is already paused here. It must still
+  // count as a wanted pause, or the sound would start again by itself during the recording.
+  if(c==='pause'){userPaused=true;bgSw=0;clearTimeout(keepT);if(waiting)stopRetry();else{const m=audioOnly?$('a'):v0;if(m.paused)bgSoon();else m.pause()}return}
+  if(waiting)return;
+  if(document.hidden&&inApp&&!audioOnly&&!multi&&current&&v0.paused){userPaused=false;bgAudio=audioOnly=true;play(current);return}
+  if((audioOnly?$('a'):v0).paused)window.appPipAct('toggle')};
 window.appPipAct=a=>{const m=audioOnly?$('a'):v0;
   if(a==='next')zap(-1);else if(a==='prev')zap(1);
-  else if(a==='toggle'){if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
+  else if(a==='toggle'){bgSw=0;if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
   else if(a==='audio'&&!audioOnly)setAudioOnly(true)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!window.appAutoPip||appAutoPip())&&!audioOnly&&!v0.paused&&!document.pictureInPictureElement&&document.pictureInPictureEnabled)v0.requestPictureInPicture().catch(()=>{})
   else if(!document.hidden&&document.pictureInPictureElement===v0)document.exitPictureInPicture().catch(()=>{})});
