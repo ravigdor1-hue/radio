@@ -10,7 +10,9 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
@@ -24,8 +26,8 @@ import org.json.JSONObject;
  */
 class WebOs {
     interface Say { void status(String text); }
-    private static final String SIGNED = "{\"forcePairing\":false,\"manifest\":{\"appVersion\":\"1.1\",\"manifestVersion\":1,\"permissions\":[\"LAUNCH\",\"LAUNCH_WEBAPP\",\"APP_TO_APP\",\"CLOSE\",\"TEST_OPEN\",\"TEST_PROTECTED\",\"CONTROL_AUDIO\",\"CONTROL_DISPLAY\",\"CONTROL_INPUT_JOYSTICK\",\"CONTROL_INPUT_MEDIA_RECORDING\",\"CONTROL_INPUT_MEDIA_PLAYBACK\",\"CONTROL_INPUT_TV\",\"CONTROL_POWER\",\"CONTROL_TV_SCREEN\",\"READ_APP_STATUS\",\"READ_CURRENT_CHANNEL\",\"READ_INPUT_DEVICE_LIST\",\"READ_NETWORK_STATE\",\"READ_RUNNING_APPS\",\"READ_TV_CHANNEL_LIST\",\"WRITE_NOTIFICATION_TOAST\",\"READ_POWER_STATE\",\"READ_COUNTRY_INFO\",\"CONTROL_INPUT_TEXT\",\"CONTROL_MOUSE_AND_KEYBOARD\",\"READ_INSTALLED_APPS\",\"READ_SETTINGS\"],\"signatures\":[{\"signature\":\"eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbmctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRyaMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQojoa7NQnAtw==\",\"signatureVersion\":1}],\"signed\":{\"appId\":\"com.lge.test\",\"created\":\"20140509\",\"localizedAppNames\":{\"\":\"LG Remote App\",\"ko-KR\":\"\\ub9ac\\ubaa8\\ucee8 \\uc571\",\"zxx-XX\":\"\\u041b\\u0413 R\\u044d\\u043cot\\u044d A\\u041f\\u041f\"},\"localizedVendorNames\":{\"\":\"LG Electronics\"},\"permissions\":[\"TEST_SECURE\",\"CONTROL_INPUT_TEXT\",\"CONTROL_MOUSE_AND_KEYBOARD\",\"READ_INSTALLED_APPS\",\"READ_LGE_SDX\",\"READ_NOTIFICATIONS\",\"SEARCH\",\"WRITE_SETTINGS\",\"WRITE_NOTIFICATION_ALERT\",\"CONTROL_POWER\",\"READ_CURRENT_CHANNEL\",\"READ_RUNNING_APPS\",\"READ_UPDATE_INFO\",\"UPDATE_FROM_REMOTE_APP\",\"READ_LGE_TV_INPUT_EVENTS\",\"READ_TV_CURRENT_TIME\"],\"serial\":\"2f930e2d2cfe083771f68e4fe7bb07\",\"vendorId\":\"com.lge\"}},\"pairingType\":\"PROMPT\"}";
-    private static final String UNSIGNED = "{\"forcePairing\":false,\"manifest\":{\"appVersion\":\"1.1\",\"manifestVersion\":1,\"permissions\":[\"APP_TO_APP\",\"CLOSE\",\"CONTROL_AUDIO\",\"CONTROL_DISPLAY\",\"CONTROL_INPUT_JOYSTICK\",\"CONTROL_INPUT_MEDIA_PLAYBACK\",\"CONTROL_INPUT_MEDIA_RECORDING\",\"CONTROL_INPUT_TEXT\",\"CONTROL_INPUT_TV\",\"CONTROL_MOUSE_AND_KEYBOARD\",\"CONTROL_POWER\",\"CONTROL_TV_SCREEN\",\"LAUNCH\",\"LAUNCH_WEBAPP\",\"READ_APP_STATUS\",\"READ_COUNTRY_INFO\",\"READ_CURRENT_CHANNEL\",\"READ_INPUT_DEVICE_LIST\",\"READ_INSTALLED_APPS\",\"READ_LGE_SDX\",\"READ_LGE_TV_INPUT_EVENTS\",\"READ_NETWORK_STATE\",\"READ_NOTIFICATIONS\",\"READ_POWER_STATE\",\"READ_RUNNING_APPS\",\"READ_SETTINGS\",\"READ_TV_CHANNEL_LIST\",\"READ_TV_CURRENT_TIME\",\"READ_UPDATE_INFO\",\"SEARCH\",\"TEST_OPEN\",\"TEST_PROTECTED\",\"TEST_SECURE\",\"UPDATE_FROM_REMOTE_APP\",\"WRITE_NOTIFICATION_ALERT\",\"WRITE_NOTIFICATION_TOAST\",\"WRITE_SETTINGS\"]},\"pairingType\":\"PROMPT\"}";
+    /** What the app asks the TV for: only to open a web address on it. */
+    private static final String MANIFEST = "{\"forcePairing\":false,\"pairingType\":\"PROMPT\",\"manifest\":{\"manifestVersion\":1,\"appVersion\":\"1.0\",\"permissions\":[\"LAUNCH\",\"LAUNCH_WEBAPP\"]}}";
     private final SharedPreferences prefs;
     WebOs(Context c) { prefs = c.getSharedPreferences("webos", Context.MODE_PRIVATE); }
 
@@ -33,6 +35,7 @@ class WebOs {
     void open(String host, String url, Say say) throws Exception {
         Exception last = null;
         for (boolean tls : new boolean[]{true, false}) {
+            if (!tls && prefs.contains("cert_" + host)) break;  // this TV works encrypted: never send its key in the open
             Ws ws = null;
             try {
                 ws = new Ws(host, tls ? 3001 : 3000, tls);
@@ -56,52 +59,68 @@ class WebOs {
     }
 
     private void register(Ws ws, String host, Say say) throws Exception {
-        String key = prefs.getString("key_" + host, null);
-        for (String manifest : new String[]{SIGNED, UNSIGNED}) {
-            JSONObject p = new JSONObject(manifest);
-            if (key != null) p.put("client-key", key);
-            JSONObject msg = new JSONObject(); msg.put("type", "register"); msg.put("id", "register_0"); msg.put("payload", p);
-            ws.send(msg.toString());
-            long end = System.currentTimeMillis() + 70000;
-            boolean retry = false;
-            while (System.currentTimeMillis() < end) {
-                JSONObject r = new JSONObject(ws.read(65000));
-                String t = r.optString("type");
-                if ("response".equals(t) && "PROMPT".equals(r.optJSONObject("payload") != null ? r.optJSONObject("payload").optString("pairingType") : "")) {
-                    say.status("בטלוויזיה הופיעה בקשה לאשר את הטלפון. לחצו \"אישור\" (Accept) בשלט. זה נדרש רק בפעם הראשונה.");
-                    continue;
-                }
-                if ("registered".equals(t)) {
-                    String k = r.optJSONObject("payload") != null ? r.optJSONObject("payload").optString("client-key", null) : null;
-                    if (k != null && !k.isEmpty()) prefs.edit().putString("key_" + host, k).apply();
-                    return;
-                }
-                if ("error".equals(t)) {
-                    String err = r.optString("error", "");
-                    if (err.toLowerCase().contains("denied") || err.toLowerCase().contains("cancel")) throw new Exception("הבקשה נדחתה בטלוויזיה");
-                    retry = true; break;
-                }
+        // the key goes only to the TV that gave it: a new or different certificate at this address means asking for approval again
+        String key = prefs.getString("key_" + host, null), pin = prefs.getString("cert_" + host, null);
+        if (ws.cert != null && !ws.cert.equals(pin)) key = null;
+        JSONObject p = new JSONObject(MANIFEST);
+        if (key != null) p.put("client-key", key);
+        JSONObject msg = new JSONObject(); msg.put("type", "register"); msg.put("id", "register_0"); msg.put("payload", p);
+        ws.send(msg.toString());
+        long end = System.currentTimeMillis() + 70000;
+        while (System.currentTimeMillis() < end) {
+            JSONObject r = new JSONObject(ws.read(65000)), pl = r.optJSONObject("payload");
+            String t = r.optString("type");
+            if ("response".equals(t) && pl != null && "PROMPT".equals(pl.optString("pairingType"))) {
+                say.status("בטלוויזיה הופיעה בקשה לאשר את הטלפון. לחצו \"אישור\" (Accept) בשלט. זה נדרש רק בפעם הראשונה.");
+                continue;
             }
-            if (!retry) throw new Exception("לא התקבל אישור מהטלוויזיה");
+            if ("registered".equals(t)) {
+                String k = pl != null ? pl.optString("client-key", "") : "";
+                SharedPreferences.Editor e = prefs.edit();
+                if (!k.isEmpty()) e.putString("key_" + host, k);
+                if (ws.cert != null) e.putString("cert_" + host, ws.cert);
+                e.apply();
+                return;
+            }
+            if ("error".equals(t)) {
+                String err = r.optString("error", "").toLowerCase(java.util.Locale.ROOT);
+                if (err.contains("denied") || err.contains("cancel")) throw new Exception("הבקשה נדחתה בטלוויזיה");
+                throw new Exception("הטלוויזיה סירבה לחיבור");
+            }
         }
-        throw new Exception("הטלוויזיה סירבה לחיבור");
+        throw new Exception("לא התקבל אישור מהטלוויזיה");
+    }
+
+    /** The TV's certificate is self-signed, so no authority can vouch for it. Its fingerprint is
+     *  kept, and register() compares it with the one of the TV that the user approved. */
+    private static class TvCert implements X509TrustManager {
+        String sha256;
+        @Override public void checkClientTrusted(X509Certificate[] c, String a) throws CertificateException { throw new CertificateException("not a server"); }
+        @Override public void checkServerTrusted(X509Certificate[] c, String a) throws CertificateException {
+            if (c == null || c.length == 0) throw new CertificateException("no certificate");
+            try {
+                StringBuilder h = new StringBuilder();
+                for (byte b : MessageDigest.getInstance("SHA-256").digest(c[0].getEncoded())) h.append(String.format("%02x", b));
+                sha256 = h.toString();
+            } catch (java.security.NoSuchAlgorithmException e) { throw new CertificateException(e); }
+        }
+        @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
     }
 
     /** A minimal websocket client (text messages only). */
     static class Ws {
+        /** SHA-256 of the TV's certificate, null without encryption. */
+        final String cert;
         private final Socket s; private final InputStream in; private final OutputStream out;
         Ws(String host, int port, boolean tls) throws Exception {
             Socket raw = new Socket(); raw.connect(new InetSocketAddress(host, port), 4000);
             if (tls) {
                 SSLContext sc = SSLContext.getInstance("TLS");
-                sc.init(null, new TrustManager[]{new X509TrustManager() {
-                    public void checkClientTrusted(X509Certificate[] c, String a) {}
-                    public void checkServerTrusted(X509Certificate[] c, String a) {}  // the TV's own self-signed certificate, on the home network
-                    public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-                }}, new SecureRandom());
+                TvCert tv = new TvCert();
+                sc.init(null, new TrustManager[]{tv}, new SecureRandom());
                 SSLSocket ss = (SSLSocket) sc.getSocketFactory().createSocket(raw, host, port, true);
-                ss.startHandshake(); s = ss;
-            } else s = raw;
+                ss.startHandshake(); s = ss; cert = tv.sha256;
+            } else { s = raw; cert = null; }
             s.setSoTimeout(10000);
             in = new BufferedInputStream(s.getInputStream()); out = s.getOutputStream();
             byte[] k = new byte[16]; new SecureRandom().nextBytes(k);

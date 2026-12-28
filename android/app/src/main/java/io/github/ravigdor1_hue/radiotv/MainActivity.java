@@ -17,10 +17,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
-import android.content.pm.PackageInstaller;
 import android.database.Cursor;
 import android.widget.Toast;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import android.provider.OpenableColumns;
@@ -115,7 +113,7 @@ public class MainActivity extends Activity {
         /** Shows ⏸ or ▶ on the floating window's middle button. */
         @JavascriptInterface public void pipPaused(boolean p) { if (pipPausedNow != p) { pipPausedNow = p; updatePipParams(); } }
         @JavascriptInterface public boolean isApp() { return true; }
-        /** Settings button "update the app": installs the newest published version right away (any version, 19, 20…). */
+        /** Settings button "update the app": opens the newest published version in the browser for download. */
         @JavascriptInterface public void appUpdate() { new Thread(() -> checkUpdate(true)).start(); }
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
         @JavascriptInterface public void bgSet(String json) {
@@ -308,9 +306,8 @@ public class MainActivity extends Activity {
         new Thread(this::checkUpdate).start();
     }
 
-    // ---- Self-update: a newer signed APK published on the repo's apk-release branch installs over this one (data is kept).
+    // ---- New version notice: when the repo's apk-release branch has a newer APK, offer to download it in the browser (installing over this one keeps the data).
     private static final String UPDATE_JSON = "https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json";
-    private static final String UPDATE_DONE = "io.github.ravigdor1_hue.radiotv.UPDATE_STATUS";
 
     private long lastCheck = 0;
     private void checkUpdate() { checkUpdate(false); }
@@ -325,53 +322,31 @@ public class MainActivity extends Activity {
             long mine = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode() : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
             if (j.optLong("versionCode") <= mine) { if (now) runOnUiThread(() -> Toast.makeText(this, "האפליקציה כבר בגרסה האחרונה (" + mine + ")", Toast.LENGTH_LONG).show()); return; }
             String url = j.getString("url"), notes = j.optString("notes", "");
-            if (now) { installUpdate(url); return; }
+            if (now) { openUpdate(url); return; }
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 new AlertDialog.Builder(this)
                     .setTitle("יש גרסה חדשה של מרכז המדיה")
-                    .setMessage((notes.isEmpty() ? "" : notes + "\n\n") + "העדכון שומר את כל המועדפים, הרשימות וההגדרות.")
-                    .setPositiveButton("לעדכן עכשיו", (d, w) -> new Thread(() -> installUpdate(url)).start())
+                    .setMessage((notes.isEmpty() ? "" : notes + "\n\n") + "הקובץ יורד בדפדפן. בסיום פותחים אותו ומאשרים את ההתקנה. המועדפים, הרשימות וההגדרות נשמרים.")
+                    .setPositiveButton("להורדת העדכון", (d, w) -> openUpdate(url))
                     .setNegativeButton("אחר כך", null)
                     .show();
             });
         } catch (Exception e) { if (now) runOnUiThread(() -> Toast.makeText(this, "לא הצלחתי לבדוק עדכון. בדקו את החיבור לאינטרנט.", Toast.LENGTH_LONG).show()); }
     }
 
-    private void installUpdate(String url) {
-        runOnUiThread(() -> Toast.makeText(this, "מוריד את העדכון…", Toast.LENGTH_SHORT).show());
-        try {
-            PackageInstaller pi = getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            int sid = pi.createSession(p);
-            try (PackageInstaller.Session s = pi.openSession(sid)) {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                c.setConnectTimeout(10000); c.setReadTimeout(30000);
-                try (InputStream in = c.getInputStream(); OutputStream o = s.openWrite("update.apk", 0, -1)) {
-                    byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n);
-                    s.fsync(o);
-                }
-                Intent i = new Intent(this, MainActivity.class).setAction(UPDATE_DONE);
-                PendingIntent pend = PendingIntent.getActivity(this, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
-                s.commit(pend.getIntentSender());
-            }
-        } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(this, "העדכון לא הצליח. נסו שוב מאוחר יותר.", Toast.LENGTH_LONG).show());
-        }
+    /** Opens the new version's file in the phone's browser. The user downloads and installs it there; the app itself installs nothing. */
+    private void openUpdate(String url) {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                Toast.makeText(this, "הקובץ יורד בדפדפן. בסיום פתחו אותו ואשרו את ההתקנה.", Toast.LENGTH_LONG).show();
+            } catch (Exception e) { Toast.makeText(this, "לא נמצא בטלפון דפדפן להורדת העדכון.", Toast.LENGTH_LONG).show(); }
+        });
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (UPDATE_DONE.equals(intent.getAction())) {
-            int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) try { startActivity(confirm); } catch (Exception ignored) {}
-            } else if (st != PackageInstaller.STATUS_SUCCESS) {
-                Toast.makeText(this, "העדכון לא הותקן.", Toast.LENGTH_LONG).show();
-            }
-            return;
-        }
         setIntent(intent);
         if (takeFiles(intent)) {
             String cur = web.getUrl();
