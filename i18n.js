@@ -10,14 +10,14 @@ var LANGS=[['auto','🌐 Auto'],['he','עברית'],['en','English'],['ar','ال
 var RTL={he:1,ar:1,fa:1,ur:1,yi:1};
 var HAS={};LANGS.forEach(function(l){HAS[l[0]]=1});
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
-// People who already used the app before languages existed keep Hebrew; new people get their phone's language.
-if(!ls('app.lang')){var old=false;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(tv\.|radio\.|pl\.|app\.theme)/.test(k)){old=true;break}}}catch(e){}if(old)ls('app.lang','he')}
 function phone(){var n=((navigator.languages&&navigator.languages[0])||navigator.language||'he').toLowerCase();
  if(/^(he|iw)/.test(n))return 'he';if(/^zh-(tw|hk|mo)|hant/.test(n))return 'zh-TW';if(/^zh/.test(n))return 'zh-CN';if(/^(nb|nn)/.test(n))return 'no';if(/^fil/.test(n))return 'tl';
  var b=n.split('-')[0];return HAS[b]?b:'en'}
-var choice=ls('app.lang')||'auto';
-var lang=choice==='auto'?phone():(HAS[choice]?choice:'he');
-window.appLang=lang;window.appLangs=LANGS;window.appLangChoice=choice;
+// Until a language is chosen: Hebrew on a phone set to Israel time, whatever the browser's language is; elsewhere the phone's language.
+function israel(){try{return /^(Asia\/(Jerusalem|Tel_Aviv)|Israel)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){return false}}
+var saved=ls('app.lang'),choice=saved||'auto';
+var lang=!saved&&israel()?'he':choice==='auto'?phone():(HAS[choice]?choice:'he');
+window.appLang=lang;window.appLangs=LANGS;window.appLangChoice=choice;window.appLangNew=!saved;window.appLangPhone=phone();
 window.appSetLang=function(v){ls('app.lang',v);location.reload()};
 // Localised names of countries, used by the TV and the world picker.
 window.appRegionName=function(code){try{return new Intl.DisplayNames([lang==='zh-CN'?'zh-Hans':lang==='zh-TW'?'zh-Hant':lang],{type:'region'}).of(code)}catch(e){return code}};

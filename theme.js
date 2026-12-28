@@ -106,6 +106,9 @@ css+=`
 .updw h2{margin:0;font-size:22px;font-weight:700}.updw p{margin:0}.updw small{font-size:13px;color:var(--mute);line-height:1.35}
 .updw button{flex:none;border-radius:12px;font:600 16px/1.2 Rubik,system-ui,sans-serif;padding:12px;min-height:48px;cursor:pointer;background:transparent;color:inherit;border:2px solid var(--mute)}
 .updw .y{background:var(--acc);color:var(--on-acc,#fff);border:0;font-size:18px;font-weight:700;padding:15px;min-height:54px}.updw button:disabled{opacity:.6}
+.langw .lg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.langw .lg button{font-size:18px;min-height:54px}
+.langw select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:0 12px}
+html.bigt .langw .lg{grid-template-columns:1fr}html.bigt .langw .lg button{font-size:calc(17px*var(--c5))}
 html.bigt .updw{padding:12px}html.bigt .updw>div{padding:16px 14px}
 html.bigt .updw h2{font-size:calc(22px*var(--c5))}html.bigt .updw>div,html.bigt .updw button{font-size:calc(16px*var(--c5))}html.bigt .updw .y{font-size:calc(18px*var(--c5))}html.bigt .updw small{font-size:calc(13px*var(--c5))}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -246,7 +249,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='2.00';
+var VERSION='2.01';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -459,6 +462,29 @@ addEventListener('appbt',function(e){var d=e.detail||{};if(!btEl||!btEl.isConnec
  appBtDraw(btEl)});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){p||navigator.storage.persist()})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settings);else settings();
+
+/* ---------- First opening: choosing a language ----------
+   Shown until a language is chosen (app.lang, see i18n.js), on whichever page is opened first. Not when the page was opened
+   to do something by itself (an alarm, a channel sent to the TV, a file), and not if this browser can't remember the choice. */
+function langWin(){var L=window.appLangs,now=window.appLang;
+ if(!L||!window.appLangNew||/[?&](wake|play|rec|open|url)=/.test(location.search))return;
+ try{localStorage.setItem('app.t','1');localStorage.removeItem('app.t')}catch(e){return}
+ var name={},main=[now];L.forEach(function(l){name[l[0]]=l[1]});
+ [window.appLangPhone,'he','en','ar','ru','fr','es'].forEach(function(c){if(name[c]&&main.indexOf(c)<0&&main.length<6)main.push(c)});
+ var ov=document.createElement('div'),back=document.activeElement;ov.className='updw langw';
+ ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="lngT"><h2 id="lngT">🌐 בחירת שפה</h2>'+'<p>תמיד אפשר לשנות את השפה בהגדרות ⚙</p>'+(now==='en'?'':'<small translate="no" lang="en" dir="ltr">Choose your language. You can always change it in Settings.</small>')+
+  '<div class="lg" translate="no">'+main.map(function(c){return '<button type="button" lang="'+c+'" data-l="'+c+'"'+(c===now?' class="y"':'')+'>'+name[c]+'</button>'}).join('')+'</div>'+
+  '<select aria-label="שפות נוספות"><option value="">שפות נוספות…</option>'+L.filter(function(l){return l[0]!=='auto'&&main.indexOf(l[0])<0}).map(function(l){return '<option translate="no" value="'+l[0]+'">'+l[1]+'</option>'}).join('')+'</select></div>';
+ function pick(c){if(c!==now){window.appSetLang(c);return}
+  try{localStorage.setItem('app.lang',c)}catch(e){}
+  var s=document.querySelector('.setlang');if(s)s.value=c;
+  window.appLangNew=false;ov.remove();document.removeEventListener('keydown',key,true);if(back&&back.focus)back.focus({preventScroll:true})}
+ function key(e){if(e.key==='Escape'){e.stopPropagation();pick(now)}else if(e.key==='Tab'){var f=ov.querySelectorAll('button,select'),a=document.activeElement,z=f[f.length-1];
+  if(!ov.contains(a)||a===(e.shiftKey?f[0]:z)){e.preventDefault();(e.shiftKey?z:f[0]).focus()}}}
+ ov.onclick=function(e){var b=e.target.closest('[data-l]');if(b)pick(b.getAttribute('data-l'))};
+ ov.querySelector('select').onchange=function(){if(this.value)pick(this.value)};
+ document.addEventListener('keydown',key,true);document.body.appendChild(ov);ov.querySelector('.y').focus({preventScroll:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',langWin);else langWin();
 
 /* ---------- "Software update" window ----------
    When the app is opened (first page of a visit, or back after 30 minutes away) and a newer version of the pages is published, a window offers it.
