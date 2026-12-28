@@ -246,7 +246,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='1.99';
+var VERSION='2.00';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -290,9 +290,9 @@ function settings(){
    apkNew=n;var ab=sh.querySelector('.setapp');if(ab)ab.textContent=n>mine?'📲 עדכון האפליקציה לגרסה '+n:'📲 האפליקציה מעודכנת ('+mine+')';
    if(n>mine){apkP.innerHTML='⚠️ יש גרסה חדשה של האפליקציה: '+n+' (אצלך '+(mine||'ישנה')+'). לחצו על "עדכון האפליקציה" למטה.';apkP.hidden=false}else apkP.hidden=true}).catch(function(){})}
  g.addEventListener('click',apkCheck);var apkNew=0;
- // update the app to the newest published version (18, 19, 20…): the app installs it itself, older apps download the file
+ // update the app to the newest published version (18, 19, 20…): app 32 and up opens the download in the browser, 19-31 install it themselves, older ones download the file
  var ab=sh.querySelector('.setapp');if(ab)ab.onclick=function(){var A=window.RadioTVApp;if(window.appWin){A.appUpdate();return}
-  if(A.appUpdate){msg.textContent='מוריד את הגרסה החדשה ומתקין… אם הטלפון שואל, אשרו את ההתקנה.';try{A.appUpdate()}catch(e){}}
+  if(A.appUpdate){msg.textContent=A.appVersion&&A.appVersion()>=32?'אם יש גרסה חדשה, הקובץ יירד בדפדפן. בסיום פתחו אותו ואשרו את ההתקנה.':'מוריד את הגרסה החדשה ומתקין… אם הטלפון שואל, אשרו את ההתקנה.';try{A.appUpdate()}catch(e){}}
   else{msg.textContent='מוריד את הקובץ. בסיום פתחו אותו ואשרו התקנה (כל ההגדרות נשמרות).';location.href=APK_URL+'?v='+(apkNew||Date.now())}};
  var pl=sh.querySelector('.setpl');if(pl){pl.querySelectorAll('input').forEach(function(r){r.checked=r.value===window.appPipLayout()});pl.onchange=function(e){try{localStorage.setItem('app.piplay',e.target.value)}catch(err){}pipLaySend()}}
  var bgl=sh.querySelector('.setbgl');if(bgl)bgl.addEventListener('toggle',function(){if(!bgl.open)return;var t='';try{t=RadioTVApp.bgLog()}catch(e){}bgl.querySelector('pre').textContent=t?t.split('\n').reverse().join('\n'):'עוד אין רישומים. אחרי שתצאו מהאפליקציה בזמן ניגון יופיע כאן מה קרה.'});
