@@ -89,6 +89,11 @@ h1 span{font-weight:400;color:var(--mute);font-size:17px;margin-inline-start:10p
 .fav{flex:none;width:44px;height:44px;border:0;background:transparent;border-radius:50%;color:var(--mute);display:grid;place-items:center}
 .fav svg{width:22px;height:22px}
 .fav[aria-pressed=true]{color:var(--acc)}
+.hd{flex:none;width:40px;height:48px;margin-inline:-8px -6px;padding:0;border:0;background:none;border-radius:10px;color:var(--mute);display:grid;place-items:center;
+ touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hd svg{width:22px;height:22px}
+.card.hold .hd{color:var(--acc)}
+.card.drag{z-index:5;border-color:var(--acc);box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:grabbing}
 .empty{color:var(--mute);padding:28px 4px}
 .inst{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--glow);color:var(--bg);border-radius:14px;padding:12px 16px;margin:-6px 0 18px}
 .inst p{margin:0;flex:1 1 200px;font-weight:500}
@@ -195,6 +200,9 @@ const EU=[
  {id:'ser',name:'Cadena SER',cc:'ES',country:'ספרד · חדשות',q:'Cadena SER',urls:[]},
  {id:'rtp',name:'Antena 1',cc:'PT',country:'פורטוגל',q:'Antena 1',urls:[]}
 ];
+/* the user's own order of the fixed lists (☰ on a station); a station added in a later version comes last. The favourites keep their order in radio.favs */
+const ORD={il:IL,us:US,eu:EU};let order={};
+try{order=JSON.parse(localStorage.getItem('radio.order'))||{};for(const k in ORD)if(Array.isArray(order[k])){const at=x=>{const i=order[k].indexOf(x.id);return i<0?1e6:i};ORD[k].sort((a,b)=>at(a)-at(b))}}catch(e){order={}}
 /* stations offered for the alarm clock (theme.js, on every page) */
 try{const fv=JSON.parse(localStorage.getItem('radio.favs')||'[]');const L=[...fv,...IL,...US,...EU].filter(x=>x&&x.urls&&x.urls.length).map(x=>({id:x.id,name:x.name,urls:x.urls}));localStorage.setItem('wake.st',JSON.stringify(L.filter((x,i)=>L.findIndex(y=>y.id===x.id)===i)))}catch(e){}
 const API=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://de2.api.radio-browser.info'];
@@ -208,6 +216,7 @@ let tab='il',results=[],cur=null,tries=[],tryIdx=0,stallT=null;
 const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
  load:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3a9 9 0 1 0 9 9"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg>',
+ grip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>',
  heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.6 5c2 0 3.6 1.1 4.4 2.6h2C13.8 6.1 15.4 5 17.4 5 20.7 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>',
  heartO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.3-8.8-8.6C2 8.4 4 5.5 6.8 5.5c1.9 0 3.4 1 4.2 2.5h2c.8-1.5 2.3-2.5 4.2-2.5 2.8 0 4.8 2.9 3.6 5.9C19 15.7 12 20 12 20z"/></svg>'};
 play.innerHTML=ICON.play;
@@ -217,7 +226,7 @@ const band=$('#band'),needle=$('#needle');
 function drawBand(){const W=band.clientWidth,H=band.clientHeight,x=f=>W-((f-87.5)/(108-87.5))*(W-40)-20;let s='';
  for(let f=88;f<=108;f+=.5){const big=f%2===0;s+=`<line x1="${x(f)}" x2="${x(f)}" y1="${H*.18}" y2="${H*.18+(big?18:9)}" stroke="#7fe0d0" stroke-opacity="${big?.8:.4}"/>`;
   if(big)s+=`<text x="${x(f)}" y="${H*.18+34}" fill="#cfeee8" font-size="13" text-anchor="middle">${f}</text>`}
- if(W>520)IL.filter(st=>st.fq).forEach((st,i)=>{s+=`<text x="${x(+st.fq)}" y="${H*.78+(i%2?14:0)}" fill="#ffd9d4" fill-opacity=".85" font-size="12" text-anchor="middle">${esc(st.name)}</text>`});
+ if(W>520)IL.filter(st=>st.fq).sort((a,b)=>a.fq-b.fq).forEach((st,i)=>{s+=`<text x="${x(+st.fq)}" y="${H*.78+(i%2?14:0)}" fill="#ffd9d4" fill-opacity=".85" font-size="12" text-anchor="middle">${esc(st.name)}</text>`});
  band.innerHTML=s;moveNeedle()}
 function moveNeedle(){const W=band.clientWidth,f=cur&&+cur.fq;needle.style.left=(f?W-((f-87.5)/20.5)*(W-40)-20:W/2)-1+'px';needle.style.opacity=f?1:.35}
 const ro=new ResizeObserver(drawBand);ro.observe(band);
@@ -229,17 +238,44 @@ function card(st,i){const on=cur&&cur.id===st.id;
  const sub=st.fq?`FM ${esc(st.fq)}`:esc([st.country,st.tags].filter(Boolean).join(' · ').slice(0,60));
  return `<div class="card${on?' on':''}"><button class="fq" data-i="${i}" aria-label="נגן ${esc(st.name)}" style="border:0;padding:0">${face}</button>
  <button class="t" data-i="${i}" style="border:0;background:none;text-align:start;padding:0"><b translate="no">${esc(st.name)}${on&&!au.paused?'<span class="eq"><i></i><i></i><i></i></span>':''}</b><small>${sub}</small></button>
- <button class="fav" data-f="${i}" aria-pressed="${isFav(st)}" aria-label="מועדף">${isFav(st)?ICON.heart:ICON.heartO}</button></div>`}
+ <button class="fav" data-f="${i}" aria-pressed="${isFav(st)}" aria-label="מועדף">${isFav(st)?ICON.heart:ICON.heartO}</button>${canSort()?`<button class="hd" data-h="${i}" aria-label="החזקה וגרירה לשינוי הסדר">${ICON.grip}</button>`:''}</div>`}
+const canSort=()=>(tab==='fav'||tab in ORD)&&list().length>1;
 function list(){return {il:IL,us:US,eu:EU,fav:favs,find:results,world:worldRes}[tab]}
-function render(msg){const L=list();$('#sform').hidden=tab!=='find';$('#wbar').hidden=tab!=='world';
+let dr=null; // the station being dragged
+function render(msg){if(dr){dr.late=true;return}const L=list();$('#sform').hidden=tab!=='find';$('#wbar').hidden=tab!=='world';
  if(msg){grid.innerHTML=`<p class="empty">${esc(msg)}</p>`;return}
  if(!L.length){grid.innerHTML=`<p class="empty">${tab==='world'?'בחרו מדינה מהרשימה או מהגלובוס כדי לראות את התחנות שלה.':tab==='fav'?'עוד אין מועדפים. לחצו על הלב ליד תחנה כדי לשמור אותה כאן.':'חפשו תחנה מכל העולם לפי שם, סגנון או מדינה.'}</p>`;return}
  grid.innerHTML=L.map(card).join('')}
-grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=list();
+grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.h!==undefined)return;const L=list();
  if(b.dataset.f!==undefined){const st=L[+b.dataset.f];favs=isFav(st)?favs.filter(f=>f.id!==st.id):[...favs,st];store.set('radio.favs',favs);render();return}
  const st=L[+b.dataset.i];if(cur&&cur.id===st.id)toggle();else tune(st)});
 document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;
  document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));render();if(tab==='find')$('#q').focus();if(tab==='world'&&!worldRes.length&&wsel)loadWorld()}));
+
+/* own order: hold the ☰ for a moment and drag the station (a quick touch does nothing, so scrolling stays easy); arrow keys work too */
+function saveOrder(L){if(tab==='fav'){favs=L;store.set('radio.favs',favs)}else{ORD[tab].splice(0,L.length,...L);order[tab]=L.map(s=>s.id);store.set('radio.order',order)}bgRep()}
+const mid=c=>({x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop+c.offsetHeight/2});
+// Only the other cards move in the page: taking out the dragged one would end the touch
+function putAt(c,to){const a=[...grid.children],i=a.indexOf(c);if(to>i)a.slice(i+1,to+1).forEach(x=>grid.insertBefore(x,c));else a.slice(to,i).reverse().forEach(x=>c.after(x))}
+function dragTo(){const c=dr.c,x=dr.x+scrollX-dr.gx,y=dr.y+scrollY-dr.gy,far=e=>{const m=mid(e);return Math.hypot(m.x-x,m.y-y)};
+ const a=[...grid.children],i=a.indexOf(c),was=far(c);let to=i,best=was;a.forEach((e,k)=>{const d=far(e);if(d<best){best=d;to=k}});
+ if(to!==i){putAt(c,to);if(far(c)>=was)putAt(c,i)}
+ const m=mid(c);c.style.transform=`translate(${x-m.x}px,${y-m.y}px)`}
+// near the edge of the screen the page scrolls along, only towards where the finger went
+function dragLoop(){if(!dr||!dr.on)return;const v=dr.y<90&&dr.y<dr.y0?dr.y-90:dr.y>innerHeight-110&&dr.y>dr.y0?dr.y-innerHeight+110:0;
+ if(v){const s=scrollY;scrollBy(0,Math.max(-14,Math.min(14,v/5)));if(scrollY!==s)dragTo()}
+ requestAnimationFrame(dragLoop)}
+grid.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h||dr||e.button>0)return;const c=h.closest('.card');
+ dr={c,L:list(),id:e.pointerId,x:e.clientX,y:e.clientY,y0:e.clientY,on:false,t:setTimeout(()=>{if(!dr)return;const m=mid(c);dr.gx=dr.x+scrollX-m.x;dr.gy=dr.y+scrollY-m.y;dr.on=true;c.classList.add('drag');if(navigator.vibrate)navigator.vibrate(15);dragLoop()},180)};
+ c.classList.add('hold');try{h.setPointerCapture(e.pointerId)}catch(x){}});
+grid.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;dr.x=e.clientX;dr.y=e.clientY;if(dr.on)dragTo()});
+const drop=e=>{if(!dr||e.pointerId!==dr.id)return;const {c,on,t,late,L}=dr;clearTimeout(t);c.classList.remove('hold','drag');c.style.transform='';
+ const ids=[...grid.querySelectorAll('[data-h]')].map(h=>+h.dataset.h);dr=null;
+ if(on&&L===list()&&ids.some((v,k)=>v!==k)){saveOrder(ids.map(i=>L[i]));render()}else if(on||late)render()};
+grid.addEventListener('pointerup',drop);grid.addEventListener('pointercancel',drop);
+grid.addEventListener('contextmenu',e=>{if(e.target.closest('[data-h]'))e.preventDefault()});
+grid.addEventListener('keydown',e=>{const h=e.target.closest('[data-h]'),d={ArrowUp:-1,ArrowDown:1}[e.key];if(!h||!d||dr)return;e.preventDefault();e.stopPropagation();
+ const L=[...list()],i=+h.dataset.h,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];saveOrder(L);render();grid.querySelector(`[data-h="${j}"]`).focus()});
 
 /* radio browser */
 async function rb(path){for(const h of API){try{const r=await fetch(h+path);if(r.ok)return await r.json()}catch{}}throw new Error('net')}
