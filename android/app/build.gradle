@@ -8,13 +8,13 @@ android {
         targetSdk 34
         versionCode 33
         versionName '33.0'
-        buildConfigField 'String', 'START', '"https://ravigdor1-hue.github.io/radio/"'
+        buildConfigField 'String', 'TEST_SITE', '""'
     }
     buildFeatures { buildConfig true }
     buildTypes {
         release { minifyEnabled false }
-        // only for the TV emulator test: opens the site that the test serves on its own computer
-        debug { buildConfigField 'String', 'START', '"http://10.0.2.2:8000/radio/"' }
+        // only for the TV emulator test: takes the site's files from the test's own computer
+        debug { buildConfigField 'String', 'TEST_SITE', '"http://10.0.2.2:8000"' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

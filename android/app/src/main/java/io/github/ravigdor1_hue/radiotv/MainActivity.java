@@ -44,7 +44,7 @@ import android.widget.FrameLayout;
 
 /** Opens the radio + TV web app and moves to a floating window when the user leaves while video plays. */
 public class MainActivity extends Activity {
-    private static final String START = BuildConfig.START;
+    private static final String START = "https://ravigdor1-hue.github.io/radio/";
     private WebView web;
     private FrameLayout root;
     private View fullView;
@@ -429,6 +429,12 @@ public class MainActivity extends Activity {
 
     /** Serves a handed-over file to the page (same origin, so the page can fetch it). */
     private WebResourceResponse serveFile(Uri url) {
+        if (!BuildConfig.TEST_SITE.isEmpty() && url != null && "ravigdor1-hue.github.io".equals(url.getHost()) && url.getPath() != null) try {  // the emulator test: the site's files come from the test itself
+            String p = url.getPath().endsWith("/") ? url.getPath() + "index.html" : url.getPath();
+            HttpURLConnection c = (HttpURLConnection) new URL(BuildConfig.TEST_SITE + p).openConnection();
+            String t = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".png") ? "image/png" : "application/json";
+            return new WebResourceResponse(t, t.startsWith("image") ? null : "utf-8", c.getInputStream());
+        } catch (Exception e) { return null; }
         if (url == null || !"ravigdor1-hue.github.io".equals(url.getHost()) || url.getPath() == null || !url.getPath().startsWith(FILE_PATH)) return null;
         String id = url.getPath().substring(FILE_PATH.length());
         Uri u = files.get(id);
