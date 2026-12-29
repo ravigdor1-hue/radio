@@ -106,7 +106,7 @@ let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
 const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
 
 // ---- subtitles ----
-// l = spoken language, s = languages of subtitles made by people; no s = not known, and then nothing is claimed
+// l = spoken language, s = languages of subtitles made by people; has = there are subtitles; nothing is claimed where it is not known
 const names=(()=>{try{return new Intl.DisplayNames(['he'],{type:'language'})}catch{return null}})(),lname=c=>{try{return names?names.of(c):c}catch{return c}};
 const silent=it=>(it.g||[]).includes('סרט אילם');
 const ccHas=x=>x.l==='he'||(x.s||[]).includes('he');
@@ -116,9 +116,9 @@ function cc(it){
   const L=it.eps||[it];
   if(L.every(x=>x.l==='he'))return{k:'he',c:'say',t:'דובר עברית'};
   if(L.every(ccHas))return{k:'he',t:'כתוביות: עברית'};
-  const any=L.filter(x=>x.s&&x.s.length),all=[...new Set(any.flatMap(x=>x.s))].sort((a,b)=>(b==='he')-(a==='he')||(b==='en')-(a==='en'));
-  if(any.length===L.length)return{k:'yes',t:'כתוביות: '+all.slice(0,2).map(lname).join(', ')+(all.length>2?' ועוד '+(all.length-2):''),all};
-  if(any.length)return{k:'some',c:'yes',t:'כתוביות בחלק מהפרקים',all};
+  const any=L.filter(x=>x.has||x.s&&x.s.length),all=[...new Set(any.flatMap(x=>x.s||[]))].sort((a,b)=>(b==='he')-(a==='he')||(b==='en')-(a==='en'));
+  if(any.length===L.length)return any.some(x=>!x.s)?{k:'yes',t:'יש כתוביות',all}:{k:'yes',t:'כתוביות: '+all.slice(0,2).map(lname).join(', ')+(all.length>2?' ועוד '+(all.length-2):''),all};
+  if(any.length&&L.every(x=>x.has||x.s))return{k:'some',c:'yes',t:'כתוביות בחלק מהפרקים',all};
   return L.every(x=>x.s)?{k:'no',t:'בלי כתוביות'}:{k:'',t:''}}
 const ccTag=it=>{const c=cc(it);return c.k?`<span class="cc ${c.c||c.k}${c.k==='he'?' he':''}">${esc(c.t)}</span>`:''};
 const CCF=[['','כל הסרטים והסדרות'],['he','בעברית'],['yes','עם כתוביות'],['no','בלי כתוביות']];

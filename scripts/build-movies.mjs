@@ -241,7 +241,7 @@ async function subtitles() {
   if (!KEY) return;
   const all = [...films.values(), ...[...shows.values()].flatMap(s => s.eps)].filter(e => e.yt && e.has && !(NOW - (e.sk || 0) < 60 * DAY)).sort((a, b) => (a.sk || 0) - (b.sk || 0));
   let n = 0;
-  for (const e of all.slice(0, 30)) {
+  for (const e of all.slice(0, +process.env.SUBS || 15)) {
     try { const j = await api('captions', { part: 'snippet', videoId: e.yt }); e.s = [...new Set((j.items || []).filter(i => i.snippet.trackKind !== 'asr' && !i.snippet.isDraft).map(i => lang(i.snippet.language)))].sort(); if (e.pic) e.s = [...new Set([...e.s, 'en'])].sort(); e.sk = NOW; n++; }
     catch (x) { console.log('subtitles: stopped, ' + x.message); break; }
   }
