@@ -44,7 +44,7 @@ import android.widget.FrameLayout;
 
 /** Opens the radio + TV web app and moves to a floating window when the user leaves while video plays. */
 public class MainActivity extends Activity {
-    private static final String START = "https://ravigdor1-hue.github.io/radio/";
+    private static final String START = BuildConfig.START;
     private WebView web;
     private FrameLayout root;
     private View fullView;
@@ -93,6 +93,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private volatile boolean folderNext = false;
     private volatile String folderInfo = "";
+    /** On a TV box (or any TV with Android) the app opens its own screen, box/, which is driven only by the remote. */
+    private boolean tv = false, touched = false, tvAsked = false;
     private static final int REQ_FILES = 41, REQ_TREE = 42;
 
     private void toPage(JSONObject o) {
@@ -113,6 +115,9 @@ public class MainActivity extends Activity {
         /** Shows ⏸ or ▶ on the floating window's middle button. */
         @JavascriptInterface public void pipPaused(boolean p) { if (pipPausedNow != p) { pipPausedNow = p; updatePipParams(); } }
         @JavascriptInterface public boolean isApp() { return true; }
+        /** The TV screen's "exit", and its setting that goes back to the phone's screens (and from there the other way). */
+        @JavascriptInterface public void appExit() { runOnUiThread(() -> finishAndRemoveTask()); }
+        @JavascriptInterface public void setTvMode(boolean on) { runOnUiThread(() -> switchTv(on)); }
         /** Settings button "update the app": opens the newest published version in the browser for download. */
         @JavascriptInterface public void appUpdate() { new Thread(() -> checkUpdate(true)).start(); }
         /** What the page plays now ({url,title,sub,kind,item} as JSON, "" when nothing), for sound in the background. */
@@ -230,6 +235,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        tv = isTv();
         dlna = new Dlna(this);
         songs = new Songs(this);
         bt = new Bt(this, o -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.dispatchEvent(new CustomEvent('appbt',{detail:" + o.toString() + "}))", null); }));
@@ -247,6 +253,7 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setUserAgentString(s.getUserAgentString() + " RadioTVApp/4");
         web.addJavascriptInterface(new Bridge(), "RadioTVApp");
+        if (tv) { s.setTextZoom(100); web.setBackgroundColor(Color.BLACK); }
         if (Build.VERSION.SDK_INT >= 24) {
             ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
                 @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return serveFile(r.getUrl()); }
@@ -254,6 +261,12 @@ public class MainActivity extends Activity {
         }
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serveFile(r.getUrl()); }
+            // a box that is switched on before its network is ready: say so and try again, instead of the browser's error page
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (!tv || !r.isForMainFrame()) return;
+                v.loadDataWithBaseURL(null, "<body dir=rtl style='margin:0;background:#0b0c10;color:#f6f3ee;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center'><div><h1>אין חיבור לאינטרנט</h1><p style='font-size:20px'>מרכז המדיה ייפתח לבד כשהחיבור יחזור.</p></div>", "text/html", "utf-8", null);
+                sleepH.postDelayed(() -> { if (tv && !isFinishing()) web.loadUrl(START + "box/"); }, 5000);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("ravigdor1-hue.github.io".equals(u.getHost())) return false;
@@ -294,6 +307,7 @@ public class MainActivity extends Activity {
         Uri data = getIntent().getData();
         boolean opened = takeFiles(getIntent());
         if (opened) web.loadUrl(START + "player/?open=1");
+        else if (tv && data == null) web.loadUrl(START + "box/");
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
@@ -322,6 +336,14 @@ public class MainActivity extends Activity {
             long mine = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode() : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
             if (j.optLong("versionCode") <= mine) { if (now) runOnUiThread(() -> Toast.makeText(this, "האפליקציה כבר בגרסה האחרונה (" + mine + ")", Toast.LENGTH_LONG).show()); return; }
             String url = j.getString("url"), notes = j.optString("notes", "");
+            if (tv) {  // TV boxes have no browser to download with, so only say how, and once for each version
+                SharedPreferences sp = getSharedPreferences("tv", MODE_PRIVATE);
+                if (sp.getLong("told", 0) >= j.optLong("versionCode")) return;
+                sp.edit().putLong("told", j.optLong("versionCode")).apply();
+                runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setTitle("יש גרסה חדשה של מרכז המדיה")
+                    .setMessage((notes.isEmpty() ? "" : notes + "\n\n") + "כדי לעדכן, פתחו את האפליקציה Downloader והקלידו:\nravigdor1-hue.github.io/tv\n\nהמועדפים וההגדרות נשמרים.").setPositiveButton("הבנתי", null).show(); });
+                return;
+            }
             if (now) { openUpdate(url); return; }
             runOnUiThread(() -> {
                 if (isFinishing()) return;
@@ -500,6 +522,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         shown = true;
+        if (tv && web != null) web.evaluateJavascript("window.boxShow&&boxShow()", null);
         if (BgPlay.keeping) BgPlay.unkeep();
         if (BgPlay.peek() != null && web != null) web.evaluateJavascript("window.appBgIn&&appBgIn()", null);
         else if (!bgNow.isEmpty()) BgPlay.ready(this, bgNow);
@@ -507,6 +530,7 @@ public class MainActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         shown = false;
+        if (tv) web.evaluateJavascript("window.boxHide&&boxHide()", null);  // on a TV the Home button ends the sound
         bgIdle.removeCallbacksAndMessages(null);
         if (isChangingConfigurations()) return;
         // closing the floating window (✕) also goes on as sound only in the background, like closing the app
@@ -525,11 +549,84 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    // ---- TV boxes ----
+    private boolean isTv() {
+        int m = getSharedPreferences("tv", MODE_PRIVATE).getInt("mode", -1);
+        if (m >= 0) return m == 1;
+        android.app.UiModeManager u = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+        android.content.pm.PackageManager p = getPackageManager();
+        return (u != null && u.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) || p.hasSystemFeature("android.software.leanback") || p.hasSystemFeature("android.hardware.type.television");
+    }
+
+    private void switchTv(boolean on) {
+        getSharedPreferences("tv", MODE_PRIVATE).edit().putInt("mode", on ? 1 : 0).apply();
+        tv = on; web.getSettings().setTextZoom(on ? 100 : Math.round(getResources().getConfiguration().fontScale * 100));
+        web.loadUrl(on ? START + "box/" : START);
+    }
+
+    private static String keyName(int c) {
+        if (c >= android.view.KeyEvent.KEYCODE_0 && c <= android.view.KeyEvent.KEYCODE_9) return "d" + (c - android.view.KeyEvent.KEYCODE_0);
+        if (c >= android.view.KeyEvent.KEYCODE_NUMPAD_0 && c <= android.view.KeyEvent.KEYCODE_NUMPAD_9) return "d" + (c - android.view.KeyEvent.KEYCODE_NUMPAD_0);
+        switch (c) {
+            case android.view.KeyEvent.KEYCODE_DPAD_UP: return "up";
+            case android.view.KeyEvent.KEYCODE_DPAD_DOWN: return "down";
+            case android.view.KeyEvent.KEYCODE_DPAD_LEFT: return "left";
+            case android.view.KeyEvent.KEYCODE_DPAD_RIGHT: return "right";
+            case android.view.KeyEvent.KEYCODE_DPAD_CENTER: case android.view.KeyEvent.KEYCODE_ENTER: case android.view.KeyEvent.KEYCODE_NUMPAD_ENTER: case android.view.KeyEvent.KEYCODE_BUTTON_A: return "ok";
+            case android.view.KeyEvent.KEYCODE_BACK: case android.view.KeyEvent.KEYCODE_ESCAPE: case android.view.KeyEvent.KEYCODE_BUTTON_B: return "back";
+            case android.view.KeyEvent.KEYCODE_MENU: return "menu";
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case android.view.KeyEvent.KEYCODE_HEADSETHOOK: return "toggle";
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY: return "playonly";
+            case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE: return "pause";
+            case android.view.KeyEvent.KEYCODE_MEDIA_STOP: return "stop";
+            case android.view.KeyEvent.KEYCODE_MEDIA_NEXT: return "next";
+            case android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS: return "prev";
+            case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: return "ff";
+            case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: return "rw";
+            case android.view.KeyEvent.KEYCODE_CHANNEL_UP: case android.view.KeyEvent.KEYCODE_PAGE_UP: return "chup";
+            case android.view.KeyEvent.KEYCODE_CHANNEL_DOWN: case android.view.KeyEvent.KEYCODE_PAGE_DOWN: return "chdown";
+            case android.view.KeyEvent.KEYCODE_GUIDE: return "guide";
+            case android.view.KeyEvent.KEYCODE_SEARCH: return "search";
+            case android.view.KeyEvent.KEYCODE_INFO: return "info";
+            default: return null;
+        }
+    }
+
+    /** The remote's keys go straight to the TV screen's own code, whatever has the focus in the page (a YouTube frame, for example). */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        String k = keyName(e.getKeyCode());
+        if (k == null || web == null) return super.dispatchKeyEvent(e);
+        if (!tv) { askTv(e); return super.dispatchKeyEvent(e); }
+        String u = web.getUrl();
+        if (u == null || !u.contains("/radio/box/")) return super.dispatchKeyEvent(e);
+        boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+        if (!down && e.getAction() != android.view.KeyEvent.ACTION_UP) return true;
+        web.evaluateJavascript("window.boxKey?(boxKey('" + k + "'," + down + "," + (e.getRepeatCount() > 0) + "),1):0",
+            r -> { if (!"1".equals(r) && down && "back".equals(k)) finish(); });  // the page has not loaded: back still leaves
+        return true;
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { touched = true; return super.dispatchTouchEvent(e); }
+
+    /** Some cheap boxes say they are a tablet. Arrows from a remote, with no touch before them, give them away: ask once. */
+    private void askTv(android.view.KeyEvent e) {
+        int c = e.getKeyCode();
+        if (touched || tvAsked || c < android.view.KeyEvent.KEYCODE_DPAD_UP || c > android.view.KeyEvent.KEYCODE_DPAD_CENTER) return;
+        android.view.InputDevice d = e.getDevice();
+        if (d != null && d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC && !d.isVirtual() && getResources().getConfiguration().keyboard == Configuration.KEYBOARD_QWERTY) return;
+        SharedPreferences sp = getSharedPreferences("tv", MODE_PRIVATE);
+        tvAsked = true;
+        if (sp.contains("mode")) return;
+        new AlertDialog.Builder(this).setTitle("משתמשים בשלט?").setMessage("יש למרכז המדיה מסך שמתאים לטלוויזיה ולשלט.")
+            .setPositiveButton("מעבר למסך הטלוויזיה", (a, w) -> switchTv(true))
+            .setNegativeButton("להישאר כאן", (a, w) -> sp.edit().putInt("mode", 0).apply()).show();
+    }
+
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override public void onBackPressed() {
         if (fullView != null) { exitFull(); return; }
-        if (web.canGoBack()) { web.goBack(); return; }
+        if (!tv && web.canGoBack()) { web.goBack(); return; }
         super.onBackPressed();
     }
 

@@ -6,10 +6,16 @@ android {
         applicationId 'io.github.ravigdor1_hue.radiotv'
         minSdk 26
         targetSdk 34
-        versionCode 32
-        versionName '32.0'
+        versionCode 33
+        versionName '33.0'
+        buildConfigField 'String', 'START', '"https://ravigdor1-hue.github.io/radio/"'
     }
-    buildTypes { release { minifyEnabled false } }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release { minifyEnabled false }
+        // only for the TV emulator test: opens the site that the test serves on its own computer
+        debug { buildConfigField 'String', 'START', '"http://10.0.2.2:8000/radio/"' }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
