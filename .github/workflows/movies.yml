@@ -8,7 +8,7 @@ on:
     inputs:
       subs:
         description: How many videos to ask YouTube about subtitles (50 quota units each)
-        default: '15'
+        default: '10'
 
 permissions:
   contents: write
