@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private View fullView;
+    private boolean pageFull = false, hideNav = false;
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
     private volatile boolean pipPausedNow = false;
@@ -195,6 +196,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void btPick(String addr, String name) { runOnUiThread(() -> bt.pick(addr, name)); }
         @JavascriptInterface public void btForget() { runOnUiThread(bt::forget); }
         @JavascriptInterface public void btConnect() { runOnUiThread(bt::connect); }
+        /** The page fills the window with the picture (the phone was turned sideways): hide the phone's bars too. A page's own request for full screen is refused without a touch. nav = hide the back/home buttons as well. */
+        @JavascriptInterface public void fullBars(boolean on, boolean nav) { runOnUiThread(() -> { pageFull = on; hideNav = nav; hideBars(pageFull || fullView != null); }); }
         /** The phone's media volume in percent, for the volume swipe on the playing screen. */
         @JavascriptInterface public int volGet() {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -260,6 +263,8 @@ public class MainActivity extends Activity {
             });
         }
         web.setWebViewClient(new WebViewClient() {
+            // another page: it asks again if it needs the whole screen
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { if (pageFull) { pageFull = false; hideBars(fullView != null); } }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serveFile(r.getUrl()); }
             // a box that is switched on before its network is ready: say so and try again, instead of the browser's error page
             @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
@@ -460,18 +465,26 @@ public class MainActivity extends Activity {
         web.setVisibility(View.VISIBLE);
         if (fullCallback != null) fullCallback.onCustomViewHidden();
         fullCallback = null;
-        hideBars(false);
+        hideBars(pageFull);
     }
 
     private void hideBars(boolean hide) {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
-            // full screen hides only the status bar: the phone's bottom navigation bar always stays
-            if (hide) { c.hide(WindowInsets.Type.statusBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
-            else c.show(WindowInsets.Type.statusBars());
+            // full screen hides the status bar; the phone's navigation buttons stay unless the page asks for them to go
+            if (hide) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.statusBars());
+                if (hideNav) c.hide(WindowInsets.Type.navigationBars()); else c.show(WindowInsets.Type.navigationBars());
+            } else c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(hide ? View.SYSTEM_UI_FLAG_FULLSCREEN : 0);
+            getWindow().getDecorView().setSystemUiVisibility(!hide ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | (hideNav ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0));
+        }
+        if (Build.VERSION.SDK_INT >= 28) {  // use the strip beside the camera hole too
+            android.view.WindowManager.LayoutParams a = getWindow().getAttributes();
+            a.layoutInDisplayCutoutMode = hide ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(a);
         }
     }
 
