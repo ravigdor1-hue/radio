@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private View fullView;
-    private boolean pageFull = false, hideNav = false;
+    private boolean pageFull = false, hideNav = false, wide = false;
     private WebChromeClient.CustomViewCallback fullCallback;
     private volatile boolean videoPlaying = false;
     private volatile boolean pipPausedNow = false;
@@ -248,6 +248,10 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, in) -> {
+            if (wide) { android.graphics.Insets n = in.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.ime()); v.setPadding(n.left, n.top, n.right, n.bottom); }
+            return v.onApplyWindowInsets(in);
+        });
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -481,10 +485,15 @@ public class MainActivity extends Activity {
         } else {
             getWindow().getDecorView().setSystemUiVisibility(!hide ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | (hideNav ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0));
         }
-        if (Build.VERSION.SDK_INT >= 28) {  // use the strip beside the camera hole too
+        if (Build.VERSION.SDK_INT >= 30) {  // the picture also uses the strip beside the camera hole; only the buttons, while they show, keep their place
+            wide = hide;
             android.view.WindowManager.LayoutParams a = getWindow().getAttributes();
             a.layoutInDisplayCutoutMode = hide ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
             getWindow().setAttributes(a);
+            getWindow().setDecorFitsSystemWindows(!hide);
+            root.setBackgroundColor(hide ? Color.BLACK : Color.TRANSPARENT);
+            if (!hide) root.setPadding(0, 0, 0, 0);
+            root.requestApplyInsets();
         }
     }
 
