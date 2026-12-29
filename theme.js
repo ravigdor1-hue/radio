@@ -107,12 +107,14 @@ css+=`
 .updw>div{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-top:6px solid var(--acc);border-radius:16px;width:100%;max-width:400px;max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 18px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font:16px/1.4 Rubik,system-ui,sans-serif}
 .updw h2{margin:0;font-size:22px;font-weight:700}.updw p{margin:0}.updw small{font-size:13px;color:var(--mute);line-height:1.35}
 .updw button{flex:none;border-radius:12px;font:600 16px/1.2 Rubik,system-ui,sans-serif;padding:12px;min-height:48px;cursor:pointer;background:transparent;color:inherit;border:2px solid var(--mute)}
+.updw h3{margin:4px 0 -6px;font-size:16px;font-weight:600;text-align:start}.updn{margin:0;padding:0;padding-inline-start:1.5em;text-align:start;font-size:15px;line-height:1.4}.updn li{margin:0 0 6px;overflow-wrap:anywhere}.updw .updn{flex:0 1 auto;min-height:96px;max-height:34vh;overflow:auto}
+.setn summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.setn b{display:block;margin:8px 0 4px}
 .updw .y{background:var(--acc);color:var(--on-acc,#fff);border:0;font-size:18px;font-weight:700;padding:15px;min-height:54px}.updw button:disabled{opacity:.6}
 .langw .lg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.langw .lg button{font-size:18px;min-height:54px}
 .langw select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:0 12px}
 html.bigt .langw .lg{grid-template-columns:1fr}html.bigt .langw .lg button{font-size:calc(17px*var(--c5))}
 html.bigt .updw{padding:12px}html.bigt .updw>div{padding:16px 14px}
-html.bigt .updw h2{font-size:calc(22px*var(--c5))}html.bigt .updw>div,html.bigt .updw button{font-size:calc(16px*var(--c5))}html.bigt .updw .y{font-size:calc(18px*var(--c5))}html.bigt .updw small{font-size:calc(13px*var(--c5))}`;
+html.bigt .updw h3{font-size:calc(16px*var(--c5))}html.bigt .updw .updn{font-size:calc(15px*var(--c5))}html.bigt .updw h2{font-size:calc(22px*var(--c5))}html.bigt .updw>div,html.bigt .updw button{font-size:calc(16px*var(--c5))}html.bigt .updw .y{font-size:calc(18px*var(--c5))}html.bigt .updw small{font-size:calc(13px*var(--c5))}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 function apply(id){
  if(id)root.setAttribute('data-app-theme',id);else root.removeAttribute('data-app-theme');
@@ -251,7 +253,8 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 // after the list of levels arrives: jump to the best one (still drops down by itself if the connection can't keep up)
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
-var VERSION='2.04';
+// With every new VERSION add its line to news.json: what is new, in plain Hebrew, for the update window.
+var VERSION='2.05';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -513,9 +516,14 @@ function updBusy(first){var d=document,A=window.RadioTVApp;
  var t=d.activeElement;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.type!=='range')return true;
  // a page that starts playing by itself on opening is fine: the window doesn't stop it. Something the user already touched is not
  return updPlaying()&&!(first&&!(navigator.userActivation&&navigator.userActivation.hasBeenActive))}
-function updWin(){var ov=document.createElement('div'),back=document.activeElement;ov.className='updw';
- ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT">🔄 עדכון תוכנה</h2><p>יש גרסה חדשה לאפליקציה. לעדכן עכשיו?</p><button type="button" class="y">עדכן עכשיו</button><button type="button" class="l">מאוחר יותר</button><small aria-live="polite">אם תבחר "מאוחר יותר", הגרסה החדשה תיכנס לבד בפעם הבאה שהאפליקציה תיפתח מחדש.</small></div>';
+// what is new, from news.json: {version: [lines]}. Resolves with the lines of the versions pick(version) accepts, newest first
+function updNews(pick){return Promise.race([fetch(SRC.split('?')[0].replace(/theme\.js$/,'news.json')+'?fresh=1',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}),new Promise(function(y,n){setTimeout(n,4000)})])
+ .then(function(j){return Object.keys(j).filter(pick).sort(function(a,b){return verGt(a,b)?-1:1}).map(function(v){return {v:v,t:[].concat(j[v])}})})}
+function newsList(ts){var u=document.createElement('ul');u.className='updn';ts.forEach(function(t){var li=document.createElement('li');li.textContent=t;u.appendChild(li)});return u}
+function updWin(news){var ov=document.createElement('div'),back=document.activeElement;ov.className='updw';
+ ov.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT">🔄 עדכון תוכנה</h2><p>יש גרסה חדשה לאפליקציה. לעדכן עכשיו?</p><h3>✨ מה חדש</h3><button type="button" class="y">עדכן עכשיו</button><button type="button" class="l">מאוחר יותר</button><small aria-live="polite">אם תבחר "מאוחר יותר", הגרסה החדשה תיכנס לבד בפעם הבאה שהאפליקציה תיפתח מחדש.</small></div>';
  var y=ov.querySelector('.y'),l=ov.querySelector('.l'),n=ov.querySelector('small');
+ y.parentNode.insertBefore(newsList(news.length?news:['שיפורים ותיקונים קטנים.']),y);
  function close(){ov.remove();document.removeEventListener('keydown',key,true);if(back&&back.focus)back.focus({preventScroll:true})}
  function key(e){if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===y?l:y).focus()}}
  l.onclick=close;y.onclick=function(){y.disabled=l.disabled=true;y.textContent='מעדכן…';
@@ -525,9 +533,16 @@ function updCheck(open,first){updLatest().then(function(v){if(!verGt(v,VERSION))
   if(!open||ses('upd.tried')===v||document.querySelector('.updw'))return; // already tried and the old one came back: no window again, so no loop
   // the Android app is about to offer its own new version: one window at a time
   var A=window.RadioTVApp,app=A&&!window.appWin&&A.appVersion?fetch('https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return +j.versionCode>A.appVersion()}).catch(function(){return false}):Promise.resolve(false);
-  return app.then(function(own){if(!own&&!updBusy(first))updWin()})}).catch(function(){})}
+  if(updBusy(first))return;
+  // everything added since the version on this phone, also when some versions were skipped
+  var news=updNews(function(n){return verGt(n,VERSION)&&!verGt(n,v)}).then(function(a){return a.reduce(function(o,x){return o.concat(x.t)},[])}).catch(function(){return []});
+  return Promise.all([app,news]).then(function(r){if(!r[0]&&!updBusy(first)&&!document.querySelector('.updw'))updWin(r[1])})}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(document.hidden){updAway=Date.now();return}if(updAway&&Date.now()-updAway>=UPD_AWAY)setTimeout(function(){updCheck(true,false)},1000)});
-function updStart(){var first=!ses('upd.seen');ses('upd.seen','1');updCheck(first,true)}
+// settings: the same list for the version that is running and the ones before it, for whoever chose "later"
+function newsSec(){var m=document.querySelector('.setsh .setm');if(!m)return;var d=document.createElement('details');d.className='setn';d.innerHTML='<summary>✨ מה חדש</summary><div></div>';m.parentNode.insertBefore(d,m.nextSibling);
+ d.addEventListener('toggle',function(){var b=d.lastChild;if(!d.open||b.firstChild&&!b.dataset.err)return;delete b.dataset.err;b.textContent='טוען…';
+  updNews(function(){return true}).then(function(a){b.textContent='';a.slice(0,10).forEach(function(x){var h=document.createElement('b');h.textContent='גרסה '+x.v;b.appendChild(h);b.appendChild(newsList(x.t))})}).catch(function(){b.dataset.err=1;b.textContent='אין חיבור לאינטרנט כרגע.'})})}
+function updStart(){newsSec();var first=!ses('upd.seen');ses('upd.seen','1');updCheck(first,true)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',updStart);else updStart();
 })();
 /* The service that counts users and passes feedback on (repo media-center-alerts). */
