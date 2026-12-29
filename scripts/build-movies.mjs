@@ -72,7 +72,7 @@ const CHANNELS = [
   { id: 'UCW39zufHfsuGgpLviKh297Q', name: 'DW Documentary', film: t => /\| DW Documentary$/.test(t) ? seg(t)[0] : '', genre: 'תיעודי' },
   { id: 'UCVVXDVee0JZ2dlPYtpdTZVg', name: 'FilmRise Television', series: [['PLOMosUataP8I', 'Continuum', 'מדע בדיוני'], ['PLZOIWIVQLyuE', 'Father Brown', 'פשע'], ['PLtbMv4lXX2mtDdgqnRuZWB1WFU4bz7_Nr', 'Z Nation · עונה 1', 'אימה'],
     ['PLtbMv4lXX2mtpoTAcD1wQqkkoI3L7WRPs', 'Z Nation · עונה 2', 'אימה'], ['PLtbMv4lXX2mtYjjnWj05kO5ebgqa48UKO', 'Z Nation · עונה 3', 'אימה'], ['PLtbMv4lXX2msoFDGmaJPWwhzRwZ2kxvVw', 'Z Nation · עונה 4', 'אימה'],
-    ['PLfpTDN10MR5w', 'Z Nation · עונה 5', 'אימה'], ['PLNpqxvT-r1uA', 'The Adventures of Flash Gordon', 'אנימציה'], ['PLUEhk87ZNNDc', 'Classic Popeye', 'אנימציה'], ['PLIS0gxNgFRXg', 'PSI Factor', 'מדע בדיוני'],
+    ['PLfpTDN10MR5w', 'Z Nation · עונה 5', 'אימה'], ['PLNpqxvT-r1uA', 'The Adventures of Flash Gordon', 'אנימציה'], ['PLUEhk87ZNNDc', 'Classic Popeye', 'אנימציה', true], ['PLIS0gxNgFRXg', 'PSI Factor', 'מדע בדיוני'],
     ['PLUuKptZgARdU', 'Ghosting', 'תיעודי'], ['PLXtsaav09kxI', 'Days That Shocked the World', 'תיעודי'], ['PLT9Je24w7ubk', 'History Unsolved', 'תיעודי'], ['PLtbMv4lXX2mvXjCUmB8bTjcTNds_LthBa', 'The Kids in the Hall', 'קומדיה'],
     ['PLtbMv4lXX2mvEdGWzIcdsZaeF5F7BlNCA', 'Petticoat Junction', 'קומדיה']] },
   { id: 'UCKqFqiCe1dCUxRe0_YNZ6gg', name: 'כאן 11', kan: true, genre: 'ישראלי',
@@ -97,15 +97,15 @@ async function feed(kind, id) {
     do {
       const j = await api('playlistItems', { part: 'snippet,contentDetails', maxResults: 50, playlistId: kind === 'channel_id' ? 'UU' + id.slice(2) : id, ...(page && { pageToken: page }) });
       for (const x of j.items || []) if (x.contentDetails?.videoPublishedAt) out.push({ yt: x.contentDetails.videoId, ch: x.snippet.videoOwnerChannelId, t: x.snippet.title, d: x.snippet.description || '', a: Math.floor(Date.parse(x.contentDetails.videoPublishedAt) / 1000) });
-      page = kind === 'playlist_id' && out.length < 300 ? j.nextPageToken : '';
-    } while (page);
-    feedsOk++; out.whole = true;
-    return out.filter(v => v.a <= NOW);
+      page = kind === 'playlist_id' ? j.nextPageToken : '';
+    } while (page && out.length < 1000);
+    feedsOk++;
+    const L = out.filter(v => v.a <= NOW); L.whole = kind === 'playlist_id' && !page; return L;
   } catch (e) { warn.push(e.message); return rss(kind, id); }
 }
 async function rss(kind, id) {
   if (feedsBad >= 6 && !feedsOk) { feedsBad++; throw new Error(`feed ${id}: skipped, YouTube is down`); }
-  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`).catch(() => null);
+  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`, {}, 2).catch(() => null);
   if (!r?.ok) { feedsBad++; throw new Error(`feed ${id}: ${r ? r.status : 'no answer'}`); }
   feedsOk++;
   const out = (await r.text()).split('<entry>').slice(1).map(e => ({
@@ -116,7 +116,7 @@ async function rss(kind, id) {
 }
 const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const about = d => { const p = d.split(/\n\s*\n/).map(s => s.trim()).find(s => s.length > 80 && !/https?:|subscribe|licen[sc]ed|\n.*\n/i.test(s)); return p ? p.slice(0, 400) : ''; };
-const nice = n => { n = tidy(n.replace(/\((?:HD|4K|full hd)[^)]*\)|\bfull movie\b/ig, '')); return n === n.toUpperCase() && /[A-Z]/.test(n) ? n.toLowerCase().replace(/(^|[\s(-])[a-z]/g, c => c.toUpperCase()) : n; };
+const nice = n => { n = tidy(n.replace(/^(.+), (the|an?)$/i, '$2 $1').replace(/^(the|an?) /, m => m[0].toUpperCase() + m.slice(1)).replace(/\((?:HD|4K|full hd)[^)]*\)|\bfull movie\b/ig, '')); return n === n.toUpperCase() && /[A-Z]/.test(n) ? n.toLowerCase().replace(/(^|[\s(-])[a-z]/g, c => c.toUpperCase()) : n; };
 
 let feedsOk = 0, feedsBad = 0;
 const films = new Map(), shows = new Map(), warn = [];
@@ -154,9 +154,9 @@ async function youtube() {
       for (const v of own) addFilm(v, c);
       if (first || new Date().getUTCDay() === 0) await pool(c.lists || [], 3, async l => { for (const v of await feed('playlist_id', l).catch(e => (warn.push(e.message), []))) addFilm(v, c); });
     }
-    await pool(c.series || [], 3, async ([l, name, genre]) => {
+    await pool(c.series || [], 3, async ([l, name, genre, start]) => { // start: known to be listed here from its first episode
       const L = await feed('playlist_id', l).catch(e => (warn.push(name + ': ' + e.message), []));
-      if (L.length) whole.set(sid(c, name), !!L.whole);
+      if (L.length) whole.set(sid(c, name), !!(L.whole || start));
       for (const v of L)
         if (v.ch === c.id && !NOTEP.test(v.t)) addEp(c, name, genre, v, epLabel(c, name, v.t));
     });
@@ -240,23 +240,28 @@ async function israel() {
     }
   }
   for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
-  for (const s of shows.values()) s.eps = s.eps.filter(e => !bad.has(e.yt));
+  for (const s of shows.values()) {
+    // the first episode, or most of them, can't be watched here: the series waits with the incomplete ones
+    const first = s.eps.reduce((a, b) => !a || b.a < a.a ? b : a, null), n = s.eps.filter(e => bad.has(e.yt)).length;
+    s.x = first && (bad.has(first.yt) || n * 2 > s.eps.length) || undefined;
+    s.eps = s.eps.filter(e => !bad.has(e.yt));
+  }
   console.log('Israel check:', all.length, 'videos, dropped', why);
 }
 
 await youtube();
 await archive().catch(e => warn.push(e.message));
 await check();
-await israel().catch(e => warn.push(e.message));
+await israel(); // if this fails the run fails and the old list stays, so blocked videos don't come back
 
-const num = n => +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
+const num = n => /פרק (הבכורה|ראשון)/.test(n) ? 1 : +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
   s.eps.sort((a, b) => (num(a.n) && num(b.n) ? num(a.n) - num(b.n) : 0) || a.a - b.a);
   const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt);
-  // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read
-  if (whole.has(s.id)) s.w = whole.get(s.id) || undefined; else if (s.w === undefined && s.eps.length < 15) s.w = true;
+  // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read once (later episodes are added to it)
+  if (whole.get(s.id)) s.w = true; else if (whole.has(s.id)) s.w ||= s.eps.length < 15 || undefined; else if (s.w === undefined && s.eps.length < 15) s.w = true;
   const N = s.eps.map(e => num(e.n)).filter(Boolean);
-  s.ok = N.length * 2 >= s.eps.length ? Math.min(...N) === 1 : !!s.w;
+  s.ok = !s.x && (N.length * 2 >= s.eps.length ? Math.min(...N) === 1 : !!s.w);
   return s;
 });
 const hidden = series.filter(s => !s.ok), shown = series.filter(s => s.ok);
