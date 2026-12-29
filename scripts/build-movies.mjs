@@ -105,7 +105,7 @@ async function feed(kind, id) {
 }
 async function rss(kind, id) {
   if (feedsBad >= 6 && !feedsOk) { feedsBad++; throw new Error(`feed ${id}: skipped, YouTube is down`); }
-  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`).catch(() => null);
+  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`, {}, 2).catch(() => null);
   if (!r?.ok) { feedsBad++; throw new Error(`feed ${id}: ${r ? r.status : 'no answer'}`); }
   feedsOk++;
   const out = (await r.text()).split('<entry>').slice(1).map(e => ({
@@ -253,8 +253,8 @@ const num = n => +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episod
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
   s.eps.sort((a, b) => (num(a.n) && num(b.n) ? num(a.n) - num(b.n) : 0) || a.a - b.a);
   const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt);
-  // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read
-  if (whole.has(s.id)) s.w = whole.get(s.id) || undefined; else if (s.w === undefined && s.eps.length < 15) s.w = true;
+  // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read once (later episodes are added to it)
+  if (whole.get(s.id)) s.w = true; else if (whole.has(s.id)) s.w ||= s.eps.length < 15 || undefined; else if (s.w === undefined && s.eps.length < 15) s.w = true;
   const N = s.eps.map(e => num(e.n)).filter(Boolean);
   s.ok = N.length * 2 >= s.eps.length ? Math.min(...N) === 1 : !!s.w;
   return s;
