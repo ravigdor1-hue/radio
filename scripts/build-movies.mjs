@@ -20,6 +20,7 @@ const NOW = Math.floor(Date.now() / 1000), DAY = 86400;
 const KEEP_FILMS = 900, RECHECK = 14 * DAY;
 
 const old = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : { items: [] };
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()), used = old.q?.d === today ? old.q.n : 0;
 const first = !old.items.length;
 
 async function get(url, opt = {}, tries = 3) {
@@ -84,9 +85,20 @@ const CHANNELS = [
 ];
 
 const KEY = process.env.YT_KEY || '';
+// The key's 10,000 units a day are shared with the app's other lists. What this list used today is kept in movies.json (q),
+// and questions about subtitles stop at 5,500. The day starts at midnight in California, as YouTube counts it.
+const DAY_MAX = 5500;
+let units = 0;
 async function api(path, params) {
+  units += path === 'captions' ? 50 : 1;
   const r = await get(`https://www.googleapis.com/youtube/v3/${path}?` + new URLSearchParams(params), { headers: { 'X-Goog-Api-Key': KEY } });
-  if (!r.ok) throw new Error(`YouTube API ${path}: ${r.status}`);
+  if (!r.ok) {
+    if (/quotaExceeded|dailyLimitExceeded/.test(await r.text().catch(() => '')) && path !== 'captions') {
+      // nothing is written: films, series and subtitle marks stay exactly as they are until a later run
+      console.log('::warning::the YouTube key is used up for today, keeping the old list'); process.exit(0);
+    }
+    throw new Error(`YouTube API ${path}: ${r.status}`);
+  }
   return r.json();
 }
 async function feed(kind, id) {
@@ -129,7 +141,7 @@ function addFilm(v, c) {
   n = tidy(n.replace(/\s*\((19|20)\d\d\)/, '')); if (n.length < 2 || n.length > 90) return;
   const g = [...new Set([...(c.genre ? [c.genre] : []), ...genres(v.t + ' ' + ((v.d.match(/^(?:Movie )?Genre:\s*(.+)$/mi) || [])[1] || ''))])];
   const was = films.get('y' + v.yt);
-  films.set('y' + v.yt, { id: 'y' + v.yt, k: 'film', n, y, g, c: c.name, p: thumb(v.yt), d: about(v.d) || undefined, yt: v.yt, a: v.a, ck: was?.ck || 0 });
+  films.set('y' + v.yt, { id: 'y' + v.yt, k: 'film', n, y, g, c: c.name, p: thumb(v.yt), d: about(v.d) || undefined, yt: v.yt, a: v.a, ck: was?.ck || 0, l: was?.l, s: was?.s, sk: was?.sk, has: was?.has });
 }
 const sid = (c, name) => 's' + c.id.slice(2, 8) + ':' + name, whole = new Map();
 function addEp(c, name, genre, v, label) {
@@ -227,16 +239,36 @@ async function check() {
 
 // What only the API knows: blocked in Israel, not allowed outside YouTube, for adults only, or too short to be the real thing
 const mins = d => { const m = (d || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); return m ? (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 60 : 0; };
+// Spoken language (l) and subtitle languages (s: made by people, not YouTube's automatic ones). s is missing while not known.
+const lang = x => (x || '').toLowerCase().replace(/^iw/, 'he').replace(/^zh.*/, 'zh').split('-')[0];
+function language(e, v) {
+  e.l = lang(v.snippet?.defaultAudioLanguage) || undefined;
+  e.has = v.contentDetails.caption === 'true' || undefined;
+  if (v.contentDetails.caption === 'false') { e.s = []; delete e.sk; }
+  else if (v.contentDetails.caption === 'true' && !e.sk) delete e.s; // subtitles exist: subtitles() asks which
+  if (/\beng(lish)? sub(title)?s\b/i.test(v.snippet?.title || '')) { e.pic = true; if (e.s) e.s = [...new Set([...e.s, 'en'])].sort(); } // part of the picture
+}
+// Asking for a video's list of subtitles costs 50 of the day's 10,000 units, so a few at a time, again after two months
+async function subtitles() {
+  if (!KEY) return;
+  const all = [...films.values(), ...[...shows.values()].flatMap(s => s.eps)].filter(e => e.yt && e.has && !(NOW - (e.sk || 0) < 60 * DAY)).sort((a, b) => (a.sk || 0) - (b.sk || 0));
+  let n = 0;
+  for (const e of all.slice(0, Math.max(0, Math.min(+process.env.SUBS || 10, Math.floor((DAY_MAX - used - units) / 50))))) {
+    try { const j = await api('captions', { part: 'snippet', videoId: e.yt }); e.s = [...new Set((j.items || []).filter(i => i.snippet.trackKind !== 'asr' && !i.snippet.isDraft).map(i => lang(i.snippet.language)))].sort(); if (e.pic) e.s = [...new Set([...e.s, 'en'])].sort(); e.sk = NOW; n++; }
+    catch (x) { console.log('subtitles: stopped, ' + x.message); break; }
+  }
+  console.log('subtitles: asked', n, 'left', all.length - n, '| units: this run', units, 'today', used + units);
+}
 async function israel() {
   if (!KEY) { console.log('no YT_KEY: videos blocked in Israel are not filtered'); return; }
   const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, 4]))), bad = new Set(), why = {};
   for (let i = 0; i < all.length; i += 50) {
-    const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status', id: part.map(([e]) => e.yt).join(',') });
+    const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status,snippet', id: part.map(([e]) => e.yt).join(',') });
     const got = new Map((j.items || []).map(v => [v.id, v]));
     for (const [e, min] of part) {
       const v = got.get(e.yt), c = v?.contentDetails, rr = c?.regionRestriction;
       const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : '';
-      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; if (min === 40) e.m = Math.round(mins(c.duration)); }
+      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
     }
   }
   for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
@@ -253,6 +285,7 @@ await youtube();
 await archive().catch(e => warn.push(e.message));
 await check();
 await israel(); // if this fails the run fails and the old list stays, so blocked videos don't come back
+await subtitles();
 
 const num = n => /פרק (הבכורה|ראשון)/.test(n) ? 1 : +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
@@ -277,5 +310,5 @@ console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.map(s 
 const down = feedsOk < feedsBad, yt0 = old.yt || old.t || NOW;
 if (down) console.log(`::warning::YouTube refused ${feedsBad} of ${feedsOk + feedsBad} feeds, last good read ${new Date(yt0 * 1000).toISOString()}`);
 if (uniq.length < 40 || series.length < 5 || ia.length < 80) { console.error('thin data, keeping the old list'); process.exit(1); }
-if (!down || JSON.stringify([items, hidden]) !== JSON.stringify([old.items, old.wait])) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden }) + '\n');
+if (!down || JSON.stringify([items, hidden]) !== JSON.stringify([old.items, old.wait])) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden, q: { d: today, n: used + units } }) + '\n');
 if (down && NOW - yt0 > 3 * DAY) process.exit(1);
