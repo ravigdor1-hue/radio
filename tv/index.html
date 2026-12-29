@@ -28,7 +28,14 @@ button{cursor:pointer}
 header{display:flex;gap:16px;align-items:center;padding:12px max(16px,calc(50% - 620px));background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;white-space:nowrap}
 .logo i{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
-#q{flex:1;min-width:200px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:0 18px;font-size:16px}
+/* channel search: the field stands above the list and stays in reach under the picture (--pinh) while the list scrolls.
+   The one in the header is a button that leads to it. */
+#qgo{order:3;flex:1;min-width:200px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px;color:var(--mute);display:flex;align-items:center;gap:10px;text-align:start}#qgo svg,.qbar svg{flex:none}#qgo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbar{position:sticky;top:var(--pinh,0px);z-index:4;background:var(--bg);margin:14px -4px 0;padding:12px 4px 8px}
+.qf{display:flex;align-items:center;gap:10px;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);padding-inline:14px 4px;color:var(--mute)}.qf:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+@media not all and (min-width:1100px) and (hover:hover) and (pointer:fine){.side.sq .tabs{display:none}.side.sq .chips{margin-top:6px}}
+#q{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;padding:0;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}#q::-webkit-search-cancel-button{display:none}
+#qx{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:17px;line-height:1;padding:0}
 main{max-width:1240px;margin:0 auto;padding:16px}
 .stage{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:16px}
 @media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
@@ -114,7 +121,7 @@ button.cso{cursor:pointer;border-color:var(--acc)}.cso b{font-size:16px}.cso spa
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--btn,#1e2330);display:inline-flex;align-items:center;gap:8px}
 .btn:hover{background:var(--btn-h,#262c3b)}
 .btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.tabs{display:flex;gap:6px;margin:22px 0 12px;overflow-x:auto;padding-bottom:4px}
+.tabs{display:flex;gap:6px;margin:6px 0 12px;overflow-x:auto;padding-bottom:4px}
 .tab{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:transparent;white-space:nowrap;flex:none}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -248,7 +255,7 @@ main{width:100%;flex:1;min-height:0;max-width:none;padding:12px 20px;display:gri
 main>.tools{grid-column:1;grid-row:1;width:100%}main>.quick{grid-column:1;grid-row:2}
 main>.stage,main>.multi{grid-column:1;grid-row:3;overflow-y:auto;min-height:0;margin:0}
 .side{grid-column:2;grid-row:1/-1;overflow-y:auto;min-height:0;padding-inline:4px 8px}
-.side .tabs{margin-top:0;position:sticky;top:0;z-index:3;background:var(--bg);padding-block:2px 8px}.side .tabs{scrollbar-width:none;gap:4px}.side .tab{padding:0 10px;min-height:38px;font-size:15px}
+#qgo{display:none}.side .qbar{top:0;margin-top:0;padding-top:2px}.side .tabs{margin-top:0;position:sticky;top:58px;z-index:3;background:var(--bg);padding-block:2px 8px}.side .tabs{scrollbar-width:none;gap:4px}.side .tab{padding:0 10px;min-height:38px;font-size:15px}
 .side .grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 .stage{display:flex;flex-direction:column;gap:12px}.stage>*{flex:none}
 .stage>.now{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 16px}.stage>.now .ch{flex:1 1 260px}.stage>.now .ctrls{flex:3 1 560px;grid-template-columns:repeat(5,minmax(0,1fr))}.stage>.now .ctrls .btn{grid-column:auto!important;padding:0 4px;font-size:14px;gap:5px}.stage>.now #nstatus{flex-basis:100%;margin-top:-6px}
@@ -256,7 +263,7 @@ main>.stage,main>.multi{grid-column:1;grid-row:3;overflow-y:auto;min-height:0;ma
 .tshift,.npl{margin-top:-4px}.stage>.tshift,.stage>.npl{align-self:stretch}
 footer{display:none}}
 /* large system font, see theme.js */
-html.bigt #q{font-size:calc(16px*var(--c3))}
+html.bigt #q,html.bigt #qgo{font-size:calc(16px*var(--c3))}
 html.bigt .quick:not(.tb){gap:3px}
 html.bigt .quick button{font-size:calc(18px*var(--c3))}
 html.bigt .quick button.b14{font-size:calc(19px*var(--c3))}
@@ -310,7 +317,7 @@ html.bigt .totop{line-height:1;font-size:calc(22px*var(--c3))}
 <body>
 <header>
   <nav class="sw" aria-label="מעבר"><a href="../">רדיו</a><b aria-current="page">טלוויזיה</b><a href="../movies/">סרטים</a><a href="../player/">נגן</a></nav>
-  <input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" autocomplete="off">
+  <button id="qgo" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><span>חיפוש ערוץ בכל העולם…</span></button>
 </header>
 <main>
   <div class="tools" id="tools"><span class="quick tb" id="tbtns"></span><div class="gvol" id="gvol"><button id="gm" class="gmb" aria-pressed="false" aria-label="השתקה" title="השתקה"></button><input type="range" id="gvr" min="0" max="100" step="1" aria-label="עוצמת קול"></div></div>
@@ -355,6 +362,7 @@ html.bigt .totop{line-height:1;font-size:calc(22px*var(--c3))}
   </section>
 
   <div class="side" id="side">
+  <div class="qbar" id="qbar"><div class="qf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><input id="q" type="search" placeholder="חיפוש ערוץ בכל העולם…" aria-label="חיפוש ערוץ" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="qx" type="button" aria-label="ניקוי החיפוש" hidden>✕</button></div></div>
   <nav class="tabs" id="tabs"></nav>
   <div class="filters" id="filters" hidden>
     <button class="btn cpick" id="cpick" aria-label="בחירת מדינה">🌐 כל המדינות ▾</button>
@@ -461,14 +469,14 @@ async function netCheck(){clearTimeout(netT);netT=0;if(netBusy||!netWait.size)re
 addEventListener('online',netCheck);
 
 // state
-let israel=[],world=null,favs=store.get('favs',[]),recent=store.get('recent',[]);
+let pinner=null,israel=[],world=null,favs=store.get('favs',[]),recent=store.get('recent',[]);
 let region=store.get('region',null),regionList=null;
 let tab=store.get('tab','il'),country=store.get('country',''),cat='',query='',shown=0,list=[],current=null,hls=null,timer=null;
 const PAGE=96;
 
 const TABS=[['il','ישראל'],['fav','מועדפים'],['recent','נצפו לאחרונה'],['world','כל העולם']];
 function drawTabs(){$('tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab${k===tab&&!query?' on':''}" data-t="${k}">${t}${k==='fav'&&favs.length?` (${favs.length})`:''}</button>`).join('')}
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;store.set('tab',tab);cat='';query='';$('q').value='';refresh()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;store.set('tab',tab);cat='';clearQ();refresh()};
 
 function source(){
   if(query)return world||israel;
@@ -510,10 +518,11 @@ function probe(c){if(!c||!c.url||health[c.url]||probing.has(c.url)||/\.(mp4|webm
 function markDead(u){if(!okApplies())return;let n=0;document.querySelectorAll('#grid .card').forEach(el=>{const c=list[+el.dataset.i];if(c&&c.url===u&&c.cc!=='il'&&!(current&&current.url===u)){el.classList.add('dead');n++}});if(n){hidden+=n;okLine()}}
 function okLine(){const b=$('okbar');if(!b)return;b.hidden=tab==='fav'&&!query||tab==='recent'&&!query;$('okonly').checked=okOnly;$('okn').textContent=okOnly&&hidden?`(הוסתרו ${hidden} שלא עובדים)`:''}
 function refresh(){
+  $('side').classList.toggle('sq',!!query);
   drawTabs();
   $('filters').hidden=!(tab==='world'&&!query);
   let src=source();
-  if(query){const q=query.toLowerCase();src=src.filter(c=>c.name.toLowerCase().includes(q)||(c.he||'').includes(query)||cname(c.cc).includes(query)||c.cats.some(k=>catHe(k).includes(query)))}
+  if(query)src=findCh(src,query);
   // category chips
   const counts={};src.forEach(c=>c.cats.forEach(k=>counts[k]=(counts[k]||0)+1));
   const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
@@ -586,7 +595,48 @@ const endPress=()=>{clearTimeout(lp);lp=null;if(!drag)return;drag.classList.remo
 $('grid').onpointerup=endPress;$('grid').onpointercancel=endPress;
 $('sortdone').onclick=()=>{sorting=false;refresh()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;refresh()};
-let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value.trim();cat='';refresh()},200)};
+// --- Channel search. Words in any order, in Hebrew or English: name, country, category. Best matches first.
+// Names of world channels are in English only, so the well-known ones are also found by their Hebrew spelling.
+const HEB=[['סי אן אן','cnn'],['סיאנאן','cnn'],['בי בי סי','bbc'],['ביביסי','bbc'],['פוקס','fox'],['סקיי','sky'],['סקאי','sky'],['אן בי סי','nbc'],['איי בי סי','abc'],['סי בי אס','cbs'],['סי אן בי סי','cnbc'],['אם טי וי','mtv'],['אם בי סי','mbc'],['אל ג׳זירה','al jazeera'],['אלג׳זירה','al jazeera'],['אל ערביה','al arabiya'],['אל ערבייה','al arabiya'],['יורוניוז','euronews'],['יורוספורט','eurosport'],['בלומברג','bloomberg'],['רויטרס','reuters'],['דיסקברי','discovery'],['נשיונל ג׳יאוגרפיק','national geographic'],['נשיונל','national'],['היסטורי','history'],['ניקלודיאון','nickelodeon'],['ניק','nick'],['דיסני','disney'],['קרטון נטוורק','cartoon network'],['בייבי','baby'],['רד בול','red bull'],['ריאל מדריד','real madrid'],['ברצלונה','barca'],['פראנס 24','france 24'],['פרנס 24','france 24'],['דויטשה וולה','dw'],['דויטשה ולה','dw'],['ראשיה טודיי','rt'],['ניוזמקס','newsmax'],['פיפא','fifa'],['אן בי איי','nba'],['אן אף אל','nfl'],['טראס','trace'],['טרייס','trace'],['פלוטו','pluto'],['נטפליקס','netflix'],['אנימל פלנט','animal planet'],['נאסא','nasa'],['נאס״א','nasa'],['גלובו','globo'],['אל מנאר','al manar'],['אל מיאדין','al mayadeen'],['רוסיה 1','rossiya 1'],['ראי','rai'],['קומדי סנטרל','comedy central'],['קומדי','comedy'],['קלאסיק','classic'],['ניוז','news'],['ספורט','sport'],['מיוזיק','music'],['קידס','kids']];
+const normQ=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7'"`׳״’‘]/g,'').replace(/[^\p{L}\p{N}+]+/gu,' ').trim();
+const HEBN=HEB.map(([h,e])=>[normQ(h),e]).sort((a,b)=>b[0].length-a[0].length);
+let dnEn;try{dnEn=new Intl.DisplayNames(['en'],{type:'region'})}catch{}
+const ccText={},hay=new WeakMap();
+const ccWords=cc=>{if(cc in ccText)return ccText[cc];let e='';if(cc)try{e=dnEn.of(FIX[cc]||cc.toUpperCase())}catch{}return ccText[cc]=cc?normQ(cname(cc)+' '+e):''};
+function chWords(c){let h=hay.get(c);if(!h||h.he!==c.he||h.cc!==c.cc){const n=[normQ(c.he),normQ(c.name)].filter(Boolean);
+  h={he:c.he,cc:c.cc,n,tight:n.map(x=>x.replace(/ /g,'')),all:' '+n.join(' ')+' '+ccWords(c.cc)+' '+normQ((c.cats||[]).map(k=>catHe(k)+' '+k).join(' '))};hay.set(c,h)}return h}
+// 0 = the whole name … 3 = inside the name, 4 = only through the country or category, -1 = no match
+function chRank(h,q,words,tight){let r=9;
+  h.n.forEach((n,i)=>{r=Math.min(r,n===q?0:n.startsWith(q)?1:(' '+n).includes(' '+q)?2:n.includes(q)||tight.length>2&&h.tight[i].includes(tight)?3:9)});
+  if(r<9)return r;
+  return words.every(w=>w.length<3?h.all.includes(' '+w):h.all.includes(w))?(words.every(w=>h.n.some(n=>n.includes(w)))?3:4):-1}
+function findCh(src,text){const q=normQ(text);if(!q)return [];
+  const qs=[q];let t=' '+q+' ';for(const [h,e] of HEBN)t=t.replace(' '+h+' ',' '+e+' ');t=t.trim();if(t!==q)qs.push(t);
+  else if(q.length>2){const p=HEBN.find(([h])=>h.startsWith(q));if(p)qs.push(p[1])}   // still typing the name
+  const f=qs.map(x=>[x,x.split(' '),x.replace(/ /g,'')]),out=[];
+  src.forEach((c,i)=>{const h=chWords(c);let r=-1;for(const [x,w,g] of f){const k=chRank(h,x,w,g);if(k>=0&&(r<0||k<r))r=k}
+    if(r>=0)out.push([c.cc!=='il'?r+.5:r<3?0:r,i,c])});
+  return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
+// While someone searches on a phone the picture steps aside (it goes on playing), so there is room for the results above the keyboard.
+// It comes back when a channel is picked or the search is cleared.
+let finding=false,qt;
+const sideScrolls=()=>getComputedStyle($('side')).overflowY==='auto';
+function findOn(on){if(on===finding||on&&sideScrolls())return;finding=on;if(!pinner)return;
+  const pinH=()=>parseFloat(document.documentElement.style.getPropertyValue('--pinh'))||0,was=pinH(),top=$('qbar').getBoundingClientRect().top;pinner.check();
+  const d=pinH()-was;if(!on&&top<d)scrollBy(0,top-d)}
+// The first result right under the field
+function toResults(){const s=$('side');if(sideScrolls()){s.scrollTop=0;return}
+  const y=s.getBoundingClientRect().top+scrollY-(parseFloat(document.documentElement.style.getPropertyValue('--pinh'))||0);scrollTo(0,Math.max(0,y))}
+function clearQ(){clearTimeout(qt);query='';$('q').value='';$('qx').hidden=true;if(document.activeElement!==$('q'))findOn(false)}
+function runQ(){clearTimeout(qt);const v=$('q').value.trim();if(v===query)return;query=v;cat='';refresh();if(query)toResults()}
+$('q').oninput=()=>{$('qx').hidden=!$('q').value;clearTimeout(qt);qt=setTimeout(runQ,200)};
+$('q').onfocus=()=>findOn(true);
+$('q').onblur=()=>setTimeout(()=>{if(!query&&document.activeElement!==$('q'))findOn(false)},300);
+$('q').onkeydown=e=>{if(e.key==='Enter'){runQ();$('q').blur()}else if(e.key==='Escape'&&$('q').value){e.preventDefault();$('qx').click()}};
+$('qx').onclick=()=>{clearQ();refresh();$('q').focus({preventScroll:true})};
+$('qgo').onclick=()=>{$('q').focus({preventScroll:true});toResults()};
+// scrolling through the results puts the keyboard away
+$('grid').addEventListener('touchmove',()=>{if(document.activeElement===$('q'))$('q').blur()},{passive:true});
 
 const slim=c=>({id:c.id,name:c.name,he:c.he,logo:c.logo,cats:c.cats,cc:c.cc,url:c.url,q:c.q,notFull:c.notFull});
 const isFav=c=>favs.some(f=>f.url===c.url);
@@ -723,7 +773,7 @@ var bgSw=0,bgSoon=()=>{}; // bgSw = when a channel started loading, until it pla
  addEventListener('appbgout',()=>{stopRetry();clearTimeout(keepT);clearTimeout(bgT);clearTimeout(timer);if(hls)hls.stopLoad();for(const el of [$('v'),$('a')])el.pause()});
  addEventListener('appbgin',e=>{const it=e.detail&&e.detail.item;if(!it||!it.url)return;play(israel.find(x=>x.url===it.url)||(current&&current.url===it.url?current:it))});}
 // Keep the screen in view while scrolling the channel list
-window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi,[$('tools'),$('quick'),$('npl'),$('tshift')]);
+pinner=window.appFloat&&appFloat(document.querySelector('.screen'),()=>!!current&&!audioOnly&&!multi&&!finding,[$('tools'),$('quick'),$('npl'),$('tshift')]);
 // Listen without video: the stream moves to a hidden audio element, which keeps playing in the background.
 function setAudioOnly(on){
   audioOnly=on;store.set('audioOnly',on);drawQuick();
@@ -733,7 +783,7 @@ function setAudioOnly(on){
 const step=d=>{if(!list.length)return;let i=current?list.findIndex(c=>c.url===current.url):-1;i=(i+d+list.length)%list.length;play(list[i])};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('favstar').onclick=()=>toggleFav(current);
-$('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';query='';$('q').value='';refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
+$('fav').onclick=()=>{if(multi)exitMulti();tab='fav';store.set('tab',tab);cat='';clearQ();refresh();$('tabs').scrollIntoView({behavior:'smooth',block:'start'})};
 // Full screen on the screen box (not the bare video), so the quick-channel bar can show on top of the picture
 const full=()=>{const sc=document.querySelector('.screen'),v=$('v');
   if(sc.requestFullscreen){sc.requestFullscreen({navigationUI:'show'}).then(()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{})}catch(e){}fsMode()}).catch(()=>{});return}
@@ -1175,7 +1225,7 @@ function recDraw(){const L=$('rlist');if(!L||!recOk())return;let a=[];try{a=JSON
 setInterval(()=>{const sh=$('rsh');if(sh&&!sh.hidden)recDraw()},3000);
 $('rec').onclick=recSheet;
 if(new URLSearchParams(location.search).get('rec'))setTimeout(recSheet,800);
-function pick(c){if(multi)addMulti(c);else play(c)}
+function pick(c){if(multi)addMulti(c);else play(c);if(finding){$('q').blur();findOn(false)}}
 function stopMain(){waiting=false;stopRetry();if(hls){hls.destroy();hls=null}for(const el of [$('v'),$('a')]){el.pause();el.removeAttribute('src');el.load()}clearTimeout(timer)}
 document.addEventListener('visibilitychange',()=>{if(!multi)return;if(document.hidden)killTiles();else drawMulti()});
 function killTiles(){mh.forEach(h=>h&&h.destroy());mh=[]}

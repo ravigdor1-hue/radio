@@ -145,11 +145,11 @@ window.appFloat=function(el,active,more){if(!el||el.__fl)return;el.__fl=1;
  var fb=document.createElement('button');fb.type='button';fb.className='app-fold';fb.hidden=true;document.body.appendChild(fb);
  function fbDraw(){fb.hidden=!(on||folded);if(on){fb.textContent='▲';fb.setAttribute('aria-label','קיפול המסך');fb.style.top=Math.max(0,(parseFloat(bg.style.height)||0)-20)+'px'}else if(folded){fb.textContent='▼';fb.setAttribute('aria-label','הצגת המסך');fb.style.top='0px'}}
  fb.onclick=function(){folded=!folded;if(folded)set(false);check();fbDraw()};
- function place(){var h=0;els.forEach(function(e,i){var r=phs[i].getBoundingClientRect();e.style.top=(6+off[i])+'px';e.style.left=r.left+'px';e.style.width=r.width+'px';h=Math.max(h,6+off[i]+e.offsetHeight)});bg.style.height=(h+6)+'px';fbDraw()}
+ function place(){var h=0;els.forEach(function(e,i){var r=phs[i].getBoundingClientRect();e.style.top=(6+off[i])+'px';e.style.left=r.left+'px';e.style.width=r.width+'px';h=Math.max(h,6+off[i]+e.offsetHeight)});bg.style.height=(h+6)+'px';document.documentElement.style.setProperty('--pinh',(h+170>innerHeight?-999:h+6)+'px');fbDraw()}
  function set(v){if(v===on){if(v)place();return}on=v;
   if(v){var t0=els[0].getBoundingClientRect().top;off=els.map(function(e){return e.offsetHeight?e.getBoundingClientRect().top-t0:0});
    els.forEach(function(e,i){if(!e.offsetHeight)return;var ph=phs[i],cs=getComputedStyle(e);ph.style.height=e.offsetHeight+'px';ph.style.marginBottom=cs.marginBottom;ph.style.marginTop=cs.marginTop;ph.style.width='100%';ph.style.display='block';e.classList.add('app-pin')});bg.hidden=false;place()}
-  else{els.forEach(function(e,i){phs[i].style.display='none';e.classList.remove('app-pin');e.style.top=e.style.left=e.style.width=''});bg.hidden=true}fbDraw()}
+  else{els.forEach(function(e,i){phs[i].style.display='none';e.classList.remove('app-pin');e.style.top=e.style.left=e.style.width=''});bg.hidden=true;document.documentElement.style.removeProperty('--pinh')}fbDraw()}
  function check(){raf=0;var big=/landfs/.test(el.className)||document.body.classList.contains('apppip')||document.fullscreenElement;
   var r=(on?phs[0]:els[0]).getBoundingClientRect(),out=r.top<6&&el.getBoundingClientRect().height>0;
   if(!out)folded=false;
@@ -254,7 +254,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
 // With every new VERSION add its line to news.json: what is new, in plain Hebrew, for the update window.
-var VERSION='2.07';
+var VERSION='2.08';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
