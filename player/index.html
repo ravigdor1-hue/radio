@@ -210,6 +210,14 @@ body.apppip.vfon .pctl{display:none!important}body.apppip .stage.vidfull #yt{lef
 .tsh li .im{width:44px;height:44px;border-radius:8px;flex:none;background:var(--btn,#1e2330) center/cover;display:grid;place-items:center;color:var(--mute)}
 .tsh li .tx{flex:1;overflow:hidden}.tsh li b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsh li span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .tsh li a{flex:none;min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--ink);text-decoration:none}
+.ready{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-bottom:12px;min-height:64px;padding:8px;border-radius:16px;border:0;background:var(--acc);color:var(--on-acc,#fff);font-size:18px;font-weight:700}
+.ready small{font-size:13px;font-weight:400;opacity:.9}
+#msh .q{padding:10px 14px 0}#msh .q input{width:100%;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:0 18px}
+#msh li .im{position:relative;overflow:hidden}#msh li .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#msh li .tx b{color:var(--ink)}#msh .acts button.p:has(+[hidden]){grid-column:1/-1}
+#msh li.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#msh li .tx i{font-style:normal;color:var(--acc)}
+#msh li button.ya{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--acc);font-size:20px}
 .tsh .msg{color:var(--mute);text-align:center;padding:30px 10px}
 .pls{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:14px 0 4px}
 .pls button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
@@ -247,7 +255,7 @@ html.bigt2 .add{grid-template-columns:1fr}
 html.bigt .link,html.bigt .newpl,html.bigt .ysh .q,html.bigt .ysh .setup .kr{flex-wrap:wrap}
 html.bigt .link input,html.bigt .newpl input,html.bigt .ysh .q input,html.bigt .ysh .setup .kr input{flex:1 1 100%;font-size:calc(16px*var(--c3))}
 html.bigt .link button,html.bigt .newpl button,html.bigt .ysh .q button,html.bigt .ysh .setup .kr button{flex:1 1 auto}
-html.bigt .trend{padding:8px;line-height:1.3}
+html.bigt .trend,html.bigt .ready{padding:8px;line-height:1.3}
 html.bigt .pls button,html.bigt .tsh .src button,html.bigt .tsh .mixg button{font-size:calc(14px*var(--c5))}
 html.bigt .lh,html.bigt .lh .acts{flex-wrap:wrap;gap:8px}
 html.bigt .lh button.addsongs{line-height:1.2;padding:6px 12px}
@@ -313,7 +321,7 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
       <button class="trbtn" id="trbtn" hidden aria-pressed="false">🌐 תרגום</button>
       <button class="trbtn subbtn" id="subbtn" hidden aria-pressed="false">💬 תרגום סימולטני</button>
       <input type="file" id="subf" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden>
-      <div class="empty" id="empty"><div><b>הנגן שלך</b>הוסיפו שירים או סרטונים מהטלפון, או הדביקו קישור לשידור</div></div>
+      <div class="empty" id="empty"><div><b>הנגן שלך</b>בחרו שיר מ"מוזיקה מוכנה", או הוסיפו שירים וסרטונים מהטלפון</div></div>
     </div>
     <audio id="au" hidden></audio>
     <div class="card" style="margin-top:12px">
@@ -349,6 +357,7 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
     </div>
   </section>
   <section>
+    <button class="ready" id="ready">🎧 מוזיקה מוכנה<small>אלפי שירים מלאים לבחירה, בלי להוריד כלום</small></button>
     <div class="add" id="add">
       <label>🎵 שירים מהטלפון<input type="file" id="files" accept="audio/*,video/*,.lrc,.srt,.vtt,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.mp4,.mkv,.webm,.mov" multiple></label>
       <label>📁 תיקייה שלמה<input type="file" id="dir" webkitdirectory multiple></label>
@@ -377,6 +386,14 @@ body.apppip{overflow:hidden}body.apppip .stage{position:fixed!important;inset:0!
   <div class="acts"><button class="p" id="tplay">▶ ניגון הכול</button><button id="tsave">💾 שמירה כרשימה</button></div>
   <p class="note">מכל שיר מתנגנים 30 שניות (קטע לדוגמה). לשיר המלא לחצו "יוטיוב". רשימה שמורה מתעדכנת לבד פעם ביום.</p>
   <ol id="tlist"></ol>
+</div>
+<div class="tsh" id="msh" hidden role="dialog" aria-modal="true" aria-label="מוזיקה מוכנה">
+  <header><h2>🎧 מוזיקה מוכנה<small id="mupd"></small></h2><button class="x" id="mx" aria-label="סגירה">✕</button></header>
+  <div class="q"><input id="mq" type="search" placeholder="חיפוש שיר או זמר" aria-label="חיפוש שיר או זמר" enterkeyhint="search"></div>
+  <div class="src" id="msrc"></div>
+  <div class="acts"><button class="p" id="mall">▶ ניגון הכול</button><button id="msave">💾 שמירה כרשימה</button></div>
+  <p class="note" id="mnote"></p>
+  <ol id="mlist"></ol>
 </div>
 <button class="totop off" id="totop" aria-label="חזרה לראש העמוד">↑</button>
 <div class="mini off" id="mini" role="region" aria-label="מתנגן עכשיו"><span class="mc" id="mcov"></span><span class="mt"><b id="mttl" translate="no"></b><span id="msub" translate="no"></span><span class="mp"><i id="mprog"></i></span></span><button id="mb10" class="sk" aria-label="10 שניות אחורה">−10</button><button id="mprev" class="fl" aria-label="הקודם"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg></button><button class="pl" id="mplay" aria-label="ניגון"></button><button id="mnext" class="fl" aria-label="הבא"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button><button id="mf10" class="sk" aria-label="10 שניות קדימה">+10</button></div>
@@ -429,6 +446,7 @@ let lists=lib0?lib0.lists:store.get('lists',[]),view=store.get('view','all');if(
 const saveLists=()=>{libSave();store.set('lists',lists)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isVideo=it=>it.kind==='video'||it.kind==='yt';
+const isMu=it=>!!it.k&&it.k.startsWith('mu:'); // from the ready-made music
 
 // Read the song name, artist and cover picture from an MP3's ID3 tag
 async function id3(file){
@@ -584,7 +602,8 @@ const ytNow=()=>ytTime+(ytState===1&&ytAt?Math.min(2,(Date.now()-ytAt)/1000)*ytR
 
 function ytCmd(func,args=[]){const f=$('yt').querySelector('iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*')}
 addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}if(!/(^|\.)youtube(-nocookie)?\.com$/.test(h))return;let d;try{d=JSON.parse(e.data)}catch{return}
-  const inf=d.info||{};if(typeof inf.playerState==='number'){ytState=inf.playerState;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
+  if(d.event==='onError'&&[100,101,150].includes(+d.info)){muFail();return}
+  const inf=d.info||{};if(typeof inf.playerState==='number'){ytState=inf.playerState;if(ytState===1)muFails=0;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
   if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){
     // a report can reach us late: use the moment it was measured when YouTube gives it, and otherwise don't let a late one pull the words back
     const now=Date.now(),est=ytNow(),at=inf.currentTimeLastUpdated_*1000;let t=inf.currentTime;
@@ -632,7 +651,7 @@ for(const m of [vd,au]){
   m.addEventListener('play',()=>{if(m===media())show()});
   for(const ev of ['playing','pause','ended','emptied'])m.addEventListener(ev,()=>{if(m===media()&&window.appPipState)appPipState(!m.paused&&!m.ended)});
   m.addEventListener('pause',()=>{if(m===media()){show();saveNow()}});
-  m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src')&&!(items[cur].k&&!items[cur]._re))toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
+  m.addEventListener('error',()=>{if(m===media()&&cur>=0&&m.getAttribute('src')&&!(items[cur].k&&!isMu(items[cur])&&!items[cur]._re)&&!muFail())toast('אי אפשר לנגן את הקובץ הזה במכשיר הזה')});
 }
 let lastSave=0;
 function saveNow(){const it=items[cur];if(!it)return;const m=media();if(m.currentTime>5&&isFinite(m.duration)&&m.currentTime<m.duration-5)pos[it.id]=m.currentTime;store.set('pos',pos)}
@@ -648,19 +667,20 @@ function show(){
   $('empty').hidden=!!it;
   const audio=it&&!isVideo(it);$('art').hidden=!audio;vd.style.visibility=audio||(it&&it.kind==='yt')?'hidden':'visible';
   $('ttl').translate=!it;$('ttl').textContent=it?it.name:'לא נבחר קובץ';
-  $('sub').textContent=it?[it.artist,it.kind==='yt'?'YouTube':it.k?'קטע של 30 שניות':it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
+  $('sub').textContent=it?[it.artist,it.kind==='yt'?'YouTube':isMu(it)?'מוזיקה חופשית':it.k?'קטע של 30 שניות':it.src==='url'?'קישור':isVideo(it)?'וידאו':'שמע'].filter(Boolean).join(' · '):' ';
+  if(it&&isMu(it)&&it.kind!=='yt'){const a=document.createElement('a');a.href='https://archive.org/details/'+encodeURIComponent(it.k.slice(3).split('/')[0]);a.target='_blank';a.rel='noopener';a.textContent='מקור ורישיון';a.style.color='var(--acc)';$('sub').append(' · ',a)}
   drawMini(it,playing);$('lyr').hidden=!(lyrShow&&it&&!(isVideo(it)&&(!lyr||lyr.none)));stageSize();
   const c=$('cover');c.style.backgroundImage=it&&it.cover?`url("${it.cover}")`:'';c.textContent=it&&!it.cover?'♪':'';c.classList.toggle('spin',!!playing&&vizMode==='ring');
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';
 }
 function drawPls(){
-  $('pls').innerHTML=`<button data-pl="all" class="${view==='all'?'on':''}">🎵 הכול (${items.filter(x=>!x.k).length})</button>`+lists.map(l=>`<button data-pl="${l.id}" class="${view===l.id?'on':''}">${l.auto?'🔄 ':''}${esc(l.name)} (${l.ids.filter(id=>items.some(x=>x.id===id)).length})</button>`).join('')+`<button data-pl="new" class="new">＋ רשימה חדשה</button>`;
+  $('pls').innerHTML=`<button data-pl="all" class="${view==='all'?'on':''}">🎵 הכול (${items.filter(x=>!x.k).length})</button>`+lists.map(l=>`<button data-pl="${l.id}" class="${view===l.id?'on':''}">${l.auto&&l.auto!=='mu:now'?'🔄 ':''}${esc(l.name)} (${l.ids.filter(id=>items.some(x=>x.id===id)).length})</button>`).join('')+`<button data-pl="new" class="new">＋ רשימה חדשה</button>`;
 }
 function draw(){
   drawPls();const v=viewIdx(),L=curList();
   $('lcount').textContent=(L?L.name:'הרשימה שלי')+(v.length?` (${v.length})`:'');$('clear').hidden=!v.length&&!L;$('clear').textContent=L?'מחיקת הרשימה':'ניקוי הרשימה';$('addsongs').hidden=!L||!items.length;
   $('list').innerHTML=v.map(i=>{const it=items[i];const p=pos[it.id]&&it.dur?Math.min(100,pos[it.id]/it.dur*100):0;
-    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b translate="no">${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',it.k?'30 שניות':it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<span class="hd" data-h="${i}" aria-label="החזקה וגרירה לשינוי הסדר" role="button">☰</span><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
+    return `<li class="it${i===cur?' cur':''}" data-i="${i}"><span class="ic" style="${it.cover?`background-image:url('${it.cover}')`:''}">${it.cover?'':isVideo(it)?'🎬':it.src==='url'?'📡':'🎵'}</span><span class="tx"><b translate="no">${i===cur?'▶ ':''}${esc(it.name)}</b><span>${esc([it.artist,it.dur&&isFinite(it.dur)?fmt(it.dur):'',isMu(it)?'':it.k?'30 שניות':it.src==='url'?'קישור':''].filter(Boolean).join(' · '))}</span>${p?`<span class="pr" style="display:block"><i style="width:${p}%"></i></span>`:''}</span>${L?'':`<button class="pa" data-pa="${i}" aria-label="הוספה לרשימה">＋</button>`}<span class="hd" data-h="${i}" aria-label="החזקה וגרירה לשינוי הסדר" role="button">☰</span><button data-del="${i}" aria-label="${L?'הוצאה מהרשימה':'מחיקה'}">✕</button></li>`}).join('')||`<li class="hint">${L?'הרשימה ריקה. לחצו "＋ הוספת שירים" כדי לבחור שירים, או הוסיפו קבצים כשהרשימה פתוחה.':'הרשימה ריקה. הוסיפו קבצים או קישור.'}</li>`;
 }
 $('list').onclick=e=>{
   const pa=e.target.closest('[data-pa]');if(pa){addSheet(items[+pa.dataset.pa]);return}
@@ -832,12 +852,13 @@ function loop(){
 // ---------- Floating "now playing" bubble: shows when the big controls scroll out of view
 let ctlVisible=true;
 new IntersectionObserver(es=>{ctlVisible=es[0].isIntersecting;show()},{threshold:0}).observe(document.querySelector('.ctl'));
-function drawMini(it,playing){const inT=!$('tsh').hidden;$('mini').classList.toggle('off',!it||(ctlVisible&&!inT));$('mini').classList.toggle('intr',inT);tMark();topBtn();document.body.classList.toggle('hasmini',!!it);
+const openSheet=()=>!$('msh').hidden?'m':!$('tsh').hidden?'t':'';
+function drawMini(it,playing){const inT=!!openSheet();$('mini').classList.toggle('off',!it||(ctlVisible&&!inT));$('mini').classList.toggle('intr',inT);tMark();topBtn();document.body.classList.toggle('hasmini',!!it);
   if(!it)return;$('mttl').textContent=it.name;$('msub').textContent=it.artist||'';$('mcov').style.backgroundImage=it.cover?`url("${it.cover}")`:'';$('mcov').textContent=it.cover?'':'♪';
   $('mplay').innerHTML=playing?PAUSE:PLAY;$('mplay').setAttribute('aria-label',playing?'השהיה':'ניגון')}
 function miniProg(f){$('mprog').style.width=(f*100)+'%'}
 $('mplay').onclick=e=>{e.stopPropagation();toggle()};$('mnext').onclick=e=>{e.stopPropagation();next()};$('mprev').onclick=e=>{e.stopPropagation();prev()};$('mb10').onclick=e=>{e.stopPropagation();jump(-10)};$('mf10').onclick=e=>{e.stopPropagation();jump(10)};
-$('mini').onclick=()=>{if(!$('tsh').hidden){$('tsh').hidden=true;draw();show()}scrollTo({top:0,behavior:'smooth'})};
+$('mini').onclick=()=>{if(openSheet()){$('tsh').hidden=$('msh').hidden=true;draw();show()}scrollTo({top:0,behavior:'smooth'})};
 
 // ---------- Floating window for audio: a small moving picture of the cover, title, current lyric line and progress
 const pc=document.createElement('canvas');pc.width=480;pc.height=480;let pipOn=false,pipImg=null,pipImgSrc='';
@@ -1174,9 +1195,9 @@ $('tx').onclick=()=>{$('tsh').hidden=true;draw();show()};
 // The song that plays gets a bold frame in the chart list too
 function tMark(){const k=items[cur]&&items[cur].k;$('tlist').querySelectorAll('li[data-k]').forEach(li=>li.classList.toggle('cur',!!k&&li.dataset.k===k))}
 // Small round "back to top" button above the bubble (in the chart screen and on the main page)
-function topBtn(){const inT=!$('tsh').hidden,y=inT?$('tlist').scrollTop:scrollY;$('totop').classList.toggle('off',y<400)}
+function topBtn(){const o=openSheet(),y=o?$(o+'list').scrollTop:scrollY;$('totop').classList.toggle('off',y<400)}
 $('tlist').addEventListener('scroll',topBtn,{passive:true});addEventListener('scroll',topBtn,{passive:true});
-$('totop').onclick=()=>{if(!$('tsh').hidden)$('tlist').scrollTo({top:0,behavior:'smooth'});else scrollTo({top:0,behavior:'smooth'})};
+$('totop').onclick=()=>{const o=openSheet();if(o)$(o+'list').scrollTo({top:0,behavior:'smooth'});else scrollTo({top:0,behavior:'smooth'})};
 $('tsrc').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;tSrc=b.dataset.g;store.set('tSrc',tSrc);tLoad()};
 $('tmix').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const g=b.dataset.m;tMix=tMix.includes(g)?tMix.filter(x=>x!==g):[...tMix,g];if(!tMix.length)tMix=[g];store.set('tMix',tMix);tLoad()};
 $('tsave').onclick=()=>{if(!tCur.length)return;const L=tList();view=L.id;store.set('view',view);tDraw();draw();toast(`נשמרה הרשימה "${L.name}". היא תתעדכן לבד פעם ביום.`)};
@@ -1184,14 +1205,69 @@ $('tplay').onclick=()=>{if(!tCur.length)return;const L=tList();view=L.id;store.s
 $('tlist').onclick=e=>{if(e.target.closest('a'))return;const li=e.target.closest('[data-t]');if(!li)return;const L=tList();view=L.id;store.set('view',view);bag=[];
   playAt(items.findIndex(x=>x.id===L.ids[+li.dataset.t]),false);tDraw();toast('מתנגן קטע של 30 שניות');};
 // Saved charts refresh themselves once a day
-async function tRefresh(){for(const L of lists.filter(l=>l.auto&&Date.now()-(l.t||0)>20*3600e3)){const key=L.auto;let g=key,mix=null;
+async function tRefresh(){for(const L of lists.filter(l=>l.auto&&!l.auto.startsWith('mu:')&&Date.now()-(l.t||0)>20*3600e3)){const key=L.auto;let g=key,mix=null;
     if(key.startsWith('mix:')){g='mix';mix=key.slice(4).split(',')}
     try{const keep=tMix;if(mix)tMix=mix;const c=await getChart(g,true);tMix=keep;if(c.tracks.length){tToList(key,L.name,c.tracks)}}catch(e){}}
   draw()}
-setTimeout(()=>{if(navigator.onLine!==false)tRefresh()},4000);
+setTimeout(()=>{if(navigator.onLine!==false){tRefresh();muRefresh()}},4000);
 // Deezer preview links expire after a while: fetch a fresh one and try again
 vd.addEventListener('error',async()=>{const it=items[cur];if(!it||!it.k||!it.k.startsWith('dz:')||it._re)return;it._re=1;
   try{const t=await jsonp('https://api.deezer.com/track/'+it.k.slice(3));if(t.preview){it.url=t.preview;save();playAt(cur,false)}}catch(e){}setTimeout(()=>delete it._re,60000)});
+
+// ---------- Ready-made music: music.json, a list that a daily job builds from the artists' official YouTube channels
+// and from music its makers released for free (that part plays as plain sound, so it goes on with the screen off)
+const MU=[['il','🔥 להיטים בישראל'],['world','🌍 להיטים בעולם'],['new','🆕 חדשים'],['isr','ישראלי'],['rock','ישראלי נוסטלגי ורוק'],['hip','ראפ ישראלי'],['faith','אמונה וחסידי'],['pop','פופ'],['rockw','רוק'],['retro','להיטי פעם'],['hipw','היפ הופ'],['dance','דאנס וטראנס'],['latin','לטיני'],['kpop','קיי־פופ'],['arab','ערבית'],['calm','שקט ונעים'],['kids','ילדים'],
+  ['lofi','🌙 לו־פיי'],['classic','🌙 קלאסי'],['jazz','🌙 ג׳אז'],['ambient','🌙 רגוע']];
+const MU_FREE=['lofi','classic','jazz','ambient'],MU_MAX=100;
+let mu=null,muStamp=0,muSec=store.get('muSec','il'),muCur=[],muShown=60,muBad=store.get('muBad',{}),muFails=0;
+const muName=k=>(MU.find(x=>x[0]===k)||[0,''])[1].replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'');
+const muKey=t=>'mu:'+(t.yt||t.u);
+const muCover=t=>t.yt?`https://i.ytimg.com/vi/${t.yt}/mqdefault.jpg`:'https://archive.org/services/img/'+encodeURIComponent(t.u.split('/')[0]);
+const muTrack=t=>({k:muKey(t),name:t.n,artist:t.a,cover:muCover(t),dur:t.l,...(t.yt?{kind:'yt',yt:t.yt,url:'https://www.youtube.com/watch?v='+t.yt}:{kind:'audio',url:'https://archive.org/download/'+t.u})});
+async function muLoad(){
+  const take=d=>{if(d&&Array.isArray(d.songs)&&d.t!==muStamp){mu=d;muStamp=d.t;return true}};
+  for(const u of ['../music.json','../music.json?fresh='+Math.floor(Date.now()/36e5)])try{const r=await fetch(u);if(r.ok&&take(await r.json())&&!$('msh').hidden)muDraw()}catch{}
+  return mu}
+function muPick(sec,q){if(!mu)return[];const now=Date.now(),L=mu.songs.filter(t=>!(muBad[t.yt||t.u]>now-30*864e5));
+  if(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean),hit=L.filter(t=>{const s=(t.n+' '+t.a).toLowerCase();return w.every(x=>s.includes(x))});return hit.sort((a,b)=>(b.v||0)-(a.v||0))}
+  if(sec==='il'||sec==='world'){const by=new Map(L.map(t=>[t.yt,t]));return((mu.lists||{})[sec]||[]).map(y=>by.get(y)).filter(Boolean)}
+  if(sec==='new')return L.filter(t=>t.d&&now/1e3-t.d<90*86400).sort((a,b)=>b.d-a.d);
+  const S=L.filter(t=>t.s===sec);if(MU_FREE.includes(sec))return S;
+  // the most watched first, but not one singer ten times in a row: every singer's best song, then every singer's second...
+  const n={};return S.sort((a,b)=>b.v-a.v).map(t=>[n[t.a]=(n[t.a]||0)+1,t]).sort((a,b)=>a[0]-b[0]||b[1].v-a[1].v).map(x=>x[1])}
+const muCC=c=>/^publicdomain/.test(c)?'נחלת הכלל':'CC '+c.replace(/^licenses\//,'').replace('/',' ').toUpperCase();
+function muRow(t,i){return `<li data-u="${i}" class="${items[cur]&&muSame(items[cur],t)?'cur':''}"><span class="im">♪<img src="${esc(muCover(t))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span class="tx" translate="no"><b>${esc(t.n)}</b><span>${esc([t.a,t.l?fmt(t.l):'',t.u?muCC(t.c||''):''].filter(Boolean).join(' · '))}</span></span><button class="ya" data-ua="${i}" aria-label="הוספה לשירים שלי">＋</button></li>`}
+const muSame=(it,t)=>t.yt?it.yt===t.yt:it.url==='https://archive.org/download/'+t.u;
+function muDraw(){const q=$('mq').value.trim();
+  $('msrc').innerHTML=MU.map(([k,n])=>`<button data-s="${k}" class="${!q&&k===muSec?'on':''}">${n}</button>`).join('');
+  muCur=muPick(muSec,q);
+  $('mupd').textContent=mu?`${muCur.length===1?'שיר אחד':muCur.length+' שירים'} · עודכן ${ago(mu.t*1e3)}`:'';
+  $('mnote').textContent=!q&&MU_FREE.includes(muSec)?'🌙 מוזיקה שהיוצרים שחררו בחינם. היא ממשיכה להתנגן גם כשהמסך כבוי.':'השירים מתנגנים מהערוצים הרשמיים ביוטיוב.';$('mnote').hidden=!!q;
+  $('msave').hidden=!!q;$('msave').textContent=lists.some(l=>l.auto==='mu:'+muSec)?'✓ שמור ברשימות':'💾 שמירה כרשימה';
+  $('mlist').innerHTML=muCur.slice(0,muShown).map(muRow).join('')||`<li class="msg">${mu?'לא נמצאו שירים.':'טוען את השירים…'}</li>`}
+$('mlist').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+$('mlist').addEventListener('scroll',()=>{const L=$('mlist');topBtn();if(muShown<muCur.length&&L.scrollTop+L.clientHeight>L.scrollHeight-600){const n=muShown;muShown+=60;L.insertAdjacentHTML('beforeend',muCur.slice(n,muShown).map((t,i)=>muRow(t,n+i)).join(''))}},{passive:true});
+$('ready').onclick=async()=>{$('msh').hidden=false;muDraw();show();if(!await muLoad())$('mlist').innerHTML='<li class="msg">הרשימה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.</li>'};
+$('mx').onclick=()=>{$('msh').hidden=true;draw();show()};
+$('mq').oninput=()=>{muShown=60;$('mlist').scrollTop=0;muDraw()};
+$('msrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;muSec=b.dataset.s;store.set('muSec',muSec);$('mq').value='';muShown=60;$('mlist').scrollTop=0;muDraw()};
+// What plays from here is one passing list, replaced every time, so the user's own songs stay clean
+function muPlay(i){const from=Math.max(0,Math.min(i,muCur.length-MU_MAX)),part=muCur.slice(from,from+MU_MAX),q=$('mq').value.trim();if(!part.length)return;
+  const L=tToList('mu:now','',part.map(muTrack));L.name='🎧 מתנגן: '+(q||muName(muSec));saveLists();view=L.id;store.set('view',view);bag=[];muFails=0;
+  $('msh').hidden=true;draw();playAt(items.findIndex(x=>x.id===L.ids[i-from]),false);scrollTo({top:0,behavior:'smooth'})}
+$('mall').onclick=()=>muPlay(shuffle?Math.floor(Math.random()*Math.min(MU_MAX,muCur.length)):0);
+$('msave').onclick=()=>{if(!muCur.length)return;const L=tToList('mu:'+muSec,'🎧 '+muName(muSec),muCur.slice(0,MU_MAX).map(muTrack));drawPls();muDraw();toast(`נשמרה הרשימה "${L.name}". היא תתעדכן לבד.`)};
+$('mlist').onclick=e=>{const a=e.target.closest('[data-ua]');
+  if(a){const t=muCur[+a.dataset.ua];let it=items.find(x=>!x.k&&muSame(x,t));if(!it){const {k,...x}=muTrack(t);it={id:uid(),src:'url',...x};items.push(it);save();draw();toast('נוסף לשירים שלי')}addSheet(it);return}
+  const li=e.target.closest('[data-u]');if(li)muPlay(+li.dataset.u)};
+// A song that can't be played here leaves the list for a month and the next one starts (not forever: after 5 in a row it stops)
+function muFail(){const it=items[cur];if(!it||!isMu(it)||navigator.onLine===false)return false;
+  muBad[it.k.slice(3)]=Date.now();store.set('muBad',muBad);
+  if(++muFails>5||nextIndex(1)<0||rep==='one'){muFails=0;toast('השיר הזה לא זמין כרגע. בחרו שיר אחר.');return true}
+  toast('השיר לא זמין כאן, עוברים לשיר הבא');const id=it.id;setTimeout(()=>{if(items[cur]&&items[cur].id===id)next()},900);return true}
+vd.addEventListener('playing',()=>{muFails=0});
+async function muRefresh(){const S=lists.filter(l=>l.auto&&l.auto.startsWith('mu:')&&l.auto!=='mu:now');if(!S.length||!await muLoad())return;
+  for(const L of S)if((L.t||0)<muStamp*1e3){const T=muPick(L.auto.slice(3));if(T.length)tToList(L.auto,L.name,T.slice(0,MU_MAX).map(muTrack))}draw()}
 
 // ---------- Adding: buttons, drag and drop, links, shared links
 $('files').onchange=e=>{addFiles(e.target.files);e.target.value=''};

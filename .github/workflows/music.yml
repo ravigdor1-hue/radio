@@ -1,0 +1,45 @@
+name: Update ready-made music (music.json)
+
+on:
+  schedule:
+    # Soon after YouTube's daily quota starts again (midnight in California)
+    - cron: '23 8 * * *'
+  push:
+    paths: [scripts/build-music.mjs]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: music
+  cancel-in-progress: false
+
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the list (fails on thin data, keeping the old file)
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
+        run: node scripts/build-music.mjs music.json
+
+      - name: Commit music.json if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add music.json
+          if git diff --cached --quiet; then
+            echo "music.json unchanged"
+          else
+            git commit -m "Update ready-made music (music.json)"
+            git pull --rebase
+            git push
+          fi
