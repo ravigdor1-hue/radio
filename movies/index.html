@@ -51,8 +51,9 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .pic{position:relative;width:100%;aspect-ratio:4/3;background:#0006;display:grid;place-items:center;overflow:hidden;font-size:34px}
 .pic img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 .pic i{position:absolute;bottom:0;right:0;height:4px;background:var(--acc)}
-.pic em{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:var(--on-acc,#fff);font:600 12px/1 Rubik,system-ui;padding:5px 8px;border-radius:8px}
-.cc{position:absolute;bottom:8px;inset-inline-start:8px;max-width:calc(100% - 16px);display:inline-flex;align-items:center;gap:5px;font:600 12px/1.15 Rubik,system-ui;padding:4px 7px;border-radius:7px;background:#000c;color:#fff;border:1px solid #fff3}
+.pic em{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:var(--on-acc,#fff);font:600 12px/1 Rubik,system-ui,Arial,sans-serif;padding:5px 8px;border-radius:8px}
+.cc{position:absolute;bottom:8px;inset-inline-start:8px;max-width:calc(100% - 16px);display:inline-flex;align-items:center;gap:5px;font:600 12px/1.15 Rubik,system-ui,Arial,sans-serif;padding:4px 7px;border-radius:7px;background:#000c;color:#fff;border:1px solid #fff3}
+#subs{align-items:center}#subs b{flex:none;font-weight:500;font-size:14px;color:var(--mute)}
 .cc::before{content:"CC";font-size:10px;font-weight:700;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;line-height:1}
 .cc.he{background:#0b7a43;border-color:#0b7a43}.cc.yes{background:#1c5fc4;border-color:#1c5fc4}.cc.no{color:#d5d8df}.cc.no::before{opacity:.65;background:linear-gradient(to top right,transparent 44%,currentColor 44% 56%,transparent 56%)}.cc.say::before,.cc.mute::before{display:none}
 #wc{margin:8px 0 0}#wc .cc{position:static;font-size:14px;padding:6px 10px}#wc small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
@@ -121,7 +122,7 @@ function cc(it){
   if(any.length&&L.every(x=>x.has||x.s))return{k:'some',c:'yes',t:'כתוביות בחלק מהפרקים',all};
   return L.every(x=>x.s)?{k:'no',t:'בלי כתוביות'}:{k:'',t:''}}
 const ccTag=it=>{const c=cc(it);return c.k?`<span class="cc ${c.c||c.k}${c.k==='he'?' he':''}">${esc(c.t)}</span>`:''};
-const CCF=[['','כל הסרטים והסדרות'],['he','בעברית'],['yes','עם כתוביות'],['no','בלי כתוביות']];
+const CCF=[['','הכול'],['he','בעברית'],['yes','יש'],['no','אין']];
 let ccf=store.get('ccf','');
 const ccOk=it=>{const k=cc(it).k;return !ccf||(ccf==='yes'?['yes','some'].includes(k)||k==='he'&&cc(it).c!=='say':k===ccf)};
 // ---- list ----
@@ -156,7 +157,7 @@ function draw(){
   $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${n}</button>`).join('');
   let L=pick().filter(ccOk);const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
   const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
-  $('subs').innerHTML=CCF.map(([k,n])=>`<button class="chip${ccf===k?' on':''}" data-c="${k}" aria-pressed="${ccf===k}">${n}</button>`).join('');
+  $('subs').innerHTML='<b>כתוביות:</b>'+CCF.map(([k,n])=>`<button class="chip${ccf===k?' on':''}" data-c="${k}" aria-pressed="${ccf===k}">${n}</button>`).join('');
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
   if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
   $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(fresh*1e3).toLocaleDateString('he-IL'):'');
