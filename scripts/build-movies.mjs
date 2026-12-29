@@ -79,8 +79,10 @@ const CHANNELS = [
 ];
 
 async function feed(kind, id) {
-  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`);
-  if (!r.ok) throw new Error(`feed ${id}: ${r.status}`);
+  if (feedsBad >= 6 && !feedsOk) { feedsBad++; throw new Error(`feed ${id}: skipped, YouTube is down`); }
+  const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`).catch(() => null);
+  if (!r?.ok) { feedsBad++; throw new Error(`feed ${id}: ${r ? r.status : 'no answer'}`); }
+  feedsOk++;
   return (await r.text()).split('<entry>').slice(1).map(e => ({
     yt: e.match(/<yt:videoId>([^<]+)/)[1], ch: (e.match(/<yt:channelId>([^<]+)/) || [])[1], short: /href="https:\/\/www\.youtube\.com\/shorts\//.test(e),
     t: unesc(e.match(/<title>([^<]*)/)[1]), d: unesc((e.match(/<media:description>([^<]*)/) || [, ''])[1]), a: Math.floor(Date.parse(e.match(/<published>([^<]+)/)[1]) / 1000),
@@ -90,6 +92,7 @@ const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const about = d => { const p = d.split(/\n\s*\n/).map(s => s.trim()).find(s => s.length > 80 && !/https?:|subscribe|licen[sc]ed|\n.*\n/i.test(s)); return p ? p.slice(0, 400) : ''; };
 const nice = n => { n = tidy(n.replace(/\((?:HD|4K|full hd)[^)]*\)|\bfull movie\b/ig, '')); return n === n.toUpperCase() && /[A-Z]/.test(n) ? n.toLowerCase().replace(/(^|[\s(-])[a-z]/g, c => c.toUpperCase()) : n; };
 
+let feedsOk = 0, feedsBad = 0;
 const films = new Map(), shows = new Map(), warn = [];
 for (const it of old.items) (it.k === 'series' ? shows : films).set(it.id, it);
 
@@ -206,5 +209,10 @@ const ia = [...films.values()].filter(f => !f.yt);
 const items = [...uniq, ...series, ...ia].sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
 warn.forEach(w => console.warn('!', w));
 console.log({ youtube: uniq.length, series: series.length, episodes: series.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
+// YouTube's feeds are sometimes down for hours. Then the list stays as it is and the next run tries again;
+// the run fails (and GitHub sends a mail) only when nothing has been read from YouTube for three days.
+const down = feedsOk < feedsBad, yt0 = old.yt || old.t || NOW;
+if (down) console.log(`::warning::YouTube refused ${feedsBad} of ${feedsOk + feedsBad} feeds, last good read ${new Date(yt0 * 1000).toISOString()}`);
 if (uniq.length < 40 || series.length < 5 || ia.length < 80) { console.error('thin data, keeping the old list'); process.exit(1); }
-writeFileSync(output, JSON.stringify({ t: NOW, items }) + '\n');
+if (!down || JSON.stringify(items) !== JSON.stringify(old.items)) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items }) + '\n');
+if (down && NOW - yt0 > 3 * DAY) process.exit(1);

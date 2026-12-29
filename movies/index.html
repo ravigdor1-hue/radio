@@ -93,13 +93,13 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mv.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mv.'+k,JSON.stringify(v))}catch{}}};
 const PAGE=48,DAY=864e5;
-let all=[],stamp=0,tab=store.get('tab','new'),genre='',shown=PAGE;
+let all=[],stamp=0,fresh=0,tab=store.get('tab','new'),genre='',shown=PAGE;
 let saved=store.get('saved',[]),pos=store.get('pos',{}),last=store.get('last',{});
 let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
 const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
 
 // ---- list ----
-function take(d){if(!d||!Array.isArray(d.items)||d.t===stamp)return;stamp=d.t;all=d.items;draw()}
+function take(d){if(!d||!Array.isArray(d.items)||d.t===stamp)return;stamp=d.t;fresh=d.yt||d.t;all=d.items;draw()}
 async function load(){
   let ok=false;
   try{const r=await fetch('../movies.json');if(r.ok){take(await r.json());ok=true}}catch{}
@@ -128,7 +128,7 @@ function draw(){
   const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
   if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
-  $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(stamp*1e3).toLocaleDateString('he-IL'):'');
+  $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(fresh*1e3).toLocaleDateString('he-IL'):'');
   $('grid').innerHTML=L.slice(0,shown).map(card).join('')||`<p class="empty" style="grid-column:1/-1">${tab==='go'?'סרט שתתחילו לראות יופיע כאן, ותוכלו להמשיך מאותו מקום.':tab==='saved'?'לחיצה על "שמירה" בסרט תוסיף אותו לכאן.':'לא נמצאו תוצאות.'}</p>`;
   $('more').hidden=L.length<=shown}
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
