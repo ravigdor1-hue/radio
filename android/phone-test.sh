@@ -1,9 +1,9 @@
 # Used by .github/workflows/phone-test.yml, inside the emulator step. No touch before the turn: that is the case that failed on a real phone.
 mkdir -p out; P=io.github.ravigdor1_hue.radiotv; S=site/radio
-cp android/t.mp4 site/t.mp4
+cp android/t.mp4 $S/t.mp4
 sed -i 's#<head>#<head><script>try{localStorage.setItem("app.lang","he")}catch(e){}</script>#' $S/tv/index.html $S/movies/index.html
-sed -i 's#^  startDefault();#  play({url:"http://10.0.2.2:8000/t.mp4",name:"test",he:"test",logo:"",cats:[],cc:""});#' $S/tv/index.html
-sed -i 's#^load();#load();setTimeout(()=>{const it=all.find(x=>x.v);it.v="http://10.0.2.2:8000/t.mp4";open(it)},4000);#' $S/movies/index.html
+sed -i 's#^  startDefault();#  fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";play({url:u,name:"test",he:"test",logo:"",cats:[],cc:""})});#' $S/tv/index.html
+sed -i 's#^load();#load();setTimeout(()=>{fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";const it=all.find(x=>x.v);it.v=u;open(it)})},4000);#' $S/movies/index.html
 nohup python3 -m http.server 8000 -d site >/dev/null 2>&1 </dev/null & SRV=$!
 shot(){ adb exec-out screencap -p > out/$1.png; }
 turn(){ adb shell cmd window user-rotation lock $1; sleep 4; }
