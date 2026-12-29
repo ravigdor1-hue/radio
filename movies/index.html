@@ -66,6 +66,8 @@ footer{max-width:1240px;margin:20px auto;padding:0 16px 30px;color:var(--mute);f
 @media(max-width:480px){.sw a,.sw b{padding:0 10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 html.bigt .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(140px*var(--tz))),1fr))}
 html.bigt .btn,html.bigt .tab{padding:6px 12px}
+.screen:fullscreen{width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border-radius:0}
+body.landon{overflow:hidden}.screen.landfs{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none;z-index:1000;border-radius:0;aspect-ratio:auto}
 body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;right:0;bottom:0;left:0;z-index:1000;border-radius:0;aspect-ratio:auto;max-width:none}
 </style>
 </head>
@@ -177,7 +179,7 @@ function open(it,e){
   cur=it;$('watch').hidden=false;
   play(e||(it.eps?lastOf(it)||it.eps[0]:it));scrollTo({top:0});draw()}
 function stop(){keep();if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}if(yt)yt.remove();v=yt=null;ytS=-1;ytT=ytD=0;pip()}
-function close(){stop();cur=ep=null;$('watch').hidden=true;draw()}
+function close(){if(turned)turn(false);else if(fsEl())document.exitFullscreen().catch(()=>{});stop();cur=ep=null;$('watch').hidden=true;draw()}
 function say(t,link){const m=$('msg');m.hidden=!t;m.innerHTML=t?`<b>${esc(t)}</b>${link?`<a class="btn" target="_blank" rel="noopener" href="${esc(link)}">פתיחה ביוטיוב</a>`:''}`:''}
 const ytUrl=e=>'https://www.youtube.com/watch?v='+e.yt;
 function play(e){
@@ -186,7 +188,8 @@ function play(e){
   if(e.yt){
     yt=document.createElement('iframe');yt.title='YouTube';yt.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';yt.allowFullscreen=true;
     const lg=window.appLang==='he'||!window.appLang?'iw':window.appLang;
-    yt.src=`https://www.youtube-nocookie.com/embed/${e.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&hl=${lg}&cc_lang_pref=${lg}&cc_load_policy=1${at?'&start='+at:''}&origin=${encodeURIComponent(location.origin)}`;
+    // Hebrew speech: Israeli programmes carry subtitles in the picture, and YouTube's would be drawn over them
+    yt.src=`https://www.youtube-nocookie.com/embed/${e.yt}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&hl=${lg}&cc_lang_pref=${lg}${e.l==='he'&&lg==='iw'?'':'&cc_load_policy=1'}${at?'&start='+at:''}&origin=${encodeURIComponent(location.origin)}`;
     const f=yt;f.onload=()=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');
     $('screen').prepend(yt)}
   else{
@@ -228,10 +231,24 @@ addEventListener('message',e=>{if(!yt||e.source!==yt.contentWindow)return;let d;
   if(typeof i.playerState==='number'&&i.playerState!==ytS){ytS=i.playerState;pip();if(ytS===2)keep();if(ytS===0)ended()}});
 function toggle(){if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}else if(yt)ytCmd(ytS===1?'pauseVideo':'playVideo')}
 function skip(s){if(v)v.currentTime=Math.max(0,v.currentTime+s);else if(yt)ytCmd('seekTo',[Math.max(0,ytT+s),true])}
-function full(){if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
-  const el=v||yt,f=el&&(el.requestFullscreen||el.webkitRequestFullscreen||el.webkitEnterFullscreen);if(!f)return;
-  const r=f.call(el);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}}).catch(()=>{})}
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}});
+// Full screen is of the box around the video, so it stays on when the next episode starts.
+const S=$('screen'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function full(){if(fsEl()){document.exitFullscreen().catch(()=>{});return}
+  if(turned){turn(false);return}
+  if(!S.requestFullscreen){const f=v&&(v.webkitRequestFullscreen||v.webkitEnterFullscreen);if(f)f.call(v);return}
+  S.requestFullscreen({navigationUI:'show'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}}).catch(()=>{})}
+// Turning the phone sideways while watching fills the screen, turning it back returns to normal, as in the TV page.
+// Only a real turn counts: the keyboard also makes the page wider than it is high.
+let turned=false;const landMQ=matchMedia('(orientation: landscape)');
+const sideways=()=>Math.min(screen.width,screen.height)<=600&&(screen.orientation&&screen.orientation.type?screen.orientation.type.startsWith('landscape'):landMQ.matches);
+let was=sideways();
+function turn(on){turned=on;S.classList.toggle('landfs',on);document.body.classList.toggle('landon',on);
+  if(on){if(S.requestFullscreen)S.requestFullscreen({navigationUI:'show'}).catch(()=>{})}
+  else if(fsEl())document.exitFullscreen().catch(()=>{})}
+function onTurn(){const s=sideways();if(s===was)return;was=s;if(window.appPC)return;
+  if(!s){if(turned)turn(false)}else if(cur&&!fsEl()&&!document.pictureInPictureElement&&!document.body.classList.contains('apppip'))turn(true)}
+if(landMQ.addEventListener)landMQ.addEventListener('change',onTurn);addEventListener('resize',onTurn);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onTurn);
+document.addEventListener('fullscreenchange',()=>{if(fsEl())return;try{screen.orientation.unlock()}catch{}if(turned)turn(false)});
 $('bfs').onclick=full;$('bnext').onclick=()=>{const n=nextEp();if(n)play(n)};
 $('bsave').onclick=()=>{const i=saved.indexOf(cur.id);if(i<0)saved.unshift(cur.id);else saved.splice(i,1);store.set('saved',saved);info();draw()};
 $('eps').onclick=e=>{const b=e.target.closest('[data-i]');if(b)play(cur.eps[+b.dataset.i])};
