@@ -170,7 +170,9 @@ addEventListener('message',function(e){if(!yt||e.source!==yt.contentWindow)retur
     if(ys===1){clearTimeout(wdT);msg('');muFails=0;setState('play')}else if(ys===2){keepPos();setState('pause')}else if(ys===3)setState('load');else if(ys===0)over();
     else if(ys===5&&yR++<3)ytDo('playVideo')}});
 var muFails=0;
-function ytBad(code){console.log('youtube error',code,unit().yt);var u=unit();if(code===100||code===101||code===150){if(cur.t==='film'){mvBad[u.yt]=Date.now();put('mv.bad',mvBad)}else{muBad[u.yt]=Date.now();put('box.muBad',muBad)}}songOrFilmBad()}
+// YouTube gives the same error for a removed video and for a passing refusal, so a video leaves the list only when it fails again later
+function twice(y){var o=get('box.once',{}),t=Date.now(),w=o[y];if(w&&t-w>6e5)return true;if(!w){for(var k in o)if(t-o[k]>2592e6)delete o[k];o[y]=t;put('box.once',o)}return false}
+function ytBad(code){console.log('youtube error',code,unit().yt);var u=unit();if((code===100||code===101||code===150)&&twice(u.yt)){if(cur.t==='film'){mvBad[u.yt]=Date.now();put('mv.bad',mvBad)}else{muBad[u.yt]=Date.now();put('box.muBad',muBad)}}songOrFilmBad()}
 function songOrFilmBad(){if(cur.t==='song'&&++muFails<6&&step(1,true))return;
   wipe();setState('bad');msg(cur.t==='song'?'השיר לא זמין כרגע':'הסרטון לא זמין כרגע','לחצו על "חזור" ובחרו משהו אחר')}
 function over(){if(cur.t==='song'){if(!step(1,true))back()}else{pos[unit().id]=[1,1,Date.now()];put('mv.pos',pos);if(!step(1,true)){stop();openHome()}}}
