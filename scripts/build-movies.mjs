@@ -8,6 +8,9 @@
 //  - YouTube channels run by the rights holders, or by distributors that state their licence, through YouTube's own
 //    public feeds and played in YouTube's own player.
 // A feed holds only its latest 15 videos, so what earlier runs found is kept and the list grows.
+// With a YouTube Data API key (YT_KEY, a free key kept as a repository secret) the script reads whole playlists instead
+// of the feeds, and drops what is blocked in Israel. Without a key it works from the feeds and can't know about blocks.
+// A series is shown only if it starts at its first episode; the others wait in "wait" until they are complete.
 // Films that disappeared or may not be embedded are dropped. Exits non-zero on thin data, and the old list stays.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -72,21 +75,44 @@ const CHANNELS = [
     ['PLfpTDN10MR5w', 'Z Nation · עונה 5', 'אימה'], ['PLNpqxvT-r1uA', 'The Adventures of Flash Gordon', 'אנימציה'], ['PLUEhk87ZNNDc', 'Classic Popeye', 'אנימציה'], ['PLIS0gxNgFRXg', 'PSI Factor', 'מדע בדיוני'],
     ['PLUuKptZgARdU', 'Ghosting', 'תיעודי'], ['PLXtsaav09kxI', 'Days That Shocked the World', 'תיעודי'], ['PLT9Je24w7ubk', 'History Unsolved', 'תיעודי'], ['PLtbMv4lXX2mvXjCUmB8bTjcTNds_LthBa', 'The Kids in the Hall', 'קומדיה'],
     ['PLtbMv4lXX2mvEdGWzIcdsZaeF5F7BlNCA', 'Petticoat Junction', 'קומדיה']] },
-  { id: 'UCKqFqiCe1dCUxRe0_YNZ6gg', name: 'כאן 11', kan: true, genre: 'ישראלי', series: [['PLEsth-wRAYm4', 'קופה ראשית עונה 6', 'קומדיה'], ['PLLttfoK87AdUXnb2eX54txBibrAVSVW63', 'כל האימהות משקרות', 'דרמה'],
+  { id: 'UCKqFqiCe1dCUxRe0_YNZ6gg', name: 'כאן 11', kan: true, genre: 'ישראלי',
+    extra: [['קופה ראשית עונה 6', 'ASX5Vyz5KUQ', 'פרק 1 - אבא גנוב'], ['להב 433', 'vVz8dvA_oaQ', 'פרק 1 - תיק המיליארדרים'], ['להב 433', 'JxQQtP_YfSw', 'פרק 2 - תיק הפדופיל'],
+      ['להב 433', 'jT9IIq9Nn78', 'פרק 3 - תיק משפחות הפשע'], ['בת של מי את', 'wzlaeKhlBJc', 'פרק 1 - שפת אם']], series: [['PLEsth-wRAYm4', 'קופה ראשית עונה 6', 'קומדיה'], ['PLLttfoK87AdUXnb2eX54txBibrAVSVW63', 'כל האימהות משקרות', 'דרמה'],
     ['PLVKBFyneP4II', 'ארבע חתונות עונה 2', 'ריאליטי'], ['PLRdjyQC5spzQ', 'הכוורת', 'דרמה'], ['PLFuJvAmf9QTQ', 'בואו לאכול איתי עונה 10', 'ריאליטי'], ['PLLttfoK87AdWRhROPAbHnw5EXvKWiHV8d', 'בואו לאכול איתי עונה 9', 'ריאליטי'],
     ['PLJ3wn7uor3TY', 'דאבל על הכסף', 'שעשועון'], ['PLLttfoK87AdXGZHsWTLwNcypxgJfzUEoG', 'זמן אמת עונה 10', 'תיעודי'], ['PLLttfoK87AdXkzXkA2plDEOAN-1UCXGIV', 'זמן אמת עונה 9', 'תיעודי'],
     ['PLLttfoK87AdXGDiZxmZTK6BODP464_B6C', 'יקומות עם רועי כפרי', 'קומדיה'], ['PLLttfoK87AdWYVR5m8cz2bodWIP-vYOaZ', 'המרדף עונה 9', 'שעשועון']] },
 ];
 
+const KEY = process.env.YT_KEY || '';
+async function api(path, params) {
+  const r = await get(`https://www.googleapis.com/youtube/v3/${path}?` + new URLSearchParams(params), { headers: { 'X-Goog-Api-Key': KEY } });
+  if (!r.ok) throw new Error(`YouTube API ${path}: ${r.status}`);
+  return r.json();
+}
 async function feed(kind, id) {
+  if (!KEY) return rss(kind, id);
+  try {
+    const out = []; let page = '';
+    // a channel's own list of uploads has the channel's id with UU in place of UC; only its latest are needed
+    do {
+      const j = await api('playlistItems', { part: 'snippet,contentDetails', maxResults: 50, playlistId: kind === 'channel_id' ? 'UU' + id.slice(2) : id, ...(page && { pageToken: page }) });
+      for (const x of j.items || []) if (x.contentDetails?.videoPublishedAt) out.push({ yt: x.contentDetails.videoId, ch: x.snippet.videoOwnerChannelId, t: x.snippet.title, d: x.snippet.description || '', a: Math.floor(Date.parse(x.contentDetails.videoPublishedAt) / 1000) });
+      page = kind === 'playlist_id' && out.length < 300 ? j.nextPageToken : '';
+    } while (page);
+    feedsOk++; out.whole = true;
+    return out.filter(v => v.a <= NOW);
+  } catch (e) { warn.push(e.message); return rss(kind, id); }
+}
+async function rss(kind, id) {
   if (feedsBad >= 6 && !feedsOk) { feedsBad++; throw new Error(`feed ${id}: skipped, YouTube is down`); }
   const r = await get(`https://www.youtube.com/feeds/videos.xml?${kind}=${id}`).catch(() => null);
   if (!r?.ok) { feedsBad++; throw new Error(`feed ${id}: ${r ? r.status : 'no answer'}`); }
   feedsOk++;
-  return (await r.text()).split('<entry>').slice(1).map(e => ({
+  const out = (await r.text()).split('<entry>').slice(1).map(e => ({
     yt: e.match(/<yt:videoId>([^<]+)/)[1], ch: (e.match(/<yt:channelId>([^<]+)/) || [])[1], short: /href="https:\/\/www\.youtube\.com\/shorts\//.test(e),
     t: unesc(e.match(/<title>([^<]*)/)[1]), d: unesc((e.match(/<media:description>([^<]*)/) || [, ''])[1]), a: Math.floor(Date.parse(e.match(/<published>([^<]+)/)[1]) / 1000),
-  })).filter(v => !v.short && v.a <= NOW);
+  })).filter(v => v.a <= NOW);
+  const L = out.filter(v => !v.short); L.whole = out.length < 15; return L;
 }
 const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const about = d => { const p = d.split(/\n\s*\n/).map(s => s.trim()).find(s => s.length > 80 && !/https?:|subscribe|licen[sc]ed|\n.*\n/i.test(s)); return p ? p.slice(0, 400) : ''; };
@@ -94,7 +120,7 @@ const nice = n => { n = tidy(n.replace(/\((?:HD|4K|full hd)[^)]*\)|\bfull movie\
 
 let feedsOk = 0, feedsBad = 0;
 const films = new Map(), shows = new Map(), warn = [];
-for (const it of old.items) (it.k === 'series' ? shows : films).set(it.id, it);
+for (const it of [...old.items, ...(old.wait || [])]) (it.k === 'series' ? shows : films).set(it.id, it);
 
 function addFilm(v, c) {
   if (v.ch !== c.id || /trailer|teaser|\bclip\b|behind the scenes|sneak peek|releasing/i.test(v.t)) return;
@@ -105,15 +131,16 @@ function addFilm(v, c) {
   const was = films.get('y' + v.yt);
   films.set('y' + v.yt, { id: 'y' + v.yt, k: 'film', n, y, g, c: c.name, p: thumb(v.yt), d: about(v.d) || undefined, yt: v.yt, a: v.a, ck: was?.ck || 0 });
 }
+const sid = (c, name) => 's' + c.id.slice(2, 8) + ':' + name, whole = new Map();
 function addEp(c, name, genre, v, label) {
-  const id = 's' + c.id.slice(2, 8) + ':' + name;
+  const id = sid(c, name);
   const s = shows.get(id) || { id, k: 'series', n: name, g: [], c: c.name, eps: [], a: 0 };
   s.g = [...new Set([...(c.genre ? [c.genre] : []), ...(genre ? [genre] : s.g.filter(x => x !== c.genre))])];
   if (!s.eps.some(e => e.yt === v.yt)) s.eps.push({ id: 'y' + v.yt, yt: v.yt, n: label, a: v.a, ck: 0 });
   shows.set(id, s);
 }
 const NOTEP = /פספוסים|מאחורי הקלעים|טריילר|קדימון|trailer|teaser|marathon|compilation/i;
-const kanParts = t => { const s = seg(t); return s.length > 1 && /^פרק\s*\d+/.test(s[1]) ? [s[0], s.slice(1).join(' · ')] : null; };
+const kanParts = t => { const s = seg(t.replace(/^.*סדרה[^|]*חדשה\s*(?:\p{Extended_Pictographic}|\uFE0F|[-–:|])+/u, '')); return s.length > 1 && /^פרק\s*\d+/.test(s[1]) ? [s[0], s.slice(1).join(' · ')] : null; };
 function epLabel(c, name, t) {
   const s = seg(t), base = name.replace(/ · עונה \d+$/, '').toLowerCase().replace(/\W|_/g, '');
   if (c.kan) return s.slice(1).join(' · ') || s[0];
@@ -128,9 +155,13 @@ async function youtube() {
       if (first || new Date().getUTCDay() === 0) await pool(c.lists || [], 3, async l => { for (const v of await feed('playlist_id', l).catch(e => (warn.push(e.message), []))) addFilm(v, c); });
     }
     await pool(c.series || [], 3, async ([l, name, genre]) => {
-      for (const v of await feed('playlist_id', l).catch(e => (warn.push(name + ': ' + e.message), [])))
+      const L = await feed('playlist_id', l).catch(e => (warn.push(name + ': ' + e.message), []));
+      if (L.length) whole.set(sid(c, name), !!L.whole);
+      for (const v of L)
         if (v.ch === c.id && !NOTEP.test(v.t)) addEp(c, name, genre, v, epLabel(c, name, v.t));
     });
+    // episodes that dropped out of the feed, found by hand
+    for (const [name, yt, label] of c.extra || []) addEp(c, name, '', { yt, a: 0 }, label);
     // a new Israeli series opens by itself from its first episode
     if (c.kan) for (const v of own) { const p = kanParts(v.t); if (p && !NOTEP.test(v.t)) addEp(c, p[0], '', v, p[1]); }
   }
@@ -194,25 +225,52 @@ async function check() {
   console.log('checked', L.length, 'dropped', gone.size);
 }
 
+// What only the API knows: blocked in Israel, not allowed outside YouTube, for adults only, or too short to be the real thing
+const mins = d => { const m = (d || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); return m ? (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 60 : 0; };
+async function israel() {
+  if (!KEY) { console.log('no YT_KEY: videos blocked in Israel are not filtered'); return; }
+  const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, 4]))), bad = new Set(), why = {};
+  for (let i = 0; i < all.length; i += 50) {
+    const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status', id: part.map(([e]) => e.yt).join(',') });
+    const got = new Map((j.items || []).map(v => [v.id, v]));
+    for (const [e, min] of part) {
+      const v = got.get(e.yt), c = v?.contentDetails, rr = c?.regionRestriction;
+      const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : '';
+      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; if (min === 40) e.m = Math.round(mins(c.duration)); }
+    }
+  }
+  for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
+  for (const s of shows.values()) s.eps = s.eps.filter(e => !bad.has(e.yt));
+  console.log('Israel check:', all.length, 'videos, dropped', why);
+}
+
 await youtube();
 await archive().catch(e => warn.push(e.message));
 await check();
+await israel().catch(e => warn.push(e.message));
 
-const num = n => +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)/i) || []).slice(1).find(Boolean) || 0;
+const num = n => +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
   s.eps.sort((a, b) => (num(a.n) && num(b.n) ? num(a.n) - num(b.n) : 0) || a.a - b.a);
-  const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt); return s;
+  const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt);
+  // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read
+  if (whole.has(s.id)) s.w = whole.get(s.id) || undefined; else if (s.w === undefined && s.eps.length < 15) s.w = true;
+  const N = s.eps.map(e => num(e.n)).filter(Boolean);
+  s.ok = N.length * 2 >= s.eps.length ? Math.min(...N) === 1 : !!s.w;
+  return s;
 });
+const hidden = series.filter(s => !s.ok), shown = series.filter(s => s.ok);
+series.forEach(s => delete s.ok);
 const yt = [...films.values()].filter(f => f.yt).sort((a, b) => b.a - a.a), seen = new Set();
 const uniq = yt.filter(f => { const k = f.n.toLowerCase() + (f.y || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, KEEP_FILMS);
 const ia = [...films.values()].filter(f => !f.yt);
-const items = [...uniq, ...series, ...ia].sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
+const items = [...uniq, ...shown, ...ia].sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
 warn.forEach(w => console.warn('!', w));
-console.log({ youtube: uniq.length, series: series.length, episodes: series.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
+console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.map(s => s.n), episodes: shown.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
 // YouTube's feeds are sometimes down for hours. Then the list stays as it is and the next run tries again;
 // the run fails (and GitHub sends a mail) only when nothing has been read from YouTube for three days.
 const down = feedsOk < feedsBad, yt0 = old.yt || old.t || NOW;
 if (down) console.log(`::warning::YouTube refused ${feedsBad} of ${feedsOk + feedsBad} feeds, last good read ${new Date(yt0 * 1000).toISOString()}`);
 if (uniq.length < 40 || series.length < 5 || ia.length < 80) { console.error('thin data, keeping the old list'); process.exit(1); }
-if (!down || JSON.stringify(items) !== JSON.stringify(old.items)) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items }) + '\n');
+if (!down || JSON.stringify([items, hidden]) !== JSON.stringify([old.items, old.wait])) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden }) + '\n');
 if (down && NOW - yt0 > 3 * DAY) process.exit(1);

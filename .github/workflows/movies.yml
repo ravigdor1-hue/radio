@@ -25,6 +25,8 @@ jobs:
           node-version: 22
 
       - name: Build the list (fails on thin data, keeping the old file)
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
         run: node scripts/build-movies.mjs movies.json
 
       - name: Commit movies.json if it changed
