@@ -76,6 +76,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .fsq .ic{width:44px;height:44px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:20px;display:grid;place-items:center;padding:0;flex:none}
 .fsq .ic svg{width:24px;height:24px}
 @media(max-height:420px){.fsq .fqr button{width:42px;height:42px}.fsq .fm button{width:54px;height:54px}.fsq .fm .fp{width:64px;height:64px}.fsq .ft{padding:8px 14px}.fsq .fb{padding-bottom:8px}}
+.fsq #fsfill{width:auto;padding:0 14px;display:inline-flex;align-items:center;gap:7px;border-radius:999px;font:600 15px/1 Rubik,system-ui,Arial,sans-serif;white-space:nowrap}.fsq #fsfill svg{flex:none}
 .screen.fill video{object-fit:cover!important}
 .screen.landfs{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;border-radius:0;aspect-ratio:auto}
 body.noscroll{overflow:hidden}
@@ -327,7 +328,7 @@ html.bigt .totop{line-height:1;font-size:calc(22px*var(--c3))}
       <video id="v" playsinline autopictureinpicture></video>
       <audio id="a" hidden></audio>
       <div class="fsq off" id="fsq">
-        <div class="ft"><button class="ic" data-f="exit" id="fsexit" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill" aria-label="מילוי כל המסך"></button></div>
+        <div class="ft"><button class="ic" data-f="exit" id="fsexit" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="fsname" translate="no"></b><button class="ic" data-f="mute" id="fsmute" aria-label="השתקה"></button><button class="ic" data-f="fill" id="fsfill"></button></div>
         <div class="fm"><button data-f="prev" aria-label="ערוץ קודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button class="fp" data-f="pp" id="fspp" aria-label="הפעלה או עצירה"></button><button data-f="next" aria-label="ערוץ הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
         <div class="fb"><div class="fsk" dir="ltr"><button class="fsj" data-f="b10" aria-label="10 שניות אחורה">−10</button><span id="fst">0:00</span><input type="range" id="fsr" min="0" max="1000" value="1000" aria-label="מיקום בשידור"><button class="fsj" data-f="f10" aria-label="10 שניות קדימה">+10</button><button class="flive" id="fslive" data-f="live">● חי</button></div><div class="fqr" id="fsq6" aria-label="ערוצים מהירים ומועדפים"></div></div>
       </div>
@@ -866,11 +867,14 @@ async function castNow(out){const v=$('v');const say=t=>{t=appPc(t);out.textCont
         n==='NotSupportedError'?'את הערוץ הזה אי אפשר לשלוח ישירות ל-Chromecast. נסו שיקוף מסך (Smart View).':'השליחה לטלוויזיה לא הצליחה. נסו שיקוף מסך (Smart View).')}}
 $('cast').onclick=()=>{castSheet()};
 // Turning the phone sideways while watching fills the screen; turning it back returns to normal.
-let autoFs=false;const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
+let autoFs=false;const hasBars=!!(window.RadioTVApp&&RadioTVApp.fullBars);const landMQ=matchMedia('(orientation: landscape) and (max-height: 600px)');
 function onRotate(){if(window.appPC)return;const v=$('v'),sc=document.querySelector('.screen');
-  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');sc.requestFullscreen?.({navigationUI:'show'}).catch(()=>{});fsMode()}
+  if(landMQ.matches){if(autoFs||multi||audioOnly||!current||document.fullscreenElement||document.pictureInPictureElement)return;autoFs=true;sc.classList.add('landfs');document.body.classList.add('noscroll');if(!hasBars)sc.requestFullscreen?.({navigationUI:'show'}).catch(()=>{});fsMode()}
   else if(autoFs){autoFs=false;sc.classList.remove('landfs');document.body.classList.remove('noscroll');if(document.fullscreenElement===sc||document.fullscreenElement===v)document.exitFullscreen().catch(()=>{});fsMode()}}
-landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);screen.orientation?.addEventListener?.('change',onRotate);
+landMQ.addEventListener?.('change',onRotate);addEventListener('resize',onRotate);
+// Browsers allow full screen without a touch only inside these two events, and resize comes before them: refused there, asked again here. Without it the phone's own bars stay.
+function onTilt(){onRotate();const sc=document.querySelector('.screen');if(!hasBars&&autoFs&&landMQ.matches&&!document.fullscreenElement&&sc.classList.contains('landfs'))sc.requestFullscreen?.({navigationUI:'show'}).then(fsMode).catch(()=>{})}
+addEventListener('orientationchange',onTilt);screen.orientation?.addEventListener?.('change',onTilt);
 // Keep watching outside the app: floating window (PiP) and lock-screen / notification controls.
 const v0=$('v');
 // ---------- Going back in the broadcast: when the channel keeps recent minutes, a strip under the picture lets you rewind and return to live.
@@ -1141,10 +1145,10 @@ function fsDraw(){const f=$('fsq6');if(!f)return;
   const inQ=new Set(quickCh.filter(q=>q.c).map(q=>q.c.url)),fv=favs.map((c,i)=>[c,i]).filter(([c])=>!inQ.has(c.url));
   f.innerHTML=$('quick').innerHTML+fv.map(([c,i])=>`<button data-fv="${i}" class="${c.logo?'lg ':'fv '}${current&&current.url===c.url?'on':''}" aria-label="${esc(c.he||c.name)}">${c.logo?`<img src="${esc(c.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('lg');this.parentNode.classList.add('fv');this.replaceWith(${esc(JSON.stringify((c.he||c.name).slice(0,10)))})">`:esc((c.he||c.name).slice(0,10))}</button>`).join('');
   f.querySelectorAll('[data-q]').forEach(b=>b.removeAttribute('title'));fsSeek();
-  const v=$('v');$('fspp').innerHTML=v.paused?ICO.play:ICO.pause;$('fsmute').innerHTML=v.muted?ICO.mute:ICO.vol;$('fsfill').innerHTML=fsFill?ICO.fit:ICO.fill;
+  const v=$('v');$('fspp').innerHTML=v.paused?ICO.play:ICO.pause;$('fsmute').innerHTML=v.muted?ICO.mute:ICO.vol;$('fsfill').innerHTML=(fsFill?ICO.fit:ICO.fill)+`<span>${fsFill?'תמונה שלמה':'מילוי מסך'}</span>`;$('fsfill').setAttribute('aria-pressed',fsFill);
   drawProg();$('fsexit').innerHTML=fsOn()?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>':ICO.fill;$('fsexit').setAttribute('aria-label',fsOn()?'יציאה ממסך מלא':'מסך מלא');document.querySelector('.screen').classList.toggle('fill',fsFill&&fsOn())}
 function fsBar(show){const f=$('fsq');if(!f)return;clearTimeout(fsT);if(show)fsDraw();f.classList.toggle('off',!show);if(show)fsT=setTimeout(()=>f.classList.add('off'),4000)}
-function fsMode(){const on=fsOn(),sc=document.querySelector('.screen');$('v').controls=false;sc.classList.toggle('isfs',on);sc.classList.toggle('fill',fsFill&&on);fsBar(true)}
+function fsMode(){const on=fsOn(),sc=document.querySelector('.screen');$('v').controls=false;sc.classList.toggle('isfs',on);sc.classList.toggle('fill',fsFill&&on);if(window.appFullBars)appFullBars(sc.classList.contains('landfs'));fsBar(true)}
 $('fsq').addEventListener('click',e=>{e.stopPropagation();const f=$('fsq');
   if(f.classList.contains('off')){fsBar(true);return}
   const q=e.target.closest('[data-q]'),b=e.target.closest('[data-f]');
