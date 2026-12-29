@@ -2,8 +2,8 @@ name: Update films and series (movies.json)
 
 on:
   schedule:
-    # Twice a day: 04:41 and 16:41 UTC
-    - cron: '41 4,16 * * *'
+    # Six times a day, because YouTube's feeds are sometimes down for hours
+    - cron: '41 1,5,9,13,17,21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,8 @@ jobs:
           node-version: 22
 
       - name: Build the list (fails on thin data, keeping the old file)
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
         run: node scripts/build-movies.mjs movies.json
 
       - name: Commit movies.json if it changed

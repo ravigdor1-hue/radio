@@ -93,13 +93,18 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mv.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mv.'+k,JSON.stringify(v))}catch{}}};
 const PAGE=48,DAY=864e5;
-let all=[],stamp=0,tab=store.get('tab','new'),genre='',shown=PAGE;
+let all=[],stamp=0,fresh=0,tab=store.get('tab','new'),genre='',shown=PAGE;
 let saved=store.get('saved',[]),pos=store.get('pos',{}),last=store.get('last',{});
+let bad=store.get('bad',{});
 let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
 const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
 
 // ---- list ----
-function take(d){if(!d||!Array.isArray(d.items)||d.t===stamp)return;stamp=d.t;all=d.items;draw()}
+// videos YouTube refused to play on this phone (blocked in this country, or removed) stay out of the list for a month
+let raw=[];
+function sift(){const t=Date.now(),no=y=>y&&bad[y]&&t-bad[y]<30*DAY;
+  all=raw.filter(it=>!no(it.yt)).map(it=>it.eps&&it.eps.some(e=>no(e.yt))?{...it,eps:it.eps.filter(e=>!no(e.yt))}:it).filter(it=>!it.eps||it.eps.length)}
+function take(d){if(!d||!Array.isArray(d.items)||d.t===stamp)return;stamp=d.t;fresh=d.yt||d.t;raw=d.items;sift();draw()}
 async function load(){
   let ok=false;
   try{const r=await fetch('../movies.json');if(r.ok){take(await r.json());ok=true}}catch{}
@@ -128,7 +133,7 @@ function draw(){
   const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
   if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
-  $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(stamp*1e3).toLocaleDateString('he-IL'):'');
+  $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(fresh*1e3).toLocaleDateString('he-IL'):'');
   $('grid').innerHTML=L.slice(0,shown).map(card).join('')||`<p class="empty" style="grid-column:1/-1">${tab==='go'?'סרט שתתחילו לראות יופיע כאן, ותוכלו להמשיך מאותו מקום.':tab==='saved'?'לחיצה על "שמירה" בסרט תוסיף אותו לכאן.':'לא נמצאו תוצאות.'}</p>`;
   $('more').hidden=L.length<=shown}
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
@@ -172,9 +177,9 @@ function info(){
   const on=saved.includes(it.id);$('bsave').textContent=on?'★ שמור':'☆ שמירה';$('bsave').classList.toggle('on',on);
   $('bsrc').textContent=e.yt?'פתיחה ביוטיוב':'מקור הסרט';$('bsrc').href=e.yt?ytUrl(e):it.u||e.v;
   $('eps').hidden=!it.eps;$('bnext').hidden=!nextEp();
-  if(it.eps){$('eps').innerHTML=it.eps.map((x,i)=>`<button data-i="${i}" class="${x===e?'on':part(x.id)>.9?'seen':''}" translate="no">${esc(x.n)}</button>`).join('');
+  if(it.eps){$('eps').innerHTML=it.eps.map((x,i)=>`<button data-i="${i}" class="${x.id===e.id?'on':part(x.id)>.9?'seen':''}" translate="no">${esc(x.n)}</button>`).join('');
     const b=$('eps').querySelector('.on');if(b)$('eps').scrollTop=b.offsetTop-$('eps').offsetTop-60}}
-function nextEp(){return cur&&cur.eps?cur.eps[cur.eps.indexOf(ep)+1]||null:null}
+function nextEp(){if(!cur||!cur.eps||!ep)return null;const i=cur.eps.findIndex(e=>e.id===ep.id);return i<0?null:cur.eps[i+1]||null}
 function ended(){const n=nextEp();if(n)play(n)}
 function now(){return v?[v.currentTime,isFinite(v.duration)?v.duration:0]:[ytT,ytD]}
 function playing(){return v?!v.paused&&!v.ended:!!yt&&ytS===1}
@@ -183,7 +188,11 @@ function keep(){if(!ep)return;const [t,d]=now();if(!(t>5&&d))return;pos[ep.id]=[
 setInterval(()=>{if(playing())keep()},20000);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
 function ytCmd(f,a=[]){if(yt)yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),'*')}
 addEventListener('message',e=>{if(!yt||e.source!==yt.contentWindow)return;let d;try{d=JSON.parse(e.data)}catch{return}
-  if(d.event==='onError'){say('הסרטון הזה לא זמין לצפייה כאן.',ytUrl(ep));return}
+  if(d.event==='onError'){
+    if(![100,101,150].includes(+d.info)){say('הסרטון לא נטען. נסו שוב.',ytUrl(ep));return}
+    const u=ytUrl(ep),id=cur.id;bad[ep.yt]=Date.now();store.set('bad',bad);sift();
+    if(cur.eps){const n=nextEp(),it=all.find(x=>x.id===id);if(it){cur=it;if(n&&it.eps.some(e=>e.id===n.id)){play(it.eps.find(e=>e.id===n.id));draw();return}info()}}
+    say('הסרטון הזה חסום או הוסר, ולכן הורדנו אותו מהרשימה.',u);draw();return}
   const i=d.info||{};if(typeof i.currentTime==='number')ytT=i.currentTime;if(i.duration)ytD=i.duration;
   if(typeof i.playerState==='number'&&i.playerState!==ytS){ytS=i.playerState;pip();if(ytS===2)keep();if(ytS===0)ended()}});
 function toggle(){if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}else if(yt)ytCmd(ytS===1?'pauseVideo':'playVideo')}
