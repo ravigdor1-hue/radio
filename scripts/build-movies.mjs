@@ -72,7 +72,7 @@ const CHANNELS = [
   { id: 'UCW39zufHfsuGgpLviKh297Q', name: 'DW Documentary', film: t => /\| DW Documentary$/.test(t) ? seg(t)[0] : '', genre: 'תיעודי' },
   { id: 'UCVVXDVee0JZ2dlPYtpdTZVg', name: 'FilmRise Television', series: [['PLOMosUataP8I', 'Continuum', 'מדע בדיוני'], ['PLZOIWIVQLyuE', 'Father Brown', 'פשע'], ['PLtbMv4lXX2mtDdgqnRuZWB1WFU4bz7_Nr', 'Z Nation · עונה 1', 'אימה'],
     ['PLtbMv4lXX2mtpoTAcD1wQqkkoI3L7WRPs', 'Z Nation · עונה 2', 'אימה'], ['PLtbMv4lXX2mtYjjnWj05kO5ebgqa48UKO', 'Z Nation · עונה 3', 'אימה'], ['PLtbMv4lXX2msoFDGmaJPWwhzRwZ2kxvVw', 'Z Nation · עונה 4', 'אימה'],
-    ['PLfpTDN10MR5w', 'Z Nation · עונה 5', 'אימה'], ['PLNpqxvT-r1uA', 'The Adventures of Flash Gordon', 'אנימציה'], ['PLUEhk87ZNNDc', 'Classic Popeye', 'אנימציה'], ['PLIS0gxNgFRXg', 'PSI Factor', 'מדע בדיוני'],
+    ['PLfpTDN10MR5w', 'Z Nation · עונה 5', 'אימה'], ['PLNpqxvT-r1uA', 'The Adventures of Flash Gordon', 'אנימציה'], ['PLUEhk87ZNNDc', 'Classic Popeye', 'אנימציה', true], ['PLIS0gxNgFRXg', 'PSI Factor', 'מדע בדיוני'],
     ['PLUuKptZgARdU', 'Ghosting', 'תיעודי'], ['PLXtsaav09kxI', 'Days That Shocked the World', 'תיעודי'], ['PLT9Je24w7ubk', 'History Unsolved', 'תיעודי'], ['PLtbMv4lXX2mvXjCUmB8bTjcTNds_LthBa', 'The Kids in the Hall', 'קומדיה'],
     ['PLtbMv4lXX2mvEdGWzIcdsZaeF5F7BlNCA', 'Petticoat Junction', 'קומדיה']] },
   { id: 'UCKqFqiCe1dCUxRe0_YNZ6gg', name: 'כאן 11', kan: true, genre: 'ישראלי',
@@ -154,9 +154,9 @@ async function youtube() {
       for (const v of own) addFilm(v, c);
       if (first || new Date().getUTCDay() === 0) await pool(c.lists || [], 3, async l => { for (const v of await feed('playlist_id', l).catch(e => (warn.push(e.message), []))) addFilm(v, c); });
     }
-    await pool(c.series || [], 3, async ([l, name, genre]) => {
+    await pool(c.series || [], 3, async ([l, name, genre, start]) => { // start: known to be listed here from its first episode
       const L = await feed('playlist_id', l).catch(e => (warn.push(name + ': ' + e.message), []));
-      if (L.length) whole.set(sid(c, name), !!L.whole);
+      if (L.length) whole.set(sid(c, name), !!(L.whole || start));
       for (const v of L)
         if (v.ch === c.id && !NOTEP.test(v.t)) addEp(c, name, genre, v, epLabel(c, name, v.t));
     });
