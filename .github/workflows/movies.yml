@@ -5,6 +5,10 @@ on:
     # Six times a day, because YouTube's feeds are sometimes down for hours
     - cron: '41 1,5,9,13,17,21 * * *'
   workflow_dispatch:
+    inputs:
+      subs:
+        description: How many videos to ask YouTube about subtitles (50 quota units each)
+        default: '10'
 
 permissions:
   contents: write
@@ -27,6 +31,7 @@ jobs:
       - name: Build the list (fails on thin data, keeping the old file)
         env:
           YT_KEY: ${{ secrets.YT_KEY }}
+          SUBS: ${{ inputs.subs }}
         run: node scripts/build-movies.mjs movies.json
 
       - name: Commit movies.json if it changed

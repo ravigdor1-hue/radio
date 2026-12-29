@@ -51,7 +51,13 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .pic{position:relative;width:100%;aspect-ratio:4/3;background:#0006;display:grid;place-items:center;overflow:hidden;font-size:34px}
 .pic img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 .pic i{position:absolute;bottom:0;right:0;height:4px;background:var(--acc)}
-.pic em{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:var(--on-acc,#fff);font:600 12px/1 Rubik,system-ui;padding:5px 8px;border-radius:8px}
+.pic em{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:var(--on-acc,#fff);font:600 12px/1 Rubik,system-ui,Arial,sans-serif;padding:5px 8px;border-radius:8px}
+.cc{position:absolute;bottom:8px;inset-inline-start:8px;max-width:calc(100% - 16px);display:inline-flex;align-items:center;gap:5px;font:600 12px/1.15 Rubik,system-ui,Arial,sans-serif;padding:4px 7px;border-radius:7px;background:#000c;color:#fff;border:1px solid #fff3}
+#subs{align-items:center}#subs b{flex:none;font-weight:500;font-size:14px;color:var(--mute)}
+.cc::before{content:"CC";font-size:10px;font-weight:700;border:1.5px solid currentColor;border-radius:3px;padding:1px 2px;line-height:1}
+.cc.he{background:#0b7a43;border-color:#0b7a43}.cc.yes{background:#1c5fc4;border-color:#1c5fc4}.cc.no{color:#d5d8df}.cc.no::before{opacity:.65;background:linear-gradient(to top right,transparent 44%,currentColor 44% 56%,transparent 56%)}.cc.say::before,.cc.mute::before{display:none}
+#wc{margin:8px 0 0}#wc .cc{position:static;font-size:14px;padding:6px 10px}#wc small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+html.bigt .cc{font-size:calc(12px*var(--c3))}
 .tx{padding:8px 10px 10px;display:block}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.25}
 .tx .mt{font-size:13px;display:block}
 .more{display:flex;margin:16px auto}
@@ -70,7 +76,7 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 <main>
 <section class="watch" id="watch" hidden>
   <div class="screen" id="screen"><div class="msg" id="msg" hidden></div></div>
-  <div class="meta"><h1 id="wn" translate="no"></h1><p class="mt" id="wm"></p><p id="wd" translate="no"></p></div>
+  <div class="meta"><h1 id="wn" translate="no"></h1><p class="mt" id="wm"></p><p id="wc"></p><p id="wd" translate="no"></p></div>
   <div class="acts">
     <button class="btn" id="bfs">⛶ מסך מלא</button>
     <button class="btn" id="bnext" hidden>⏭ הפרק הבא</button>
@@ -82,6 +88,7 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 </section>
 <input id="q" type="search" placeholder="חיפוש סרט או סדרה" aria-label="חיפוש סרט או סדרה">
 <div class="tabs" id="tabs"></div>
+<div class="chips" id="subs" role="group" aria-label="סינון לפי כתוביות"></div>
 <div class="chips" id="chips"></div>
 <p class="info" id="info"></p>
 <div class="grid" id="grid"></div>
@@ -99,6 +106,25 @@ let bad=store.get('bad',{});
 let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
 const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
 
+// ---- subtitles ----
+// l = spoken language, s = languages of subtitles made by people; has = there are subtitles; nothing is claimed where it is not known
+const names=(()=>{try{return new Intl.DisplayNames(['he'],{type:'language'})}catch{return null}})(),lname=c=>{try{return names?names.of(c):c}catch{return c}};
+const silent=it=>(it.g||[]).includes('סרט אילם');
+const ccHas=x=>x.l==='he'||(x.s||[]).includes('he');
+// k: he = can be followed in Hebrew, yes = subtitles in another language, some = in part of the episodes, no, mute = silent film, '' = not known
+function cc(it){
+  if(it.v)return silent(it)?{k:'mute',t:'סרט אילם'}:{k:'no',t:'בלי כתוביות'};
+  const L=it.eps||[it];
+  if(L.every(x=>x.l==='he'))return{k:'he',c:'say',t:'דובר עברית'};
+  if(L.every(ccHas))return{k:'he',t:'כתוביות: עברית'};
+  const any=L.filter(x=>x.has||x.s&&x.s.length),all=[...new Set(any.flatMap(x=>x.s||[]))].sort((a,b)=>(b==='he')-(a==='he')||(b==='en')-(a==='en'));
+  if(any.length===L.length)return any.some(x=>!x.s)?{k:'yes',t:'יש כתוביות',all}:{k:'yes',t:'כתוביות: '+all.slice(0,2).map(lname).join(', ')+(all.length>2?' ועוד '+(all.length-2):''),all};
+  if(any.length&&L.every(x=>x.has||x.s))return{k:'some',c:'yes',t:'כתוביות בחלק מהפרקים',all};
+  return L.every(x=>x.s)?{k:'no',t:'בלי כתוביות'}:{k:'',t:''}}
+const ccTag=it=>{const c=cc(it);return c.k?`<span class="cc ${c.c||c.k}${c.k==='he'?' he':''}">${esc(c.t)}</span>`:''};
+const CCF=[['','הכול'],['he','בעברית'],['yes','יש'],['no','אין']];
+let ccf=store.get('ccf','');
+const ccOk=it=>{const k=cc(it).k;return !ccf||(ccf==='yes'?['yes','some'].includes(k)||k==='he'&&cc(it).c!=='say':k===ccf)};
 // ---- list ----
 // videos YouTube refused to play on this phone (blocked in this country, or removed) stay out of the list for a month
 let raw=[];
@@ -126,11 +152,12 @@ function pick(){
   if(!w.length&&tab!=='go'&&tab!=='saved')L=L.slice().sort((a,b)=>(b.a||0)-(a.a||0));
   return L}
 function card(it){const e=lastOf(it),f=e?part(e.id):0,mt=[it.k==='series'?'סדרה · '+(it.eps.length===1?'פרק אחד':it.eps.length+' פרקים'):it.y,it.k==='film'&&it.m?it.m+' דק׳':''].filter(Boolean).join(' · ');
-  return `<button class="card${cur&&cur.id===it.id?' on':''}" data-id="${esc(it.id)}"><span class="pic">🎬${it.p?`<img src="${esc(it.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${Date.now()-(it.a||0)*1e3<7*DAY?'<em>חדש</em>':''}${f?`<i style="width:${Math.round(f*100)}%"></i>`:''}</span><span class="tx"><b translate="no">${esc(it.n)}</b><span class="mt">${esc(mt)}</span></span></button>`}
+  return `<button class="card${cur&&cur.id===it.id?' on':''}" data-id="${esc(it.id)}"><span class="pic">🎬${it.p?`<img src="${esc(it.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${Date.now()-(it.a||0)*1e3<7*DAY?'<em>חדש</em>':''}${ccTag(it)}${f?`<i style="width:${Math.round(f*100)}%"></i>`:''}</span><span class="tx"><b translate="no">${esc(it.n)}</b><span class="mt">${esc(mt)}</span></span></button>`}
 function draw(){
   $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${n}</button>`).join('');
-  let L=pick();const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
+  let L=pick().filter(ccOk);const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
   const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
+  $('subs').innerHTML='<b>כתוביות:</b>'+CCF.map(([k,n])=>`<button class="chip${ccf===k?' on':''}" data-c="${k}" aria-pressed="${ccf===k}">${n}</button>`).join('');
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
   if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
   $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(fresh*1e3).toLocaleDateString('he-IL'):'');
@@ -138,6 +165,7 @@ function draw(){
   $('more').hidden=L.length<=shown}
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;store.set('tab',tab);genre='';shown=PAGE;$('q').value='';draw()};
+$('subs').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;ccf=b.dataset.c;store.set('ccf',ccf);shown=PAGE;draw()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;genre=b.dataset.g;shown=PAGE;draw()};
 $('q').oninput=()=>{shown=PAGE;draw()};
 $('more').onclick=()=>{shown+=PAGE;draw()};
@@ -174,6 +202,9 @@ function info(){
   const it=cur,e=ep;$('wn').textContent=it.eps?it.n+' · '+e.n:it.n;
   $('wm').innerHTML=[it.o&&it.o!==it.n?it.o:'',it.y,it.m?it.m+' דק׳':'',(it.g||[]).join(', '),it.c].filter(Boolean).map(x=>`<bdi>${esc(x)}</bdi>`).join(' · ');
   $('wd').textContent=it.d||'';$('wd').hidden=!it.d;
+  // of what is on now: this episode, not the whole series
+  const one=it.eps?{...e,g:it.g}:it,c=cc(one);
+  $('wc').innerHTML=(c.k?ccTag(one):'')+(!c.k?'<small>אין מידע על כתוביות.</small>':c.k==='no'&&e.yt?'<small>'+(one.l?'שפת הדיבור: '+esc(lname(one.l))+'. ':'')+'ייתכן שיוטיוב יציג כתוביות אוטומטיות.</small>':c.all&&c.all.length>2?'<small>'+esc(c.all.map(lname).join(', '))+'</small>':'');
   const on=saved.includes(it.id);$('bsave').textContent=on?'★ שמור':'☆ שמירה';$('bsave').classList.toggle('on',on);
   $('bsrc').textContent=e.yt?'פתיחה ביוטיוב':'מקור הסרט';$('bsrc').href=e.yt?ytUrl(e):it.u||e.v;
   $('eps').hidden=!it.eps;$('bnext').hidden=!nextEp();
