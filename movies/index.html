@@ -61,6 +61,8 @@ html.bigt .cc{font-size:calc(12px*var(--c3))}
 .tx{padding:8px 10px 10px;display:block}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.25}
 .tx .mt{font-size:13px;display:block}
 .more{display:flex;margin:16px auto}
+.arc{margin-top:28px}.arc h2{margin:0;font-size:20px}.arcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.arcl .btn{justify-content:space-between;padding:8px 14px;line-height:1.25}
+html.bigt .arcl{grid-template-columns:1fr}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
 footer{max-width:1240px;margin:20px auto;padding:0 16px 30px;color:var(--mute);font-size:13px}
 @media(max-width:480px){.sw a,.sw b{padding:0 10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -95,6 +97,7 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 <p class="info" id="info"></p>
 <div class="grid" id="grid"></div>
 <button class="btn more" id="more" hidden>עוד</button>
+<section class="arc" id="arc" hidden><h2>תוכניות ישראליות בארכיון כאן</h2><p class="info">הפרקים נפתחים באתר של כאן, בחינם.</p><div class="arcl" id="arcl"></div></section>
 </main>
 <footer>כאן מופיעים רק סרטים וסדרות שמותר לצפות בהם בחינם: יצירות שנמצאות ברשות הציבור, וסרטונים שבעלי הזכויות פרסמו בעצמם בערוצים הרשמיים שלהם ביוטיוב. הרשימה מתעדכנת לבד כל יום.</footer>
 <script>
@@ -106,7 +109,18 @@ let all=[],stamp=0,fresh=0,tab=store.get('tab','new'),genre='',shown=PAGE;
 let saved=store.get('saved',[]),pos=store.get('pos',{}),last=store.get('last',{});
 let bad=store.get('bad',{});
 let cur=null,ep=null,v=null,yt=null,ytT=0,ytD=0,ytS=-1;
-const TABS=[['new','🆕 חדשים'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
+const TABS=[['new','🆕 חדשים'],['old','📼 נוסטלגיה'],['film','סרטים'],['series','סדרות'],['go','ממשיכים לצפות'],['saved','⭐ שמורים']];
+
+// ---- nostalgia ----
+// Old Israeli programmes that the broadcaster shows on its own site only, so they open there
+const KAN='https://www.kan.org.il/content/archive1/vod/',KIDS='https://www.kankids.org.il/content/kids/kids_archive/';
+const ARCHIVE=[['פרפר נחמד',KIDS+'p-11018/'],['קרובים קרובים',KAN+'p-670827/'],['זהו זה!',KAN+'p-671183/'],['מה פתאום, עם קישקשתא',KAN+'p-668269/'],['בלי סודות',KIDS+'p-11283/'],['רגע עם דודלי',KAN+'p-670700/'],
+  ['הבית של פיסטוק',KAN+'p-670723/'],["ריץ' רץ'",KAN+'p-670763/'],['הילדים משכונת חיים',KAN+'p-670759/'],['גבי ודבי',KAN+'p-670704/'],['דלת הקסמים',KAN+'p-670735/'],['סמי וסוסו',KAN+'p-670692/'],['שמיניות באוויר',KAN+'p-670839/'],
+  ['הצריף של תמרי',KAN+'p-670863/'],['ראש כרוב',KAN+'p-670991/'],['ניקוי ראש',KAN+'p-671003/'],['סיבה למסיבה',KAN+'p-781795/'],['חיים שכאלה',KAN+'p-670847/'],['כל הארכיון של כאן','https://www.kan.org.il/lobby/series/']];
+const words=()=>$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+function archive(){
+  const w=words(),L=genre||ccf&&ccf!=='he'?[]:w.length?ARCHIVE.filter(([n])=>w.every(x=>n.includes(x))):tab==='old'?ARCHIVE:[];
+  $('arc').hidden=!L.length;$('arcl').innerHTML=L.map(([n,u])=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}"><span>${esc(n)}</span><span aria-hidden="true">↗</span></a>`).join('');return L.length}
 
 // ---- subtitles ----
 // l = spoken language, s = languages of subtitles made by people; has = there are subtitles; nothing is claimed where it is not known
@@ -145,10 +159,11 @@ function lastOf(it){return it.eps?(it.eps.find(e=>e.id===last[it.id])||null):it}
 function started(it){return it.eps?!!last[it.id]:!!pos[it.id]}
 function stampOf(it){const p=pos[(lastOf(it)||it).id];return p?p[2]:0}
 function pick(){
-  const w=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const w=words();
   let L=all;
   if(w.length)L=L.filter(it=>{const s=[it.n,it.o,it.y,it.c].join(' ').toLowerCase();return w.every(x=>s.includes(x))});
   else if(tab==='film'||tab==='series')L=L.filter(it=>it.k===tab);
+  else if(tab==='old')return L.filter(it=>it.r).sort((a,b)=>a.r-b.r);
   else if(tab==='go')L=L.filter(started).sort((a,b)=>stampOf(b)-stampOf(a));
   else if(tab==='saved')L=saved.map(id=>all.find(x=>x.id===id)).filter(Boolean);
   if(!w.length&&tab!=='go'&&tab!=='saved')L=L.slice().sort((a,b)=>(b.a||0)-(a.a||0));
@@ -158,12 +173,13 @@ function card(it){const e=lastOf(it),f=e?part(e.id):0,mt=[it.k==='series'?'סד�
 function draw(){
   $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${n}</button>`).join('');
   let L=pick().filter(ccOk);const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
-  const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
+  if(tab==='old')delete gs['נוסטלגיה'];const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
   $('subs').innerHTML='<b>כתוביות:</b>'+CCF.map(([k,n])=>`<button class="chip${ccf===k?' on':''}" data-c="${k}" aria-pressed="${ccf===k}">${n}</button>`).join('');
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
   if(genre)L=L.filter(it=>(it.g||[]).includes(genre));
   $('info').textContent=(L.length===1?'תוצאה אחת':L.length+' תוצאות')+(stamp?' · עודכן ב־'+new Date(fresh*1e3).toLocaleDateString('he-IL'):'');
-  $('grid').innerHTML=L.slice(0,shown).map(card).join('')||`<p class="empty" style="grid-column:1/-1">${tab==='go'?'סרט שתתחילו לראות יופיע כאן, ותוכלו להמשיך מאותו מקום.':tab==='saved'?'לחיצה על "שמירה" בסרט תוסיף אותו לכאן.':'לא נמצאו תוצאות.'}</p>`;
+  const arc=archive();
+  $('grid').innerHTML=L.slice(0,shown).map(card).join('')||(arc?'':`<p class="empty" style="grid-column:1/-1">${tab==='go'?'סרט שתתחילו לראות יופיע כאן, ותוכלו להמשיך מאותו מקום.':tab==='saved'?'לחיצה על "שמירה" בסרט תוסיף אותו לכאן.':'לא נמצאו תוצאות.'}</p>`);
   $('more').hidden=L.length<=shown}
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;store.set('tab',tab);genre='';shown=PAGE;$('q').value='';draw()};
