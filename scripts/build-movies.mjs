@@ -347,19 +347,23 @@ async function subtitles() {
   }
   console.log('subtitles: asked', n, 'left', all.length - n, '| units: this run', units, 'today', used + units);
 }
-// Films from YouTube: is it a known one? The same English name and the same length (to 4 minutes) in Wikidata.
+// Films from YouTube: is it a known one? The same English name and length (to 4 minutes) in Wikidata, and the channel's own
+// text names its year, or one of its actors or its director: many films share a name.
 // Gives how many Wikipedia languages know it (wk) and its Hebrew name (he). Asked once in two months.
+const text = new Map(); // title and description of every video, as this run read them
 async function fame() {
-  const L = [...films.values()].filter(f => f.yt && f.m && !(NOW - (f.wt || 0) < 60 * DAY)), q = s => JSON.stringify(s) + '@en';
+  const L = [...films.values()].filter(f => f.yt && f.m && text.has(f.yt) && !(NOW - (f.wt || 0) < 60 * DAY)), q = s => JSON.stringify(s) + '@en';
   let hit = 0;
   for (let i = 0; i < L.length; i += 120) {
     const part = L.slice(i, i + 120), names = [...new Set(part.flatMap(f => [f.n, f.n.replace(/\b(Of|The|A|An|And|In|On|To|For|From|With|At)\b/g, x => x.toLowerCase()).replace(/^./, x => x.toUpperCase())]))];
-    const sparql = `SELECT ?l ?d ?s ?h ?y WHERE { VALUES ?l { ${names.map(q).join(' ')} } ?f rdfs:label ?l; wdt:P31 ?t; wdt:P2047 ?d; wikibase:sitelinks ?s. VALUES ?t { wd:Q11424 wd:Q506240 wd:Q202866 wd:Q24862 wd:Q93204 wd:Q229390 wd:Q20650540 } OPTIONAL { ?f rdfs:label ?h FILTER(LANG(?h)="he") } OPTIONAL { ?f wdt:P577 ?p BIND(YEAR(?p) AS ?y) } }`;
+    const sparql = `SELECT ?f ?l ?d ?s ?h (MIN(?y0) AS ?y) (GROUP_CONCAT(DISTINCT ?c;separator="|") AS ?who) WHERE { VALUES ?l { ${names.map(q).join(' ')} } ?f rdfs:label ?l; wdt:P31 ?t; wdt:P2047 ?d; wikibase:sitelinks ?s. VALUES ?t { wd:Q11424 wd:Q506240 wd:Q202866 wd:Q24862 wd:Q93204 wd:Q229390 wd:Q20650540 } OPTIONAL { ?f rdfs:label ?h FILTER(LANG(?h)="he") } OPTIONAL { ?f wdt:P577 ?p BIND(YEAR(?p) AS ?y0) } OPTIONAL { ?f wdt:P161|wdt:P57 ?a. ?a rdfs:label ?c FILTER(LANG(?c)="en") } } GROUP BY ?f ?l ?d ?s ?h`;
     const r = await get('https://query.wikidata.org/sparql', { method: 'POST', body: new URLSearchParams({ query: sparql }), headers: { Accept: 'application/sparql-results+json' } });
     if (!r.ok) { warn.push('fame: ' + r.status); break; }
     const rows = (await r.json()).results.bindings;
     for (const f of part) {
-      const m = rows.filter(b => flat(b.l.value) === flat(f.n) && Math.abs(b.d.value - f.m) <= 4 && (!f.y || !b.y || Math.abs(b.y.value - f.y) <= 1)).sort((a, b) => b.s.value - a.s.value)[0];
+      const T = text.get(f.yt), t = ' ' + T.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+      const sure = b => (b.y && new RegExp('\\b' + b.y.value + '\\b').test(T)) || (b.who?.value || '').split('|').some(c => c.includes(' ') && t.includes(c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+      const m = rows.filter(b => sure(b) && flat(b.l.value) === flat(f.n) && Math.abs(b.d.value - f.m) <= 4 && (!f.y || !b.y || Math.abs(b.y.value - f.y) <= 1)).sort((a, b) => b.s.value - a.s.value)[0];
       f.wt = NOW; if (!m) continue;
       f.wk = +m.s.value; hit++; if (!f.y && m.y) f.y = +m.y.value;
       if (m.h) f.he = m.h.value.replace(/ \([^)]*(סרט|film|\d{4})[^)]*\)$/, '');
@@ -376,7 +380,7 @@ async function israel() {
     for (const [e, min] of part) {
       const v = got.get(e.yt), c = v?.contentDetails, rr = c?.regionRestriction;
       const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : '';
-      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; e.vw = +v.statistics?.viewCount || e.vw; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
+      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; text.set(e.yt, v.snippet.title + '\n' + v.snippet.description); e.vw = +v.statistics?.viewCount || e.vw; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
     }
   }
   for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
