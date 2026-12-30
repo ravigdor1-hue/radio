@@ -224,6 +224,28 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden||win
  setTimeout(function(){if(document.hidden&&!document.body.classList.contains('apppip'))window.appBgOut()},800)});
 // back on screen and the app's player isn't holding the sound: the page is in charge again
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.appBgAway&&!bgPeek())window.appBgAway=false});
+/* A phone call (also WhatsApp and the like): the Android app calls appHold(true) when it rings or is dialled, and appHold(false) when it is over.
+   What was playing is paused and then goes on; what was already paused stays so. Pages say how through window.appCallPage:
+   on() = something is playing, pause(), play(), here() = can go on only while it is on screen. */
+(function(){var held=false,late=false,at=0,touch=0,cut=0;
+ window.appTouch=function(){touch=Date.now()};
+ ['pointerdown','keydown'].forEach(function(e){document.addEventListener(e,window.appTouch,true)});
+ // the phone may take the sound a moment before the app hears of the call: a pause nobody asked for still counts as playing
+ window.appCutNow=function(){if(Date.now()-touch>1500)cut=Date.now()};
+ window.appCut=function(){return Date.now()-cut<3000};
+ document.addEventListener('pause',function(e){if(!e.target.ended)window.appCutNow()},true);
+ // Started during the call: by the user, it is theirs from now on. By itself (a channel that finished loading, a reconnect), it is paused again.
+ document.addEventListener('playing',function(){if(!held)return;if(touch>at)held=false;else setTimeout(function(){if(held)window.appCallPage.pause()},0)},true);
+ // YouTube's player: touches inside it can't be seen here
+ window.appHeldPlay=function(){if(held&&Date.now()-at>3000)held=false};
+ function go(){held=late=false;window.appCallPage.play()}
+ window.appHold=function(on){var p=window.appCallPage;if(!p)return false;
+  if(on){late=false;if(held)return true;if(!p.on())return false;held=true;at=Date.now();p.pause();return true}
+  if(!held)return false;
+  if(document.hidden&&(window.appLeave()==='stop'||p.here&&p.here()))late=true;else go();
+  return true};
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&late)setTimeout(function(){if(late&&held)go()},300)});
+ addEventListener('appsleep',function(){held=late=false})})();
 /* Inside the Android app: tell it whether something is playing, so leaving the app opens the floating window (radio, TV, player). Follows the setting. */
 var APK_URL='https://raw.githubusercontent.com/ravigdor1-hue/radio/apk-release/media-center.apk',flNow=false;
 window.appPipState=function(on){flNow=!!on;var A=window.RadioTVApp;if(!A||!A.setVideoPlaying)return;try{A.setVideoPlaying(flNow&&window.appAutoPip())}catch(e){}};
@@ -254,7 +276,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
 // With every new VERSION add its line to news.json: what is new, in plain Hebrew, for the update window.
-var VERSION='2.14';
+var VERSION='2.15';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt

@@ -380,6 +380,7 @@ const zap=d=>{if(!cur)return;const L=zapList(),i=L.findIndex(s=>s.id===cur.id);b
 window.appMediaCmd=c=>{if(c==='next')zap(-1);else if(c==='prev')zap(1);
  else if(c==='fav'){if(!cur)return;favs=isFav(cur)?favs.filter(f=>f.id!==cur.id):[...favs,cur];store.set('radio.favs',favs);render();bgRep()}
  else if(c==='pause'){if(retryWait)toggle();else if(!au.paused)au.pause()}else if(au.paused)toggle()};
+window.appCallPage={on:()=>!!cur&&(!au.paused||retryWait||appCut()),pause:()=>appMediaCmd('pause'),play:()=>appMediaCmd('play')}; // a phone call (theme.js)
 {bgRep=()=>{if(!window.appBgMore)return;const more=appBgMore();if(!cur||window.appBgAway||(au.paused&&!more)){appBgNow(null);return}
   // some stations have no fixed address (it is looked up when they are chosen), so they can't be on the list for a closed app
   const url=curUrl||cur.urls[0]||(bgSw?'':au.currentSrc)||'wait:',L=zapList().filter(s=>s.id===cur.id||s.urls.length).reverse(),one=s=>({url:s.id===cur.id?url:s.urls[0],title:s.name,item:s});
