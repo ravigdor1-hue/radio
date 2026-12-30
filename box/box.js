@@ -91,7 +91,8 @@ function loadChan(c){var k=shardKey(c),t=Date.now();if(!k||t-(chanAt[k]||0)<6e5|
 var v=$('v'),a=$('a'),cur=null,hls=null,run=0,wdT=0,reT=0,tries=0,wasLive=false,srcs=[],si=0,yt=null,ys=-1,yT=0,yD=0,yR=0,state='',away=false,sleepAt=0,sleepT=0;
 function med(){return cur&&cur.t==='radio'||cur&&cur.t==='song'&&!yt?a:v}
 function live(){return !!cur&&(cur.t==='tv'||cur.t==='radio')}
-function wipe(){run++;clearTimeout(wdT);clearTimeout(reT);if(hls){hls.destroy();hls=null}
+var waT=0;
+function wipe(){run++;clearTimeout(wdT);clearTimeout(waT);clearTimeout(reT);if(hls){hls.destroy();hls=null}
   [v,a].forEach(function(m){m.pause();m.removeAttribute('src');m.load()});if(yt){yt.remove();yt=null}$('yt').hidden=true;ys=-1;yT=yD=0}
 function stop(){keepPos();wipe();cur=null;setState('');$('aud').hidden=true;msg('')}
 function msg(t,sub,spin){var m=$('msg');m.hidden=!t;m.innerHTML=t?'<div>'+(spin?'<div class="spin"></div>':'')+'<b dir="auto">'+esc(t)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>':''}
@@ -106,13 +107,30 @@ function start(c){ // c = cur-like
   else if(c.t==='radio'){put('radio.last',c.x);srcs=(c.x.urls||[]).slice();si=0;c.x.looked=false;tryRadio()}
   else playFile();
   osd()}
+/* smooth before sharp: maxH = the tallest picture this box gets. 0 = no limit */
+var pic=get('box.pic','auto'),auto=get('box.cap2',null),stalls=[],stallN=0;
+if(auto&&Date.now()-auto[1]>6048e5)auto=null; // tried again after a week
+function maxH(){return pic==='auto'?auto?auto[0]:0:+pic}
+function limit(){var m=Math.min(maxH()||1e4,Math.max(480,innerHeight*(window.devicePixelRatio||1)*1.1)),L=hls&&hls.levels||[],c=-1;if(!hls)return;if(L.length>1){c=0;L.forEach(function(l,i){if(!l.height||l.height<=m)c=Math.max(c,i)});if(c===L.length-1)c=-1}hls.autoLevelCapping=c}
+function lower(h){if(pic!=='auto'||h>=(maxH()||1e4))return;auto=[h,Date.now()];put('box.cap2',auto);limit()}
+// one size down, but never by itself below about 480 lines: on a TV that is a blur
+function down(){var L=hls&&hls.levels||[],i=hls?hls.currentLevel:-1;if(i>0&&L[i]&&L[i-1].height>=480&&L[i-1].height<L[i].height)lower(L[i-1].height)}
+// a picture that stops again and again
+function stalled(){var t=Date.now();stallN++;stalls=stalls.filter(function(x){return t-x<12e4}).concat(t);if(stalls.length>=3){stalls=[];down()}}
+// the box can't draw this size in time: over a quarter of the frames lost, twice in a row. Not counted while a menu covers the picture or right after the start
+var playAt=0,q0=null,lost=0;
+setInterval(function(){var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality();
+  if(!q||mode!=='play'||!cur||cur.t!=='tv'||state!=='play'||away||Date.now()-playAt<8000){q0=null;lost=0;return}
+  if(q0){var n=q.totalVideoFrames-q0[0],d=q.droppedVideoFrames-q0[1];if(n>50&&d>n/4){if(++lost>=2){lost=0;down()}}else lost=0}
+  q0=[q.totalVideoFrames,q.droppedVideoFrames]},5000);
 function go(m){setState('load');var id=run,p=m.play();if(p&&p.catch)p.catch(function(e){if(id!==run||!e||e.name!=='NotAllowedError')return;
   // a browser that wants a touch before it lets sound out (the Android app doesn't)
   m.muted=true;m.play().catch(function(){});toast('הדפדפן התחיל בלי קול. לחצו על מקש כלשהו.')})}
 function hlsOn(u,m,bad){var H=window.Hls,id=run;
   if(H&&H.isSupported()&&!/\.(mp4|webm|mp3|aac)(\?|$)/i.test(u)){
-    hls=new H({maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:60,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});var h=hls,med1=0;
+    hls=new H({maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:3e7,backBufferLength:20,abrBandWidthUpFactor:.6,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});var h=hls,med1=0;
     h.on(H.Events.ERROR,function(e,d){if(!d.fatal||id!==run)return;if(d.type===H.ErrorTypes.MEDIA_ERROR&&med1++<2){h.recoverMediaError();return}bad()});
+    h.on(H.Events.MANIFEST_PARSED,function(){if(id===run)limit()});
     h.loadSource(u);h.attachMedia(m)}
   else m.src=u;
   go(m)}
@@ -136,17 +154,21 @@ function tryRadio(){var s=cur.x,id;wipe();id=run;setState('load');drawAud('מת�
 function retryRadio(id){if(wasLive&&tries<20||!tries&&navigator.onLine===false){tries++;drawAud('השידור נקטע. מתחבר מחדש…');reT=setTimeout(function(){if(id===run){si=0;tryRadio()}},Math.min(30,2*tries)*1000)}
   else{setState('bad');drawAud('התחנה לא זמינה כרגע. לחצו ▲ או ▼ לתחנה אחרת')}}
 [v,a].forEach(function(m){
-  m.addEventListener('playing',function(){if(!cur||m!==med())return;clearTimeout(wdT);msg('');setState('play');if(!live())return;
+  m.addEventListener('playing',function(){if(!cur||m!==med())return;clearTimeout(wdT);clearTimeout(waT);msg('');if(state!=='play')playAt=Date.now();setState('play');if(!live())return;
     wasLive=true;if(cur.t==='tv')mark(cur.x,true);else drawAud();var id=run;setTimeout(function(){if(id===run)tries=0},20000)});
   m.addEventListener('pause',function(){if(cur&&m===med()&&m.getAttribute('src')!==null||cur&&m===med()&&hls)if(!m.ended){setState('pause');keepPos()}});
-  m.addEventListener('waiting',function(){if(cur&&m===med()&&!live())setState('load')});
+  m.addEventListener('waiting',function(){if(!cur||m!==med())return;if(!live()){setState('load');return}
+    // a live picture that stopped: say so, instead of a frozen picture with no word
+    if(cur.t==='tv'&&state==='play'&&!m.seeking&&!away){var id=run;clearTimeout(waT);waT=setTimeout(function(){if(id===run&&m.readyState<3&&!m.paused){stalled();msg('רגע, ממשיך…','',true)}},1500)}});
   m.addEventListener('error',function(){if(!cur||m!==med()||hls||!m.getAttribute('src'))return;
     if(cur.t==='tv')failTv();else if(cur.t==='radio'){si++;tryRadio()}else songOrFilmBad()});
   m.addEventListener('ended',function(){if(!cur||m!==med())return;if(cur.t==='radio'){si=0;tryRadio()}else if(cur.t==='tv')failTv();else over()})});
-// no error and no progress for 20 seconds = cut
-var lt=-1,lat=Date.now();
-setInterval(function(){var m=med();if(!cur||!live()||state!=='play'||m.paused||m.currentTime!==lt||away){lt=m.currentTime;lat=Date.now();return}
-  if(Date.now()-lat>20000){lat=Date.now();if(cur.t==='tv'){si=srcs.length;failTv()}else{si=0;tryRadio()}}},1000);
+// no error and no progress: after 7 seconds jump to where the broadcast is now, after 15 connect again
+var lt=-1,lat=Date.now(),nudged=false;
+setInterval(function(){var m=med();if(!cur||!live()||state!=='play'||m.paused||m.currentTime!==lt||away){lt=m.currentTime;lat=Date.now();nudged=false;return}
+  var d=Date.now()-lat;
+  if(d>7000&&!nudged&&cur.t==='tv'&&hls){nudged=true;hls.startLoad();var e=hls.liveSyncPosition;if(e&&e>m.currentTime+1)try{m.currentTime=e}catch(x){}lt=m.currentTime;return}
+  if(d>15000){lat=Date.now();nudged=false;if(cur.t==='tv'){si=srcs.length;failTv()}else{si=0;tryRadio()}}},1000);
 
 /* films and songs: a file, or YouTube's own player */
 var pos=get('mv.pos',{}),lastEp=get('mv.last',{}),saved=get('mv.saved',[]),mvBad=get('mv.bad',{}),muBad=get('box.muBad',{});
@@ -157,10 +179,14 @@ function playFile(){var u=unit(),p=pos[u.id],film=cur.t==='film',at=film&&p&&p[0
   if(u.yt){var f=document.createElement('iframe'),id=run;f.allow='autoplay; encrypted-media';f.tabIndex=-1;f.title='YouTube';
     f.src='https://www.youtube-nocookie.com/embed/'+u.yt+'?autoplay=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&enablejsapi=1&rel=0&hl=iw'+(film?'&cc_lang_pref=iw&cc_load_policy=1':'')+(at?'&start='+at:'')+'&origin='+encodeURIComponent(location.origin);
     f.onload=function(){if(f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')};
-    yt=f;yR=0;$('yt').hidden=false;$('yt').appendChild(f);$('aud').hidden=true;
+    ytSize(f);yt=f;yR=0;$('yt').hidden=false;$('yt').appendChild(f);$('aud').hidden=true;
     wdT=setTimeout(function(){if(id===run&&ys<0)ytBad()},25000);return}
   var m=med();if(at)m.addEventListener('loadedmetadata',function f(){m.removeEventListener('loadedmetadata',f);m.currentTime=at});
   m.src=u.v||'https://archive.org/download/'+u.u;go(m)}
+// YouTube picks the picture size by the size of its window. Full HD there is often too much for a box,
+// so its window is 720 (or less) and is stretched over the screen
+function ytSize(f){var h=pic==='auto'?Math.min(720,maxH()||720):+pic||0,k=h?h/(innerHeight*(window.devicePixelRatio||1)):1;if(k>=1)return;k=Math.max(k,.3);
+  f.style.width=f.style.height=k*100+'%';f.style.transformOrigin='0 0';f.style.transform='scale('+1/k+')'}
 function ytDo(f,args){if(yt&&yt.contentWindow)yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:args||[]}),'*')}
 addEventListener('message',function(e){if(!yt||e.source!==yt.contentWindow)return;var d;try{d=JSON.parse(e.data)}catch(x){return}
   if(d.event==='onError'){ytBad(+d.info);return}
@@ -208,7 +234,7 @@ function behind(){if(!cur||cur.t!=='tv'||!v.seekable.length)return 0;var b=liveE
 var osdT=0;
 function osd(ms){$('osd').hidden=false;drawOsd();clearTimeout(osdT);osdT=setTimeout(function(){if(state==='pause'&&mode==='play'&&!live())return;$('osd').hidden=true},ms||5000)}
 function keysHtml(L){return L.map(function(k){return '<span><kbd>'+k[0]+'</kbd>'+k[1]+'</span>'}).join('')}
-function logo(x,cls){var n=x.no||'';return '<div class="lg '+(cls||'')+(x.he==='עכשיו 14'?' n14':'')+'">'+(x.he==='עכשיו 14'?'14':esc(x.fq||(x.he||x.name||'').slice(0,2))+(x.logo?'<img src="'+esc(x.logo)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':''))+'</div>'}
+function logo(x,cls){var n=x.no||'';return '<div class="lg '+(cls||'')+(x.he==='עכשיו 14'?' n14':'')+'">'+(x.he==='עכשיו 14'?'14':esc(x.fq||(x.he||x.name||'').slice(0,2))+(x.logo?'<img src="'+esc(small(x.logo))+'" alt="" loading="lazy" referrerpolicy="no-referrer">':''))+'</div>'}
 function drawOsd(){if(!cur)return;var x=pend||cur.x,u=unit(),h='',t,p,b;
   if(cur.t==='tv'){p=nowOn(x);var nx=progs(x).filter(function(q){return !p||q.s>=p.e})[0];b=pend?0:behind();
     h='<div class="top">'+logo(x)+'<div class="tx"><h1 class="cut" dir="auto">'+(x.no?'<bdi>'+x.no+'</bdi> · ':'')+esc(title(x))+(isFav('tv',x)?' ★':'')+(state==='pause'&&!pend?'<i>מושהה</i>':b?'<i>'+clock(b)+' מאחור</i>':'')+'</h1>'+
@@ -220,7 +246,7 @@ function drawOsd(){if(!cur)return;var x=pend||cur.x,u=unit(),h='',t,p,b;
       '<div class="bar" dir="ltr"><i style="width:'+(t[1]&&!pend?t[0]/t[1]*100:0)+'%"></i></div><div class="tm" dir="ltr"><span>'+clock(pend?0:t[0])+'</span><span>'+(t[1]&&!pend?clock(t[1]):'')+'</span></div>'+
       '<div class="keys">'+keysHtml([['OK',state==='pause'?'המשך':'עצירה'],['◀▶','10 שניות']].concat(cur.t==='song'?[['▲▼','שיר']]:cur.ep?[['▲▼','פרק']]:[],[['חזור','תפריט']]))+'</div>'}
   $('osd').innerHTML='<div class="in">'+h+'</div>'}
-function drawAud(note){var x=cur.x,el=$('aud');el.classList.remove('dim');el.querySelector('.face').innerHTML=esc(x.fq||(cur.t==='song'?'♪':(x.name||'').slice(0,2)))+(x.logo?'<img src="'+esc(x.logo)+'" alt="" referrerpolicy="no-referrer">':'');
+function drawAud(note){var x=cur.x,el=$('aud');el.classList.remove('dim');el.querySelector('.face').innerHTML=esc(x.fq||(cur.t==='song'?'♪':(x.name||'').slice(0,2)))+(x.logo?'<img src="'+esc(small(x.logo))+'" alt="" referrerpolicy="no-referrer">':'');
   el.querySelector('h1').textContent=x.name||x.n;el.querySelector('p').textContent=note||(cur.t==='song'?x.a:x.fq?'FM '+x.fq:x.country||'')}
 // music for hours: the still picture dims and moves a little, so it doesn't burn into the screen
 var idle=Date.now();
@@ -236,9 +262,11 @@ window.appSleepFire=sleepNow;
    A screen is a column of .row boxes, each with .f items. .grid = one row that wraps (data-n columns). */
 var mode='play',zone='body',foc=null;   // mode: play | home | list | dlg
 function setF(el,quick){if(foc===el||!el)return;if(foc)foc.classList.remove('foc');foc=el;el.classList.add('foc');
-  if(zone==='body'||mode==='list'){try{el.scrollIntoView({block:'center',inline:'center',behavior:quick?'auto':'smooth'})}catch(e){el.scrollIntoView()}
+  if(mode==='list')near(el);
+  // no gliding: on a weak box it is what makes the arrows feel late
+  if(zone==='body'||mode==='list'){try{el.scrollIntoView({block:'center',inline:'center'})}catch(e){el.scrollIntoView()}
     if(el.closest){var r=el.closest('.row');if(r){r._i=items(r).indexOf(el);if(r===rowsOf($('body'))[0]&&(!r.classList.contains('grid')||r._i<+r.getAttribute('data-n')))$('body').scrollTop=0}}}
-  if(page&&zone==='body'){page.near&&page.near(el);hint(el)}}
+  if(page&&zone==='body'){near(el);hint(el)}}
 function items(r){return [].filter.call(r.children,function(x){return x.classList.contains('f')&&!x.hidden})}
 function rowsOf(root){return [].filter.call(root.querySelectorAll('.row'),function(r){return items(r).length})}
 // true when there was somewhere to go
@@ -248,11 +276,11 @@ function move(root,d,quick){if(!foc||!root.contains(foc)){return focusIn(root)}
   if(r.classList.contains('opts')){k=i+(d==='down'?1:-1);if(L[k]){setF(L[k],quick);return true}}
   if(n){k=i+(d==='down'?n:-n);if(k>=0&&k<L.length){setF(L[k],quick);return true}if(d==='down'&&Math.floor(i/n)<Math.floor((L.length-1)/n)){setF(L[L.length-1],quick);return true}}
   R0=rowsOf(root);k=R0.indexOf(r)+(d==='down'?1:-1);t=R0[k];if(!t)return false;
-  L=items(t);var m=t.classList.contains('grid')?+t.getAttribute('data-n'):0;
+  more(t,(t._i||0)+1);L=items(t);var m=t.classList.contains('grid')?+t.getAttribute('data-n'):0;
   if(t.classList.contains('kb')||r.classList.contains('kb')&&!m){ // the keyboard: the key right above or below
     if(t.classList.contains('kb')){var x=foc.getBoundingClientRect(),cx=x.left+x.width/2,b=1e9,w=L[0];L.forEach(function(e){var q=e.getBoundingClientRect(),z=Math.abs(q.left+q.width/2-cx);if(z<b){b=z;w=e}});setF(w,quick);return true}}
   var j=t._i||0;if(m&&d==='up')j=Math.floor((L.length-1)/m)*m;else if(m)j=0;setF(L[Math.min(j,L.length-1)],quick);return true}
-function focusIn(root){var R0=rowsOf(root);if(!R0.length)return false;setF(items(R0[0])[R0[0]._i||0]||items(R0[0])[0],true);return true}
+function focusIn(root){var R0=rowsOf(root);if(!R0.length)return false;more(R0[0],(R0[0]._i||0)+1);setF(items(R0[0])[R0[0]._i||0]||items(R0[0])[0],true);return true}
 function act(el,hold){if(!el)return;var o=el._o;if(!o)return;if(hold){if(o.hold)o.hold(el);else if(o.ok)o.ok(el)}else if(o.ok)o.ok(el)}
 
 /* ---------- the menu ---------- */
@@ -279,7 +307,7 @@ function push(p){if(page)save();stack.push(p);show(p);if(stack.length>1){zone='b
 function show(p){page=p;var b=$('body');b.innerHTML='';b.scrollTop=0;foc=foc&&foc.isConnected===false?null:foc;p.draw(b);if(foc&&!document.body.contains(foc))foc=null}
 function save(){if(!page)return;var b=$('body');page.at=null;if(foc&&b.contains(foc)){var r=foc.closest('.row');page.at=[rowsOf(b).indexOf(r),items(r).indexOf(foc)]}page.sc=[].map.call(b.querySelectorAll('.row'),function(r){return r._i||0})}
 function restore(){var b=$('body'),R0=rowsOf(b);[].forEach.call(b.querySelectorAll('.row'),function(r,i){r._i=page.sc&&page.sc[i]||0});
-  var r=page.at&&R0[Math.min(page.at[0],R0.length-1)],L=r&&items(r);if(L&&L.length)setF(L[Math.min(page.at[1],L.length-1)],true);else if(!focusIn(b)&&stack.length<2)railF()}
+  var r=page.at&&R0[Math.min(page.at[0],R0.length-1)];if(r)more(r,page.at[1]+1);var L=r&&items(r);if(L&&L.length)setF(L[Math.min(page.at[1],L.length-1)],true);else if(!focusIn(b)&&stack.length<2)railF()}
 function redraw(){if(!page)return;var inB=zone==='body'&&foc&&$('body').contains(foc);if(inB||page.at===undefined)save();var k=zone;show(page);if(inB||k==='body'&&mode==='home'){zone='body';restore()}}
 // lists that arrived from the network: the open screen is drawn again, with the focus where it was
 var chT=0;function changed(){clearTimeout(chT);chT=setTimeout(function(){if(mode==='home'&&page&&!page.still){redraw();if(want&&zone==='rail')toBody()}if(!$('osd').hidden)drawOsd()},150)}
@@ -290,10 +318,19 @@ function el(cls,html,o){var e=document.createElement('div');e.className='f '+cls
 function head(b,t,tag){var h=document.createElement(tag||'h1');h.innerHTML=t;b.appendChild(h);return h}
 function row(b,t,L,make,o){o=o||{};if(!L.length)return null;if(t)head(b,t,'h2');var r=document.createElement('div');r.className='row'+(o.n?' grid':'')+(o.cls?' '+o.cls:'');
   if(o.n){r.setAttribute('data-n',o.n);r.style.gridTemplateColumns='repeat('+o.n+',minmax(0,1fr))';r.style.gridGap='1.7rem'}
-  var max=o.max||L.length;L.slice(0,max).forEach(function(x,i){r.appendChild(make(x,i))});if(o.more&&L.length>max)r.appendChild(el('card go','הכול<br>('+L.length+')',{ok:o.more}));b.appendChild(r);return r}
-// a long grid grows when the focus comes near its end
-function grid(b,L,make,n){var r=row(b,'',L.slice(0,60),make,{n:n});page.near=function(e){if(!r||e.parentNode!==r)return;var have=r.children.length;if([].indexOf.call(r.children,e)>have-3*n)L.slice(have,have+60).forEach(function(x,i){r.appendChild(make(x,have+i))})}}
-function img(u){return u?'<img src="'+esc(u)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':''}
+  // Weak boxes: only the cards on the screen and a few around them exist; the rest are made as the focus comes near (see near)
+  var max=Math.min(o.max||L.length,L.length),n=0,all=!o.n&&/kb|opts/.test(o.cls||'')&&max<30;
+  r._more=function(to){for(;n<max&&n<to;n++)r.appendChild(make(L[n],n));if(n>=max){if(o.more&&L.length>max)r.appendChild(el('card go','הכול<br>('+L.length+')',{ok:o.more}));r._more=null}};
+  r._more(all?max:o.n?AHEAD*o.n:b.querySelectorAll('.row').length<4?ROWN:1);b.appendChild(r);return r}
+var ROWN=9,AHEAD=6;
+function more(r,to){if(r&&r._more)r._more(to)}
+function near(e){var r=e.closest&&e.closest('.row');if(!r)return;var i=items(r).indexOf(e),n=+r.getAttribute('data-n')||0;more(r,i+(n?AHEAD*n:ROWN));
+  for(var k=0,x=r;k<3&&(x=x.nextElementSibling);)if(x.classList.contains('row')){more(x,(x._i||0)+ROWN);k++}
+  for(k=0,x=r;k<2&&(x=x.previousElementSibling);)if(x.classList.contains('row')){more(x,(x._i||0)+ROWN);k++}}
+function grid(b,L,make,n){return row(b,'',L,make,{n:n})}
+// Wikimedia's logos are listed 960 pixels wide, which takes 2 MB of memory each: the small size is enough
+function small(u){return String(u).replace(/^(https:\/\/upload\.wikimedia\.org\/.+\/thumb\/.+\/)960px-/,'$1250px-')}
+function img(u){return u?'<img src="'+esc(small(u))+'" alt="" loading="lazy" referrerpolicy="no-referrer">':''}
 document.addEventListener('error',function(e){if(e.target&&e.target.tagName==='IMG')e.target.remove()},true);
 
 function chCard(L,g){return function(c){var x=c.no?c:known(c),p=nowOn(x);
@@ -423,13 +460,22 @@ PAGES.set=function(){return {still:true,draw:function(b){head(b,'הגדרות');
   var O=[['מה נפתח בהפעלה','הערוץ האחרון מתחיל לבד, או קודם התפריט',first==='tv'?'הערוץ האחרון':'התפריט',function(){first=first==='tv'?'home':'tv';put('box.start',first)}],
    ['טיימר שינה','הניגון נעצר והאפליקציה נסגרת',left?'עוד '+left+' דקות':'כבוי',function(){sleepSel=next([0,30,60,90,120],sleepAt?sleepSel:0);sleepAt=sleepSel?Date.now()+sleepSel*6e4:0;if(APP&&APP.sleepSet)try{APP.sleepSet(sleepAt)}catch(e){}}],
    ['מילוי המסך','מגדיל תמונה עם פסים שחורים. הקצוות נחתכים',fill?'פועל':'כבוי',function(){fill=!fill;put('box.fill',fill);look()}],
+   ['איכות תמונה','אם התמונה נתקעת, בחרו חסכונית',{auto:'אוטומטית',720:'חסכונית',480:'הכי חסכונית',0:'הכי חדה'}[pic],function(){pic=next(['auto','720','480','0'],String(pic));put('box.pic',pic);limit()}],
    ['שוליים','אם קצוות התפריט נחתכים בטלוויזיה שלכם',margin?margin+'%':'בלי',function(){margin=next([0,1.5,3,4.5],margin);put('box.margin',margin);look()}],
    ['איך משתמשים בשלט','','הצגה',function(){how()}],
    ['ספירת משתמשים','סופרת כמה משתמשים יש, במספר בלבד. לא נשמרים פרטים עליכם או על המכשיר',noStat?'כבוי':'פועל',function(){try{localStorage.setItem('stat.off',noStat?'0':'1')}catch(e){}}]];
-  if(APP&&APP.setTvMode)O.push(['מעבר לתצוגה של הטלפון','מתאים למסך מגע או לעכבר','מעבר',function(){APP.setTvMode(false)}]);
+  O.push(['מידע לתמיכה','דגם המכשיר ומצב התמונה, לצילום אם משהו לא עובד','הצגה',info]);
+  if(APP&&APP.setTvMode)O.push(['מעבר לתצוגה של הטלפון','מתאים למסך מגע או לעכבר','מעבר',function(){dlg('<h1>לעבור לתצוגה של הטלפון?</h1><p style="max-width:56rem;font-size:2.1rem">היא מתאימה למגע ולעכבר, ולא נוחה עם שלט. לחזרה: ⚙️ ואז "חזרה למסך הטלוויזיה".</p>',[['להישאר כאן'],['מעבר',function(){try{localStorage.setItem('box.left','1')}catch(e){}APP.setTvMode(false)}]])}]);
   row(b,'',O,function(o){return el('opt','<div>'+o[0]+(o[1]?'<small>'+o[1]+'</small>':'')+'</div><em>'+o[2]+'</em>',{ok:function(){o[3]();if(mode==='home')redraw()},say:'שינוי'})},{cls:'opts'});
   head(b,(ver?'אפליקציה '+ver+' · ':'')+'המסכים, הערוצים והסרטים מתעדכנים לבד.','p')}}};
 var sleepSel=0;
+// everything needed to understand a stuck picture from one photo of the screen
+function info(){var U=navigator.userAgent,q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null,n=navigator.connection||{},ver=0;try{ver=APP&&APP.appVersion?APP.appVersion():0}catch(e){}
+  var I=[['מכשיר',(U.match(/\((?:Linux; )?([^)]*)\)/)||[])[1]||'?'],['דפדפן',(U.match(/Chrome\/([\d.]+)/)||[])[1]||'?'],['אפליקציה',ver||'אתר'],
+   ['זיכרון, ליבות',(navigator.deviceMemory||'?')+'GB, '+(navigator.hardwareConcurrency||'?')],['מסך',Math.round(innerWidth*devicePixelRatio)+'x'+Math.round(innerHeight*devicePixelRatio)],
+   ['ערוץ',cur&&cur.t==='tv'?title(cur.x):'-'],['תמונה',v.videoWidth?v.videoWidth+'x'+v.videoHeight:'-'],['תמונות שאבדו',q&&q.totalVideoFrames?q.droppedVideoFrames+' / '+q.totalVideoFrames:'-'],
+   ['עצירות מאז ההפעלה',stallN],['הגבלת גובה',maxH()||'אין'],['קליטה',hls&&hls.bandwidthEstimate?(hls.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':(n.downlink?n.downlink+' Mb/s':'-')]];
+  dlg('<h1>מידע לתמיכה</h1><div class="how" style="font-size:1.8rem;grid-gap:.4rem 1.6rem">'+I.map(function(x){return '<span>'+x[0]+'</span><b dir="auto">'+esc(x[1])+'</b>'}).join('')+'</div>',[['סגירה']])}
 
 /* ---------- list over the picture ---------- */
 var groups=[],gi=0;
@@ -443,9 +489,11 @@ function has(L){return L.some(function(x){return cur.t==='tv'?same(x,cur.x):x.id
 function drawList(at){var tv=cur.t==='tv',L=groups[gi][2],box=$('items'),r=document.createElement('div'),hit=null;
   $('list').firstElementChild.innerHTML=(groups.length>1?'<kbd>◀▶</kbd>':'')+groups.map(function(g,i){return Math.abs(i-gi)<3?'<span class="'+(i===gi?'sel':'')+'">'+esc(g[1])+'</span>':''}).join('');
   r.className='row opts';r.style.overflow='visible';r.style.padding='0';
-  L.forEach(function(x){var on=tv?same(x,cur.x):x.id===cur.x.id,p=tv&&nowOn(x),e=el('li'+(on?' now':''),(x.no?'<div class="no">'+x.no+'</div>':'')+logo(x)+'<div class="tx"><b class="cut" dir="auto">'+(isFav(cur.t,x)?'<u>★</u>':'')+esc(title(x))+'</b><small class="cut np">'+esc(p?p.t:tv?(x.cats||[]).map(catHe).join(', '):x.fq?'FM '+x.fq:x.country||'')+'</small></div>',
+  var at0=0;L.forEach(function(x,i){if(at&&(tv?same(x,at):x.id===at.id))at0=i});
+  var make=function(x){var on=tv?same(x,cur.x):x.id===cur.x.id,p=tv&&nowOn(x),e=el('li'+(on?' now':''),(x.no?'<div class="no">'+x.no+'</div>':'')+logo(x)+'<div class="tx"><b class="cut" dir="auto">'+(isFav(cur.t,x)?'<u>★</u>':'')+esc(title(x))+'</b><small class="cut np">'+esc(p?p.t:tv?(x.cats||[]).map(catHe).join(', '):x.fq?'FM '+x.fq:x.country||'')+'</small></div>',
     {ok:function(){if(on){toPlay();return}start({t:cur.t,x:x,L:L,g:groups[gi][0]});toPlay()},hold:function(){toggleFav(cur.t,x);if(groups[gi][0]==='fav')groups[gi][2]=tv?favs.map(known):rfavs;if(!groups[gi][2].length){openList();return}drawList(x)}});
-    if(tv)e._c=x;if(at&&(tv?same(x,at):x.id===at.id))hit=e;r.appendChild(e)});
+    if(tv)e._c=x;return e},n=0;
+  r._more=function(to){for(;n<L.length&&n<to;n++)r.appendChild(make(L[n]));if(n>=L.length)r._more=null};r._more(at0+14);hit=r.children[at0];
   box.innerHTML='';box.appendChild(r);foc=null;setF(hit||r.firstElementChild,true)}
 
 /* ---------- windows ---------- */
@@ -507,10 +555,10 @@ document.addEventListener('keydown',dom);document.addEventListener('keyup',dom);
 // remotes that move a pointer, and a mouse
 var mx=-1,my=-1,mT=0;
 document.addEventListener('mousemove',function(e){if(e.clientX===mx&&e.clientY===my)return;var firstMove=mx<0;mx=e.clientX;my=e.clientY;if(firstMove)return;idle=Date.now();document.body.classList.add('mouse');clearTimeout(mT);mT=setTimeout(function(){document.body.classList.remove('mouse')},4000);
-  var f=e.target.closest&&e.target.closest('.f');if(f&&f!==foc&&mode!=='play'){if(mode==='home')zone=$('rail').contains(f)?'rail':'body';if(foc)foc.classList.remove('foc');foc=f;f.classList.add('foc');var r=f.closest('.row');if(r)r._i=items(r).indexOf(f)}});
+  var f=e.target.closest&&e.target.closest('.f');if(f&&f!==foc&&mode!=='play'){if(mode==='home')zone=$('rail').contains(f)?'rail':'body';if(foc)foc.classList.remove('foc');foc=f;f.classList.add('foc');var r=f.closest('.row');if(r){r._i=items(r).indexOf(f);near(f)}}});
 document.addEventListener('click',function(e){idle=Date.now();var f=e.target.closest&&e.target.closest('.f');if(mode==='play'){ok();return}if(f){if(mode==='home')zone=$('rail').contains(f)?'rail':'body';setF(f,true);act(f)}else if(mode==='list')toPlay()});
 document.addEventListener('contextmenu',function(e){e.preventDefault();var f=e.target.closest&&e.target.closest('.f');if(f)act(f,true)});
-document.addEventListener('wheel',function(e){if(mode==='home')$('body').scrollTop+=e.deltaY;else if(mode==='list')$('items').scrollTop+=e.deltaY},{passive:true});
+document.addEventListener('wheel',function(e){var B=mode==='home'?$('body'):mode==='list'?$('items'):null;if(!B)return;B.scrollTop+=e.deltaY;rowsOf(B).forEach(function(r){more(r,items(r).length+ROWN)})},{passive:true});
 
 /* ---------- leaving and coming back: on a TV the sound must not go on after the Home button ---------- */
 function hide(){if(away)return;away=true;keepPos();if(!cur)return;hide.on=playing()||state==='load';if(live())wipe();else if(yt)ytDo('pauseVideo');else med().pause();if(APP&&APP.keepScreen)try{APP.keepScreen(false)}catch(e){}}
