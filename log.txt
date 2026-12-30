@@ -1,0 +1,33 @@
+Starting: Intent { act=android.intent.action.VIEW dat=https://ravigdor1-hue.github.io/... pkg=io.github.ravigdor1_hue.radiotv }
+tv turned
+type=navigationBars frame=[2274,0][2400,1080] visible=false
+type=statusBars frame=[0,0][2400,63] visible=false
+tv back
+type=navigationBars frame=[0,2274][1080,2400] visible=true
+type=statusBars frame=[0,0][1080,128] visible=true
+Starting: Intent { act=android.intent.action.VIEW dat=https://ravigdor1-hue.github.io/... pkg=io.github.ravigdor1_hue.radiotv }
+film turned
+type=navigationBars frame=[2274,0][2400,1080] visible=false
+type=statusBars frame=[0,0][2400,63] visible=false
+film back
+type=navigationBars frame=[0,2274][1080,2400] visible=true
+type=statusBars frame=[0,0][1080,128] visible=true
+Starting: Intent { act=android.intent.action.VIEW dat=https://ravigdor1-hue.github.io/... pkg=io.github.ravigdor1_hue.radiotv }
+phone buttons hidden too
+type=navigationBars frame=[2274,0][2400,1080] visible=false
+type=statusBars frame=[0,0][2400,63] visible=false
+back
+type=navigationBars frame=[0,2274][1080,2400] visible=true
+type=statusBars frame=[0,0][1080,128] visible=true
+Starting: Intent { act=android.intent.action.VIEW dat=https://ravigdor1-hue.github.io/... pkg=io.github.ravigdor1_hue.radiotv }
+app without the bridge
+type=navigationBars frame=[2274,0][2400,1080] visible=true
+type=statusBars frame=[0,0][2400,63] visible=false
+12-30 04:36:43.702  3591  3591 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:36:59.014  3591  3591 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:37:42.760  6470  6470 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:37:52.633  6470  6470 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:38:04.997  6470  6470 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
+12-30 04:38:14.234  7109  7109 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:38:22.812  7109  7109 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 04:38:31.118  7109  7109 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
