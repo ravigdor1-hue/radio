@@ -70,6 +70,10 @@ html.bigt .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(140p
 html.bigt .btn,html.bigt .tab{padding:6px 12px}
 .screen:fullscreen{width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border-radius:0}
 body.landon{overflow:hidden}.screen.landfs{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none;z-index:1000;border-radius:0;aspect-ratio:auto}
+.screen.fill.big video{object-fit:cover}
+.fsb{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;z-index:3;display:none;justify-content:space-between;padding:0 max(16px,env(safe-area-inset-left));pointer-events:none;transition:opacity .2s}.screen.big.own .fsb{display:flex}.screen.big.quiet .fsb{opacity:0}.screen.big.quiet .fsb button{pointer-events:none}
+.fsb button{pointer-events:auto;min-height:46px;min-width:46px;padding:0 16px;border-radius:999px;border:1px solid #fff4;background:#000b;color:#fff;font:600 15px/1 Rubik,system-ui,Arial,sans-serif;cursor:pointer}
+body.apppip .fsb{display:none!important}
 body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;right:0;bottom:0;left:0;z-index:1000;border-radius:0;aspect-ratio:auto;max-width:none}
 </style>
 </head>
@@ -79,7 +83,7 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 </header>
 <main>
 <section class="watch" id="watch" hidden>
-  <div class="screen" id="screen"><div class="msg" id="msg" hidden></div></div>
+  <div class="screen" id="screen"><div class="msg" id="msg" hidden></div><div class="fsb"><button id="fsx" type="button" aria-label="יציאה ממסך מלא">✕</button><button id="fsfill" type="button"></button></div></div>
   <div class="meta"><h1 id="wn" translate="no"></h1><p class="mt" id="wm"></p><p id="wc"></p><p id="wd" translate="no"></p></div>
   <div class="acts">
     <button class="btn" id="bfs">⛶ מסך מלא</button>
@@ -209,14 +213,14 @@ function play(e){
     const f=yt;f.onload=()=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');
     $('screen').prepend(yt)}
   else{
-    v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(cur.p)v.poster=cur.p;
+    v=document.createElement('video');v.controls=true;try{v.controlsList.add('nofullscreen')}catch{}v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(cur.p)v.poster=cur.p;
     const m=v;m.addEventListener('loadedmetadata',()=>{if(at)m.currentTime=at},{once:true});
     m.addEventListener('error',()=>{if(m===v)say('הסרט הזה לא זמין כרגע. נסו שוב מאוחר יותר או בחרו סרט אחר.')});
     m.addEventListener('ended',()=>{if(m===v)ended()});
     for(const n of ['playing','pause','ended'])m.addEventListener(n,pip);
     m.addEventListener('pause',keep);
     m.src=e.v;$('screen').prepend(m);m.play().catch(()=>{})}
-  info();media()}
+  info();media();fsLook()}
 function info(){
   const it=cur,e=ep;$('wn').textContent=it.eps?it.n+' · '+e.n:it.n;
   $('wm').innerHTML=[it.o&&it.o!==it.n?it.o:'',it.y,it.m?it.m+' דק׳':'',(it.g||[]).join(', '),it.c].filter(Boolean).map(x=>`<bdi>${esc(x)}</bdi>`).join(' · ');
@@ -258,13 +262,25 @@ function full(){if(fsEl()){document.exitFullscreen().catch(()=>{});return}
 let turned=false;const landMQ=matchMedia('(orientation: landscape)');
 const sideways=()=>Math.min(screen.width,screen.height)<=600&&(screen.orientation&&screen.orientation.type?screen.orientation.type.startsWith('landscape'):landMQ.matches);
 let was=sideways();
-function turn(on){turned=on;S.classList.toggle('landfs',on);document.body.classList.toggle('landon',on);
+function turn(on){turned=on;S.classList.toggle('landfs',on);document.body.classList.toggle('landon',on);fsLook();
+  if(window.appFullBars&&appFullBars(on))return;
   if(on){if(S.requestFullscreen)S.requestFullscreen({navigationUI:'show'}).catch(()=>{})}
   else if(fsEl())document.exitFullscreen().catch(()=>{})}
 function onTurn(){const s=sideways();if(s===was)return;was=s;if(window.appPC)return;
   if(!s){if(turned)turn(false)}else if(cur&&!fsEl()&&!document.pictureInPictureElement&&!document.body.classList.contains('apppip'))turn(true)}
-if(landMQ.addEventListener)landMQ.addEventListener('change',onTurn);addEventListener('resize',onTurn);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onTurn);
+if(landMQ.addEventListener)landMQ.addEventListener('change',onTurn);addEventListener('resize',onTurn);
+// Browsers allow full screen without a touch only inside these two events, and resize comes before them: refused there, asked again here. Without it the phone's own bars stay.
+function onTilt(){onTurn();if(!(window.RadioTVApp&&RadioTVApp.fullBars)&&turned&&sideways()&&!fsEl()&&S.requestFullscreen)S.requestFullscreen({navigationUI:'show'}).catch(()=>{})}
+addEventListener('orientationchange',onTilt);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onTilt);
 document.addEventListener('fullscreenchange',()=>{if(fsEl())return;try{screen.orientation.unlock()}catch{}if(turned)turn(false)});
+// In full screen, on our own videos only (nothing may cover or crop YouTube's player): leave, and fill the screen by cropping the edges.
+let fill=store.get('fill',false),fsT=0;
+function fsBar(){S.classList.remove('quiet');clearTimeout(fsT);fsT=setTimeout(()=>S.classList.add('quiet'),3500)}
+function fsLook(){const was=S.classList.contains('big'),on=turned||fsEl()===S;S.classList.toggle('big',on);S.classList.toggle('own',!!v);S.classList.toggle('fill',fill);
+  $('fsfill').textContent=fill?'תמונה שלמה':'מילוי מסך';$('fsfill').setAttribute('aria-pressed',fill);if(on&&!was)fsBar()}
+document.addEventListener('fullscreenchange',fsLook);S.addEventListener('pointerdown',()=>{if(S.classList.contains('big'))fsBar()},true);S.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&S.classList.contains('big'))fsBar()});
+$('fsfill').onclick=()=>{fill=!fill;store.set('fill',fill);fsLook();fsBar()};
+$('fsx').onclick=()=>{if(turned)turn(false);else if(fsEl())document.exitFullscreen().catch(()=>{})};
 $('bfs').onclick=full;$('bnext').onclick=()=>{const n=nextEp();if(n)play(n)};
 $('bsave').onclick=()=>{const i=saved.indexOf(cur.id);if(i<0)saved.unshift(cur.id);else saved.splice(i,1);store.set('saved',saved);info();draw()};
 $('eps').onclick=e=>{const b=e.target.closest('[data-i]');if(b)play(cur.eps[+b.dataset.i])};

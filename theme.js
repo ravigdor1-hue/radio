@@ -254,7 +254,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
 // With every new VERSION add its line to news.json: what is new, in plain Hebrew, for the update window.
-var VERSION='2.12';
+var VERSION='2.16';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -499,6 +499,9 @@ var updNew='',updAway=0,UPD_AWAY=30*60000;
 function ses(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){}return null}
 // the published version. sw.js lets addresses with "fresh" through to the network, everything else gets the saved copy
 function updLatest(){return fetch(SRC.split('?')[0]+'?fresh=1',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){var m=t.match(/VERSION='([\d.]+)'/);if(!m)throw 0;return m[1]})}
+// The picture fills the page because the phone was turned: the Android app (34 and up) hides the phone's own bars, which needs no permission from the browser.
+// NAV: the back/home buttons hide too, a swipe from the edge brings them back (chosen 2026-12-30). False = no such app, use the browser's full screen.
+window.appFullBars=function(on){var A=window.RadioTVApp,NAV=true;if(!A||!A.fullBars)return false;try{A.fullBars(!!on,NAV)}catch(e){return false}return true};
 function verGt(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d>0}return false}
 // drop the saved copy and load the page again. The version is read first, so without internet the saved copy stays
 function updRun(found,fail){updLatest().then(function(v){found(v);ses('upd.tried',v);var jobs=[];
@@ -600,3 +603,9 @@ function start(){
  if(!new URLSearchParams(location.search).has('wake'))send()} // an alarm that opened the app is not a use
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+/* A TV box that was moved to the phone's screens by its remote: the way back to the TV screen, first in the settings (box/ sets box.left). */
+(function(){var A=window.RadioTVApp;function go(){var h=document.querySelector('.setsh .seth');if(!h)return;var b=document.createElement('button');b.type='button';b.className='setbox';b.textContent='📺 חזרה למסך הטלוויזיה';
+ b.style.cssText='display:block;width:100%;min-height:52px;margin:8px 0;border:0;border-radius:14px;background:#e8232c;color:#fff;font:inherit;font-weight:700;cursor:pointer';
+ b.onclick=function(){try{localStorage.removeItem('box.left')}catch(e){}A.setTvMode(true)};h.parentNode.insertBefore(b,h.nextSibling)}
+var on=false;try{on=localStorage.getItem('box.left')==='1'}catch(e){}if(!A||!A.setTvMode||!on)return;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
