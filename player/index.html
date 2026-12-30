@@ -603,7 +603,7 @@ const ytNow=()=>ytTime+(ytState===1&&ytAt?Math.min(2,(Date.now()-ytAt)/1000)*ytR
 function ytCmd(func,args=[]){const f=$('yt').querySelector('iframe');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*')}
 addEventListener('message',e=>{let h='';try{h=new URL(e.origin).hostname}catch{}if(!/(^|\.)youtube(-nocookie)?\.com$/.test(h))return;let d;try{d=JSON.parse(e.data)}catch{return}
   if(d.event==='onError'&&[100,101,150].includes(+d.info)){muFail();return}
-  const inf=d.info||{};if(typeof inf.playerState==='number'){ytState=inf.playerState;if(ytState===1)muFails=0;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
+  const inf=d.info||{};if(typeof inf.playerState==='number'){if(ytState!==inf.playerState&&window.appHeldPlay){if(inf.playerState===2)appCutNow();if(inf.playerState===1)appHeldPlay()}ytState=inf.playerState;if(ytState===1)muFails=0;show();if(ytState===0){if(rep==='one'){ytCmd('seekTo',[0,true]);ytCmd('playVideo')}else next()}}
   if(items[cur]&&items[cur].kind==='yt'&&typeof inf.currentTime==='number'){
     // a report can reach us late: use the moment it was measured when YouTube gives it, and otherwise don't let a late one pull the words back
     const now=Date.now(),est=ytNow(),at=inf.currentTimeLastUpdated_*1000;let t=inf.currentTime;
@@ -1113,6 +1113,8 @@ window.appWatch=()=>{const it=items[cur];if(!it||!isVideo(it))return '';
   else if(c==='seek'){if(yt)ytCmd('seekTo',[x,true]);else m.currentTime=x}
   else if(yt){ytCmd(c==='pause'?'pauseVideo':'playVideo');setTimeout(rep,700)}
   else if(c==='pause')m.pause();else if(m.paused)m.play().catch(()=>{})};
+ // a phone call (theme.js)
+ window.appCallPage={on:()=>{const it=items[cur];return !!it&&(appCut()||(it.kind==='yt'?ytState===1||ytState===3:!media().paused))},pause:()=>appMediaCmd('pause'),play:()=>{if(items[cur])appMediaCmd('play')}};
  window.appMediaToggle=()=>{const m=media();sw=0;if(items[cur]&&items[cur].kind==='yt'){toggle();setTimeout(rep,700);return}if(m.paused)m.play().catch(()=>{});else m.pause()};}
 if('mediaSession' in navigator){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};
   h('play',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('playVideo');else media().play()});h('pause',()=>{if(items[cur]&&items[cur].kind==='yt')ytCmd('pauseVideo');else media().pause()});h('nexttrack',next);h('previoustrack',prev);

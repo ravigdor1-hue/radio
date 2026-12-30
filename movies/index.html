@@ -232,7 +232,7 @@ addEventListener('message',e=>{if(!yt||e.source!==yt.contentWindow)return;let d;
     if(cur.eps){const n=nextEp(),it=all.find(x=>x.id===id);if(it){cur=it;if(n&&it.eps.some(e=>e.id===n.id)){play(it.eps.find(e=>e.id===n.id));draw();return}info()}}
     say('הסרטון הזה חסום או הוסר, ולכן הורדנו אותו מהרשימה.',u);draw();return}
   const i=d.info||{};if(typeof i.currentTime==='number')ytT=i.currentTime;if(i.duration)ytD=i.duration;
-  if(typeof i.playerState==='number'&&i.playerState!==ytS){ytS=i.playerState;pip();if(ytS===2)keep();if(ytS===0)ended()}});
+  if(typeof i.playerState==='number'&&i.playerState!==ytS){ytS=i.playerState;if(window.appHeldPlay){if(ytS===2)appCutNow();if(ytS===1)appHeldPlay()}pip();if(ytS===2)keep();if(ytS===0)ended()}});
 function toggle(){if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}else if(yt)ytCmd(ytS===1?'pauseVideo':'playVideo')}
 function skip(s){if(v)v.currentTime=Math.max(0,v.currentTime+s);else if(yt)ytCmd('seekTo',[Math.max(0,ytT+s),true])}
 // Full screen is of the box around the video, so it stays on when the next episode starts.
@@ -274,6 +274,8 @@ function media(){if(!navigator.mediaSession)return;try{navigator.mediaSession.me
   const S=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch{}};S('play',toggle);S('pause',toggle);S('seekbackward',()=>skip(-10));S('seekforward',()=>skip(10));S('nexttrack',nextEp()?()=>ended():null)}catch{}}
 function pip(){if(window.appPipState)appPipState(playing())}
 window.appWatch=()=>!cur?'':playing()?'play':v&&v.readyState<3&&!v.paused||yt&&ytS===3?'wait':'';
+// a phone call (theme.js)
+window.appCallPage={on:()=>!!cur&&(playing()||ytS===3&&!!yt||appCut()),pause:()=>{if(v)v.pause();else ytCmd('pauseVideo')},play:()=>{if(!cur)return;if(v)v.play().catch(()=>{});else ytCmd('playVideo')},here:()=>true};
 addEventListener('appsleep',()=>{if(v)v.pause();ytCmd('pauseVideo')});
 addEventListener('keydown',e=>{const k=window.appKey&&appKey(e);if(!k||!cur)return;
   if(k==='Space'){e.preventDefault();toggle()}else if(k==='KeyF')full();else if(k==='ArrowLeft')skip(-10);else if(k==='ArrowRight')skip(10);else if(k==='KeyM'&&v)v.muted=!v.muted});

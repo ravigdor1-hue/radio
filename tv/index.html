@@ -926,6 +926,17 @@ window.appMediaCmd=c=>{if(c==='next'||c==='prev')return window.appPipAct(c);if(c
   if(waiting)return;
   if(document.hidden&&inApp&&!audioOnly&&!multi&&current&&v0.paused){userPaused=false;bgAudio=audioOnly=true;play(current);return}
   if((audioOnly?$('a'):v0).paused)window.appPipAct('toggle')};
+// A phone call (theme.js). A channel that was still connecting is opened again after the call.
+{let re=false,tiles=new Set();const m=()=>audioOnly?$('a'):v0;
+window.appCallPage={
+  on:()=>multi?mlist.some(c=>!mPaused.has(c.url)):!!current&&!userPaused&&(!m().paused||!gcSess()&&(waiting||appCut()||bgSw>0&&Date.now()-bgSw<20000)),
+  pause:()=>{if(multi){mlist.forEach((c,i)=>{if(!mPaused.has(c.url)){tiles.add(c.url);setPaused(i,true)}});return}
+    re=waiting||liveUrl!==current.url;clearTimeout(bgT);if(re){clearTimeout(timer);stopRetry()}
+    appMediaCmd('pause');if(re)m().pause()},
+  play:()=>{const t=tiles,r=re;tiles=new Set();re=false;
+    if(multi){mlist.forEach((c,i)=>{if(t.has(c.url)&&mPaused.has(c.url))setPaused(i,false)});return}
+    if(!current)return;if(r){if(document.hidden&&inApp&&!audioOnly)bgAudio=audioOnly=true;play(current)}else appMediaCmd('play')},
+  here:()=>multi}}
 window.appPipAct=a=>{const m=audioOnly?$('a'):v0;
   if(a==='next')zap(-1);else if(a==='prev')zap(1);
   else if(a==='toggle'){bgSw=0;if(m.paused){userPaused=false;m.play().catch(()=>{})}else{userPaused=true;m.pause()}}
