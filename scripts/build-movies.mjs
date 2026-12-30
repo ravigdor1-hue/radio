@@ -372,6 +372,7 @@ async function fame() {
   }
   console.log('known films:', hit, 'of', L.length);
 }
+const num = n => /פרק (הבכורה|ראשון)/.test(n) ? 1 : +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 async function israel() {
   if (!KEY) { console.log('no YT_KEY: videos blocked in Israel are not filtered'); return; }
   const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, 4]))), bad = new Set(), why = {};
@@ -387,7 +388,7 @@ async function israel() {
   for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
   for (const s of shows.values()) {
     // the first episode, or most of them, can't be watched here: the series waits with the incomplete ones
-    const first = s.eps.reduce((a, b) => !a || (a.q && b.q ? b.q < a.q : b.a < a.a) ? b : a, null), n = s.eps.filter(e => bad.has(e.yt)).length;
+    const first = s.eps.find(e => !e.q && num(e.n) === 1) || s.eps.reduce((a, b) => !a || (a.q && b.q ? b.q < a.q : b.a < a.a) ? b : a, null), n = s.eps.filter(e => bad.has(e.yt)).length;
     s.x = first && (bad.has(first.yt) || n * 2 > s.eps.length) || undefined;
     s.eps = s.eps.filter(e => !bad.has(e.yt));
   }
@@ -403,7 +404,6 @@ for (const c of CHANNELS) if (c.max) [...films.values()].filter(f => f.c === c.n
 await fame().catch(e => warn.push('fame: ' + e.message));
 await subtitles();
 
-const num = n => /פרק (הבכורה|ראשון)/.test(n) ? 1 : +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
   s.eps.sort((a, b) => a.q && b.q ? a.q - b.q : (num(a.n) && num(b.n) ? num(a.n) - num(b.n) : 0) || a.a - b.a);
   const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt);
