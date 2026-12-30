@@ -351,10 +351,12 @@ PAGES.film=function(){loadFilms();return {draw:function(b){head(b,'סרטים ו
   row(b,'ממשיכים לצפות',L.filter(st).sort(function(x,y){return when(y)-when(x)}).slice(0,20),filmCard);
   row(b,'★ שמורים',L.filter(function(f){return saved.indexOf(f.id)>=0}),filmCard);
   var more=function(t,S){row(b,t,S,filmCard,{max:20,more:function(){push({draw:function(b){head(b,t);grid(b,S,filmCard,3)}})}})};
-  more('סדרות',L.filter(function(f){return f.k==='series'}));more('חדשים',L.filter(function(f){return f.k==='film'}));
+  var best=function(S){return S.slice().sort(function(x,y){return (y.h||0)-(x.h||0)||(y.a||0)-(x.a||0)})};
+  if(L.some(function(f){return f.h}))more('מומלצים',best(L).slice(0,60));
+  more('סדרות',best(L).filter(function(f){return f.k==='series'}));more('חדשים',L.filter(function(f){return f.k==='film'}));
   more('בעברית',L.filter(function(f){var s=subs(f);return s==='דובר עברית'||s==='כתוביות בעברית'}));
   var n={};L.forEach(function(f){(f.g||[]).forEach(function(g){n[g]=(n[g]||0)+1})});
-  Object.keys(n).sort(function(x,y){return n[y]-n[x]}).slice(0,12).forEach(function(g){more(esc(g),L.filter(function(f){return (f.g||[]).indexOf(g)>=0}))})}}};
+  Object.keys(n).sort(function(x,y){return n[y]-n[x]}).slice(0,12).forEach(function(g){more(esc(g),best(L).filter(function(f){return (f.g||[]).indexOf(g)>=0}))})}}};
 function filmPage(f){push({draw:function(b){var u=epOf(f)||f,p=part(u),on=saved.indexOf(f.id)>=0,h=document.createElement('div');h.className='hero';
   h.innerHTML='<div class="pic">'+img(f.p)+'</div><div><h1 style="padding:0" dir="auto">'+esc(f.n)+'</h1><p>'+esc([f.y,f.m?f.m+' דק׳':'',f.eps?f.eps.length+' פרקים':'',(f.g||[]).join(', '),f.c].filter(Boolean).join(' · '))+'</p><p>'+esc(subs(f))+'</p><p>'+esc((f.d||'').slice(0,240))+'</p></div>';b.appendChild(h);
   var play=function(e,fresh){if(fresh)delete pos[(e||f).id];start({t:'film',x:f,ep:e});toPlay()},B=[el('btn',p>.01&&p<.95?'▶ המשך צפייה'+(f.eps?' · '+esc(u.n.slice(0,28)):''):f.eps?'▶ '+esc(u.n.slice(0,34)):'▶ צפייה',{ok:function(){play(f.eps?u:null)}})];

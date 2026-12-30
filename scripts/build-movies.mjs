@@ -20,6 +20,7 @@ const NOW = Math.floor(Date.now() / 1000), DAY = 86400;
 const KEEP_FILMS = 900, RECHECK = 14 * DAY;
 
 const old = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : { items: [] };
+const before = JSON.stringify([old.items, old.wait]); // now: the items themselves are changed below
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()), used = old.q?.d === today ? old.q.n : 0;
 const first = !old.items.length;
 
@@ -141,7 +142,7 @@ function addFilm(v, c) {
   n = tidy(n.replace(/\s*\((19|20)\d\d\)/, '')); if (n.length < 2 || n.length > 90) return;
   const g = [...new Set([...(c.genre ? [c.genre] : []), ...genres(v.t + ' ' + ((v.d.match(/^(?:Movie )?Genre:\s*(.+)$/mi) || [])[1] || ''))])];
   const was = films.get('y' + v.yt);
-  films.set('y' + v.yt, { id: 'y' + v.yt, k: 'film', n, y, g, c: c.name, p: thumb(v.yt), d: about(v.d) || undefined, yt: v.yt, a: v.a, ck: was?.ck || 0, l: was?.l, s: was?.s, sk: was?.sk, has: was?.has });
+  films.set('y' + v.yt, { id: 'y' + v.yt, k: 'film', n, y, g, c: c.name, p: thumb(v.yt), d: about(v.d) || undefined, yt: v.yt, a: v.a, ck: was?.ck || 0, l: was?.l, s: was?.s, sk: was?.sk, has: was?.has, vw: was?.vw });
 }
 const sid = (c, name) => 's' + c.id.slice(2, 8) + ':' + name, whole = new Map();
 function addEp(c, name, genre, v, label) {
@@ -180,8 +181,8 @@ async function youtube() {
 }
 
 // ---- Wikidata + Internet Archive ----
-const SPARQL = `SELECT ?f (SAMPLE(?h) AS ?he) (SAMPLE(?e) AS ?en) (GROUP_CONCAT(DISTINCT ?i0;separator="|") AS ?ia) (MIN(YEAR(?date)) AS ?y) (MAX(?d) AS ?dur) (SAMPLE(?i) AS ?img) (GROUP_CONCAT(DISTINCT ?gl;separator="|") AS ?g) WHERE {
- ?f wdt:P724 ?i0; wdt:P31/wdt:P279* wd:Q11424; wdt:P6216 wd:Q19652; wdt:P495 wd:Q30; wdt:P2047 ?d. FILTER(?d>=50)
+const SPARQL = `SELECT ?f (SAMPLE(?h) AS ?he) (SAMPLE(?e) AS ?en) (GROUP_CONCAT(DISTINCT ?i0;separator="|") AS ?ia) (MIN(YEAR(?date)) AS ?y) (MAX(?d) AS ?dur) (SAMPLE(?i) AS ?img) (GROUP_CONCAT(DISTINCT ?gl;separator="|") AS ?g) (MAX(?sl) AS ?wiki) WHERE {
+ ?f wikibase:sitelinks ?sl; wdt:P724 ?i0; wdt:P31/wdt:P279* wd:Q11424; wdt:P6216 wd:Q19652; wdt:P495 wd:Q30; wdt:P2047 ?d. FILTER(?d>=50)
  ?f rdfs:label ?e FILTER(LANG(?e)="en") OPTIONAL{?f rdfs:label ?h FILTER(LANG(?h)="he")} OPTIONAL{?f wdt:P577 ?date} OPTIONAL{?f wdt:P18 ?i}
  OPTIONAL{?f wdt:P136/rdfs:label ?gl FILTER(LANG(?gl)="en")} } GROUP BY ?f`;
 const secs = l => !l ? 0 : /:/.test(l) ? l.split(':').reduce((a, b) => a * 60 + +b, 0) : +l;
@@ -198,6 +199,7 @@ async function archive() {
   for (const id of films.keys()) if (id[0] === 'a' && !now.has(id)) films.delete(id); // no longer marked as free
   await pool(rows, 6, async x => {
     const id = x.q, was = films.get(id);
+    if (was) was.wk = +x.wiki || 0;
     if (was && NOW - was.ck < RECHECK) return;
     let best = null; // a film can have several copies: not one dubbed, or with subtitles burned into the picture, if there is another
     for (const ia of x.ia.split('|').slice(0, 5)) {
@@ -218,7 +220,7 @@ async function archive() {
     films.set(id, { id, k: 'film', n: (x.he || x.en).replace(/ \([^)]*(סרט|film)[^)]*\)$/, ''), o: x.he ? x.en : undefined, y: +x.y || undefined, m: Math.round(secs(f.length) / 60), g: genres(x.g), c: 'Internet Archive',
       p: x.img ? x.img.replace('http:', 'https:') + '?width=400' : 'https://archive.org/services/img/' + encodeURIComponent(ia),
       v: `https://archive.org/download/${encodeURIComponent(ia)}/${f.name.split('/').map(encodeURIComponent).join('/')}`, u: 'https://archive.org/details/' + encodeURIComponent(ia),
-      a: was ? was.a : first ? 0 : NOW, ck: NOW });
+      a: was ? was.a : first ? 0 : NOW, ck: NOW, wk: +x.wiki || 0 });
   });
 }
 
@@ -263,12 +265,12 @@ async function israel() {
   if (!KEY) { console.log('no YT_KEY: videos blocked in Israel are not filtered'); return; }
   const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, 4]))), bad = new Set(), why = {};
   for (let i = 0; i < all.length; i += 50) {
-    const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status,snippet', id: part.map(([e]) => e.yt).join(',') });
+    const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status,snippet,statistics', id: part.map(([e]) => e.yt).join(',') });
     const got = new Map((j.items || []).map(v => [v.id, v]));
     for (const [e, min] of part) {
       const v = got.get(e.yt), c = v?.contentDetails, rr = c?.regionRestriction;
       const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : '';
-      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
+      if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; e.vw = +v.statistics?.viewCount || e.vw; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
     }
   }
   for (const [id, f] of films) if (bad.has(f.yt)) films.delete(id);
@@ -302,6 +304,19 @@ series.forEach(s => delete s.ok);
 const yt = [...films.values()].filter(f => f.yt).sort((a, b) => b.a - a.a), seen = new Set();
 const uniq = yt.filter(f => { const k = f.n.toLowerCase() + (f.y || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, KEEP_FILMS);
 const ia = [...films.values()].filter(f => !f.yt);
+// How well known (h, 0-100), so that the pages can show the best known first: Wikipedia languages for the old films, views for YouTube.
+// Something that can't be followed here in Hebrew or English counts for half, and so does a silent film.
+// Each further title of the same source loses a little, so that one channel doesn't fill the top.
+const views = n => Math.max(0, Math.min(100, (Math.log10((n || 0) + 1) - 3.5) * 22));
+const ear = e => e.l === 'he' || (e.s || []).includes('he') ? 1.25 : !e.l || e.l === 'en' || (e.s || []).includes('en') ? 1 : .5;
+function known(it) {
+  if (!it.yt && !it.eps) return Math.min(100, (it.wk || 0) * 2) * (it.g.includes('סרט אילם') ? .5 : 1);
+  const E = it.eps || [it]; return Math.max(...E.map(e => views(e.vw) * ear(e))) * (it.c === 'DW Documentary' ? .6 : 1);
+}
+{
+  const L = [...uniq, ...shown, ...ia].map(it => [it, known(it)]).sort((a, b) => b[1] - a[1]), n = {};
+  for (const [it, h] of L) { const k = it.c, i = n[k] = (n[k] || 0) + 1; it.h = Math.round(Math.max(0, h - Math.min(i - 1, 40) * (k === 'Internet Archive' ? .5 : 1.2)) * 10) / 10; }
+}
 const items = [...uniq, ...shown, ...ia].sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
 warn.forEach(w => console.warn('!', w));
 console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.map(s => s.n), episodes: shown.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
@@ -310,5 +325,5 @@ console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.map(s 
 const down = feedsOk < feedsBad, yt0 = old.yt || old.t || NOW;
 if (down) console.log(`::warning::YouTube refused ${feedsBad} of ${feedsOk + feedsBad} feeds, last good read ${new Date(yt0 * 1000).toISOString()}`);
 if (uniq.length < 40 || series.length < 5 || ia.length < 80) { console.error('thin data, keeping the old list'); process.exit(1); }
-if (!down || JSON.stringify([items, hidden]) !== JSON.stringify([old.items, old.wait])) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden, q: { d: today, n: used + units } }) + '\n');
+if (!down || JSON.stringify([items, hidden]) !== before) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden, q: { d: today, n: used + units } }) + '\n');
 if (down && NOW - yt0 > 3 * DAY) process.exit(1);
