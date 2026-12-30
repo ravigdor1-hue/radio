@@ -34,7 +34,7 @@ tv|radio|movies) pg=$PART/; [ $PART = radio ] && pg=
   adb shell am start -a android.intent.action.CALL -d tel:5557777 >/dev/null; sleep 7; st "dialled" 0; adb emu gsm cancel 5557777 >/dev/null; adb shell input keyevent ENDCALL; sleep 9; st "after dialling" 1; shot 4;;
 home) go tv/ 20; st before 1; ring; answer; adb shell input keyevent HOME; sleep 5; st "home in the call" 0; sleep 20; st "still in the call" 0; hang; st "after, app in the background" 1; shot 1
   ring; st "ringing, app in the background" 0; answer; st talking 0; hang; st after 1; adb shell am start $P/.MainActivity >/dev/null; sleep 5; st "back in the app" 1; shot 2;;
-away) go "" 20; adb shell input keyevent HOME; sleep 4; st "radio in the background" 1; ring; st ringing 0; answer; st talking 0; hang; st after 1
+away) go "" 20; adb shell input keyevent HOME; sleep 25; echo "each half second around HOME:"; adb logcat -d -v time | grep -E "PLAYSTATE|START u0.*HOME" | tail -70 | sed -E "s/^[^ ]+ ([^ ]+) .*(PLAYSTATE [01]|HOME).*/\1 \2/" | tr "\n" ";" ; echo; st "radio in the background" 1; ring; st ringing 0; answer; st talking 0; hang; st after 1
   adb shell cmd media_session dispatch pause; sleep 3; st "paused by the user" 0; ring; st ringing 0; hang; st "stays paused" 0;;
 closed) go tv/ 20; adb shell input keyevent HOME; sleep 8; T=$(adb shell am stack list | grep $P | grep -oE 'taskId=[0-9]+' | head -1 | cut -d= -f2); echo "task $T"; adb shell am stack remove $T; sleep 10; st closed 1 phone; grep u/pid:$U/ /tmp/a | cut -c1-250; ring; st ringing 0 phone; answer; st talking 0 phone; hang; st after 1 phone;;
 esac
