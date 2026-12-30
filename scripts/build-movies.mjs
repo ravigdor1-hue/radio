@@ -179,6 +179,59 @@ async function youtube() {
   }
 }
 
+// ---- Nostalgia: the series Israelis grew up on in the 1980s, from the rights holders' own channels ----
+// ep(title) gives [episode number or 0, name], or null for what is not an episode (clips, compilations, other series).
+// lg: the spoken language, where YouTube does not say. min, max: minutes, for channels that mix whole episodes with clips. y: the year the series was made.
+const part = (t, i = 0) => tidy(t.split(/\s*[|•]\s*|\s+-\s+/)[i] || ''), not = /compilation|marathon|\bhour\b|\d+ ?mins|\blive\b|trailer|music|\bclips?\b|double bill/i;
+const hoc = re => t => re.test(t) ? [0, tidy(t.replace(/\s*-?\s*heroes of childhood.*$/i, '').replace(re, '').replace(/\s+-\s*$/, ''))] : null;
+const maestro = re => t => { const m = t.match(re); return m && !not.test(t) ? [+m[2], tidy(m[1])] : null; };
+const numbered = re => t => { const m = t.match(re); return m && !not.test(t) ? [+m[1], tidy(m[2])] : null; };
+const HOC = ['UCvtgwrpAU_8DEgEpR5LYtiA', 'Studio 100'], HM = ['UClqm0TemsD02qFYKAM_PVKQ', 'Hello Maestro']; // the ALF channel was left out: blocked in Israel
+const NOSTALGIA = [
+  { ch: ['UC_fUfLFo31WTFZPxgr1EcLA', 'כאן חינוכית'], also: 'UCNeddAJjp9vxE4gcuQlc4WA', lg: 'he', n: 'פרפר נחמד', y: 1982, l: ['PL51YAgTlfPj7XTzORdSrWpgCfF1x7ZUeK'], g: 'ישראלי', ep: t => /^פרפר נחמד\s*-/.test(t) ? [0, tidy(t.replace(/^פרפר נחמד\s*-/, ''))] : null },
+  { ch: HOC, lg: 'de', n: 'פינוקיו', o: 'Pinocchio', y: 1976, l: ['PLRjLeLyq3mUQXoa5vsVhAPVFo9Mzplpb7', 'UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*pinocchio\b/i) },
+  { ch: ['UCKsZgsxifJpNFLQx52UTcIA', 'Nippon Animation'], lg: 'ja', n: 'הלב (מרקו)', o: '3000 Leagues in Search of Mother', y: 1976, l: ['PLu0dNtoi2NNaMoYfZdy8FieKVGZ2pxCTL'], ep: t => /母をたずねて三千里|3000 Leagues/i.test(t) && /第1話|Episode 1\b/i.test(t) ? [1, 'אל תלכי, אמא'] : null },
+  { ch: HM, lg: 'en', n: 'היה היה: החיים', o: 'Once Upon a Time... Life', y: 1987, l: ['PLKnJDcjkfEp0AEalF2mrq-wOSX8jCAMnz'], ep: maestro(/Life\W+(.+?)\s*\|\s*Season \d+, Episode (\d+)/iu) },
+  { ch: ['UCEpCNug1DXCyiX2E2_k14lA', 'הדרדסים'], lg: 'he', n: 'הדרדסים', o: 'The Smurfs', y: 1981, l: ['PLig2mjpwQBZkgIgp6HwDRJjRkRNdnFV-l'], min: 9, max: 30, ep: t => /הסדרה החדשה|תלת|אוסף|דקות|שעה|שעתיים/.test(t) ? null : [0, part(t)] },
+  { ch: ['UC7DM7591Xkt1M2D3fs_wAlg', 'Sesame Street Classics'], lg: 'en', n: 'רחוב סומסום האמריקאי', o: 'Sesame Street', l: ['PLxKlPmCFYxy9y498dCB1tIddaxZz3OQCA'], ep: t => /classics? full episode/i.test(t) ? [0, part(t)] : null },
+  { ch: HOC, lg: 'de', n: 'היידי', o: 'Heidi', y: 1974, l: ['PLRjLeLyq3mUQwWkTghwRHOH30ATJeSlPv', 'UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*heidi\b/i) },
+  { ch: HOC, lg: 'de', n: 'הדבורה מאיה', o: 'Die Biene Maja', y: 1975, l: ['UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*(die biene maja|maya the bee)/i) },
+  { ch: HOC, lg: 'de', n: 'עליסה בארץ הפלאות', o: 'Alice im Wunderland', y: 1983, l: ['UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*alice i[mn] (wunderland|wonderland)\b/i) },
+  { ch: ['UCHQApARXBBn54pz3IczojVA', 'BRB Internacional'], lg: 'en', n: 'דוד הגמד', o: 'David, the Gnome', y: 1985, l: ['PL0630E307D00F8411'], ep: numbered(/Gnome - (\d+) -\s*([^|]+)/i) },
+  { ch: ['UCHQApARXBBn54pz3IczojVA', 'BRB Internacional'], lg: 'en', n: 'דארטניאן ושלושת המוסקטרים · הסדרה השנייה', o: 'The Return of Dogtanian', y: 1989, l: ['PL309113DA1693AE56'], ep: numbered(/Dogtanian - (\d+) -\s*([^|]+)/i) },
+  { ch: ['UCkR93jP2vq7zk63Cmnp0L-g', 'Studio 100'], lg: 'de', n: 'נילס הולגרסון', o: 'Nils Holgersson', y: 1980, l: ['PLeuERMbcTwtgoPH16-8KuObgI5WPvSCcx'], ep: numbered(/Folge (\d+):\s*(.+?)\s*(?:🌱|$)/iu) },
+  { ch: ['UCMzEP2GBxfAgvjB4heWZ_hA', 'Studio 100'], lg: 'en', n: 'ויקי הוויקינג', o: 'Vicky the Viking', y: 1974, l: ['PLLJmAN3iVW-6fgT_otxr82qqqs4cyp6PT'], ep: numbered(/Viking - Episode (\d+) -\s*(.+)/i) },
+  { ch: ['UCI-lg_sDdzBtYKVpebqasIA', 'WildBrain'], lg: 'en', n: "המפקח גאדג'ט", o: 'Inspector Gadget', y: 1983, l: ['PLDg7FjaC1Jx9fq6EN2ieKN29NDduwbdw0'], min: 15, max: 35, ep: t => /full episode\b/i.test(t) && !not.test(t) ? [0, tidy(t.split(/[|🔍🎃]/u)[0])] : null },
+  { ch: ['UCWV0Qgo4Yz7E5_oNF4VJ6Rg', 'Masters of the Universe'], lg: 'en', n: 'שי-רה', o: 'She-Ra: Princess of Power', y: 1985, l: ['PLLCcmBcBRcT-Tcfq7udJdGLk0Z5Zb0AzV'], min: 15, max: 35, ep: t => /full episode/i.test(t) && !not.test(t) ? [0, tidy(t.replace(/^he-man official\s*\|\s*/i, '').split('|')[0])] : null },
+  { ch: HM, lg: 'en', n: 'היה היה: האדם', o: 'Once Upon a Time... Man', y: 1978, l: ['PLKnJDcjkfEp2JATd5dB21Ou6gzod8etcb'], ep: maestro(/Man\s*\|\s*(.+?)\s*\|\s*Series \d+, Episode (\d+) /i) },
+  { ch: HM, lg: 'en', n: 'היה היה: החלל', o: 'Once Upon a Time... Space', y: 1982, l: ['PLKnJDcjkfEp2pEZ-MZ9vetcGnSrKUsOxa'], ep: maestro(/Space\s*\|\s*(.+?)\s*\|\s*Series \d+, Episode (\d+) /i) },
+  { ch: ['UC82jKc_wW8iHVXU9GrYRunw', 'Moomin'], lg: 'en', n: 'המומינים', o: 'Moomin', y: 1990, l: ['PLL0kUUHCSZA6VQjBcZ8TJ-tshEMyPsSt6'], ep: t => { const m = t.match(/^(.+?)\s*[|I]\s*EP\s*(\d+)/i); return m ? [+m[2], tidy(m[1])] : null; } },
+];
+async function nostalgia() {
+  const lists = new Map(); // two series can share a list
+  const read = l => { if (!lists.has(l)) lists.set(l, feed('playlist_id', l).catch(e => (warn.push(e.message), []))); return lists.get(l); };
+  await pool(NOSTALGIA.map((c, i) => [c, i]), 3, async ([c, i]) => {
+    const id = 'n' + c.ch[0].slice(2, 8) + ':' + (c.o || c.n) + (c.n.match(/\d+$/) || ''), was = shows.get(id), had = new Map((was?.eps || []).map(e => [e.yt, e]));
+    const eps = [], seen = new Set();
+    let all = true;
+    const add = (e, k) => { if (seen.has(k) || eps.some(x => x.yt === e.yt)) return; seen.add(k); eps.push(e); };
+    const key = n => { const m = n.match(/^פרק (\d+)/); return m ? m[1] : n.toLowerCase(); };
+    for (const l of c.l) {
+      const L = await read(l); if (!L.whole) all = false;
+      for (const v of L) {
+        if (v.ch !== c.ch[0] && v.ch !== c.also) continue;
+        const p = c.ep(v.t); if (!p || !p[1]) continue;
+        const n = p[0] ? `פרק ${p[0]} · ${p[1]}` : p[1];
+        add({ ...had.get(v.yt), id: 'y' + v.yt, yt: v.yt, n, a: v.a, ck: had.get(v.yt)?.ck || 0 }, key(n));
+      }
+    }
+    // a list that could not be read to its end only adds to what is known
+    if (!all) for (const e of was?.eps || []) add(e, key(e.n));
+    if (!eps.length) return;
+    shows.set(id, { id, k: 'series', n: c.n, o: c.o, y: c.y, g: [c.g || 'אנימציה', 'נוסטלגיה'], c: c.ch[1], r: i + 1, min: c.min, max: c.max, lg: c.lg, eps, a: 0 });
+  });
+}
+
 // ---- Wikidata + Internet Archive ----
 const SPARQL = `SELECT ?f (SAMPLE(?h) AS ?he) (SAMPLE(?e) AS ?en) (GROUP_CONCAT(DISTINCT ?i0;separator="|") AS ?ia) (MIN(YEAR(?date)) AS ?y) (MAX(?d) AS ?dur) (SAMPLE(?i) AS ?img) (GROUP_CONCAT(DISTINCT ?gl;separator="|") AS ?g) WHERE {
  ?f wdt:P724 ?i0; wdt:P31/wdt:P279* wd:Q11424; wdt:P6216 wd:Q19652; wdt:P495 wd:Q30; wdt:P2047 ?d. FILTER(?d>=50)
@@ -261,13 +314,13 @@ async function subtitles() {
 }
 async function israel() {
   if (!KEY) { console.log('no YT_KEY: videos blocked in Israel are not filtered'); return; }
-  const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, 4]))), bad = new Set(), why = {};
+  const all = [...films.values()].filter(f => f.yt).map(f => [f, 40]).concat([...shows.values()].flatMap(s => s.eps.map(e => [e, s.min || 4, s.max]))), bad = new Set(), why = {};
   for (let i = 0; i < all.length; i += 50) {
     const part = all.slice(i, i + 50), j = await api('videos', { part: 'contentDetails,status,snippet', id: part.map(([e]) => e.yt).join(',') });
     const got = new Map((j.items || []).map(v => [v.id, v]));
-    for (const [e, min] of part) {
+    for (const [e, min, max] of part) {
       const v = got.get(e.yt), c = v?.contentDetails, rr = c?.regionRestriction;
-      const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : '';
+      const no = !v ? 'gone' : rr?.blocked?.includes('IL') || (rr?.allowed && !rr.allowed.includes('IL')) ? 'blocked in Israel' : v.status?.embeddable === false ? 'not embeddable' : c.contentRating?.ytRating ? 'adults only' : mins(c.duration) < min ? 'too short' : max && mins(c.duration) > max ? 'too long' : '';
       if (no) { bad.add(e.yt); why[no] = (why[no] || 0) + 1; } else { e.ck = NOW; language(e, v); if (min === 40) e.m = Math.round(mins(c.duration)); }
     }
   }
@@ -275,13 +328,14 @@ async function israel() {
   for (const s of shows.values()) {
     // the first episode, or most of them, can't be watched here: the series waits with the incomplete ones
     const first = s.eps.reduce((a, b) => !a || b.a < a.a ? b : a, null), n = s.eps.filter(e => bad.has(e.yt)).length;
-    s.x = first && (bad.has(first.yt) || n * 2 > s.eps.length) || undefined;
+    s.x = first && (!s.r && bad.has(first.yt) || n * 2 > s.eps.length && (!s.r || s.eps.length - n < 3 && n > 0)) || undefined; // old series: also worth showing in part
     s.eps = s.eps.filter(e => !bad.has(e.yt));
   }
   console.log('Israel check:', all.length, 'videos, dropped', why);
 }
 
 await youtube();
+await nostalgia();
 await archive().catch(e => warn.push(e.message));
 await check();
 await israel(); // if this fails the run fails and the old list stays, so blocked videos don't come back
@@ -289,6 +343,7 @@ await subtitles();
 
 const num = n => /פרק (הבכורה|ראשון)/.test(n) ? 1 : +(n.match(/פרק\s*(\d+)|S\d+\s*E(\d+)|\bEP?\.?\s*(\d+)|Episode (\d+)|Case (\d+)/i) || []).slice(1).find(Boolean) || 0;
 const series = [...shows.values()].filter(s => s.eps.length).map(s => {
+  if (s.r) { for (const e of s.eps) e.l ||= s.lg; s.eps.sort((a, b) => num(a.n) - num(b.n)); s.a = Math.max(...s.eps.map(e => e.a)); s.p = thumb(s.eps[0].yt); s.ok = !s.x; return s; } // without numbers: as the channel ordered them
   s.eps.sort((a, b) => (num(a.n) && num(b.n) ? num(a.n) - num(b.n) : 0) || a.a - b.a);
   const latest = s.eps.reduce((a, b) => b.a > a.a ? b : a); s.a = latest.a; s.p = thumb(s.eps[0].yt);
   // from the start? By the numbers if there are any; without numbers, only if the whole playlist was read once (later episodes are added to it)
