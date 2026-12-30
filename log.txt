@@ -1,0 +1,26 @@
+before: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+home in the call: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+still in the call: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+after, app in the background: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+ringing, app in the background: playing=0 want=0 OK [- Requested mode = MODE_RINGTONE;- Actual mode = MODE_RINGTONE; - Mode: MODE_RINGTONE;]
+talking: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+after: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+Warning: Activity not started, its current task has been brought to the front
+back in the app: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="log">30.12 06:59:54  📞 שיחה התחילה
+30.12 07:00:02  ⏸ האפליקציה ברקע, הדף ממשיך לנגן
+30.12 07:00:28  📞 השיחה נגמרה
+30.12 07:00:28  השיחה נגמרה: ממשיך לנגן
+30.12 07:00:33  📞 שיחה התחילה
+30.12 07:00:33  שיחת טלפון: השהיה
+30.12 07:00:47  📞 השיחה נגמרה
+30.12 07:00:47  השיחה נגמרה: ממשיך לנגן</string>
+</map>
+12-30 06:59:38.502  3799  3799 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 06:59:52.394  3799  3799 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 06:59:59.480  3799  3799 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
+12-30 07:00:04.840  3799  3799 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:05.070  3799  3799 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:12.554  3799  3799 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
