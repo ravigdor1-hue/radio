@@ -500,8 +500,8 @@ function ses(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionS
 // the published version. sw.js lets addresses with "fresh" through to the network, everything else gets the saved copy
 function updLatest(){return fetch(SRC.split('?')[0]+'?fresh=1',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){var m=t.match(/VERSION='([\d.]+)'/);if(!m)throw 0;return m[1]})}
 // The picture fills the page because the phone was turned: the Android app (34 and up) hides the phone's own bars, which needs no permission from the browser.
-// The phone's back/home buttons stay: change NAV to hide them too. False = no such app, use the browser's full screen.
-window.appFullBars=function(on){var A=window.RadioTVApp,NAV=false;if(!A||!A.fullBars)return false;try{A.fullBars(!!on,NAV)}catch(e){return false}return true};
+// NAV: the back/home buttons hide too, a swipe from the edge brings them back (chosen 2026-12-30). False = no such app, use the browser's full screen.
+window.appFullBars=function(on){var A=window.RadioTVApp,NAV=true;if(!A||!A.fullBars)return false;try{A.fullBars(!!on,NAV)}catch(e){return false}return true};
 function verGt(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d>0}return false}
 // drop the saved copy and load the page again. The version is read first, so without internet the saved copy stays
 function updRun(found,fail){updLatest().then(function(v){found(v);ses('upd.tried',v);var jobs=[];
