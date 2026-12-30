@@ -185,19 +185,14 @@ async function youtube() {
 const part = (t, i = 0) => tidy(t.split(/\s*[|•]\s*|\s+-\s+/)[i] || ''), not = /compilation|marathon|\bhour\b|\d+ ?mins|\blive\b|trailer|music|\bclips?\b|double bill/i;
 const hoc = re => t => re.test(t) ? [0, tidy(t.replace(/\s*-?\s*heroes of childhood.*$/i, '').replace(re, '').replace(/\s+-\s*$/, ''))] : null;
 const maestro = re => t => { const m = t.match(re); return m && !not.test(t) ? [+m[2], tidy(m[1])] : null; };
-const alf = n => t => { const m = t.match(new RegExp(`\\bS${n}\\s*Ep?\\.?\\s*(\\d+)`, 'i')); return m && !not.test(t) && !/commentary/i.test(t) ? [+m[1], tidy(part(t).replace(/["“”]/g, ''))] : null; };
 const numbered = re => t => { const m = t.match(re); return m && !not.test(t) ? [+m[1], tidy(m[2])] : null; };
-const HOC = ['UCvtgwrpAU_8DEgEpR5LYtiA', 'Studio 100'], HM = ['UClqm0TemsD02qFYKAM_PVKQ', 'Hello Maestro'], ALF = ['UC8yb7b0EzaZnQMJq3xb5Fqg', 'ALF'];
+const HOC = ['UCvtgwrpAU_8DEgEpR5LYtiA', 'Studio 100'], HM = ['UClqm0TemsD02qFYKAM_PVKQ', 'Hello Maestro']; // the ALF channel was left out: blocked in Israel
 const NOSTALGIA = [
   { ch: ['UC_fUfLFo31WTFZPxgr1EcLA', 'כאן חינוכית'], also: 'UCNeddAJjp9vxE4gcuQlc4WA', lg: 'he', n: 'פרפר נחמד', y: 1982, l: ['PL51YAgTlfPj7XTzORdSrWpgCfF1x7ZUeK'], g: 'ישראלי', ep: t => /^פרפר נחמד\s*-/.test(t) ? [0, tidy(t.replace(/^פרפר נחמד\s*-/, ''))] : null },
   { ch: HOC, lg: 'de', n: 'פינוקיו', o: 'Pinocchio', y: 1976, l: ['PLRjLeLyq3mUQXoa5vsVhAPVFo9Mzplpb7', 'UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*pinocchio\b/i) },
   { ch: ['UCKsZgsxifJpNFLQx52UTcIA', 'Nippon Animation'], lg: 'ja', n: 'הלב (מרקו)', o: '3000 Leagues in Search of Mother', y: 1976, l: ['PLu0dNtoi2NNaMoYfZdy8FieKVGZ2pxCTL'], ep: t => /母をたずねて三千里|3000 Leagues/i.test(t) && /第1話|Episode 1\b/i.test(t) ? [1, 'אל תלכי, אמא'] : null },
   { ch: HM, lg: 'en', n: 'היה היה: החיים', o: 'Once Upon a Time... Life', y: 1987, l: ['PLKnJDcjkfEp0AEalF2mrq-wOSX8jCAMnz'], ep: maestro(/Life\W+(.+?)\s*\|\s*Season \d+, Episode (\d+)/iu) },
   { ch: ['UCEpCNug1DXCyiX2E2_k14lA', 'הדרדסים'], lg: 'he', n: 'הדרדסים', o: 'The Smurfs', y: 1981, l: ['PLig2mjpwQBZkgIgp6HwDRJjRkRNdnFV-l'], min: 9, max: 30, ep: t => /הסדרה החדשה|תלת|אוסף|דקות|שעה|שעתיים/.test(t) ? null : [0, part(t)] },
-  { ch: ALF, lg: 'en', n: 'אלף · עונה 1', o: 'ALF', y: 1986, l: ['PL-c_jml2rv_1YDp9z7A3soeKAsPJOuTub'], g: 'קומדיה', ep: alf(1) },
-  { ch: ALF, lg: 'en', n: 'אלף · עונה 2', o: 'ALF', y: 1987, l: ['PL-c_jml2rv_1nl0-USglkf83aTaOc_cDR'], g: 'קומדיה', ep: alf(2) },
-  { ch: ALF, lg: 'en', n: 'אלף · עונה 3', o: 'ALF', y: 1988, l: ['PL-c_jml2rv_0w1ZY302Oemw_88wGyJY48'], g: 'קומדיה', ep: alf(3) },
-  { ch: ALF, lg: 'en', n: 'אלף · עונה 4', o: 'ALF', y: 1989, l: ['PL-c_jml2rv_3tNj2mZVvPWNI7BpfyaFgR'], g: 'קומדיה', ep: alf(4) },
   { ch: ['UC7DM7591Xkt1M2D3fs_wAlg', 'Sesame Street Classics'], lg: 'en', n: 'רחוב סומסום האמריקאי', o: 'Sesame Street', l: ['PLxKlPmCFYxy9y498dCB1tIddaxZz3OQCA'], ep: t => /classics? full episode/i.test(t) ? [0, part(t)] : null },
   { ch: HOC, lg: 'de', n: 'היידי', o: 'Heidi', y: 1974, l: ['PLRjLeLyq3mUQwWkTghwRHOH30ATJeSlPv', 'UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*heidi\b/i) },
   { ch: HOC, lg: 'de', n: 'הדבורה מאיה', o: 'Die Biene Maja', y: 1975, l: ['UUvtgwrpAU_8DEgEpR5LYtiA'], min: 12, ep: hoc(/\s*-\s*(die biene maja|maya the bee)/i) },
