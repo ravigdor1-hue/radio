@@ -382,18 +382,26 @@ function filmL(){return (films||[]).filter(function(f){return f.eps?f.eps.some(f
 function part(u){var p=pos[u.id];return p&&p[1]?Math.min(1,p[0]/p[1]):0}
 function epOf(f){return f.eps?f.eps.filter(function(e){return e.id===lastEp[f.id]})[0]||f.eps[0]:null}
 function subs(f){var L=f.eps||[f],he=L.every(function(x){return x.l==='he'});if(he)return 'דובר עברית';if(L.every(function(x){return (x.s||[]).indexOf('he')>=0}))return 'כתוביות בעברית';return L.some(function(x){return x.has||x.s&&x.s.length})?'יש כתוביות':''}
-function filmCard(f){var u=epOf(f)||f,p=part(u),s=subs(f);return el('card film','<div class="pic">'+img(f.p)+(s?'<span class="cc">'+s+'</span>':'')+'</div><div class="t"><b><span class="two" dir="auto">'+esc(f.n)+'</span></b><span class="cut">'+esc(f.eps?f.eps.length+' פרקים':[f.y,f.m?f.m+' דק׳':''].filter(Boolean).join(' · '))+'</span></div>'+(p?'<div class="bar" dir="ltr"><i style="width:'+p*100+'%"></i></div>':''),{ok:function(){filmPage(f)},say:'פרטים וצפייה'})}
+function filmCard(f){var u=epOf(f)||f,p=part(u),s=subs(f);return el('card film','<div class="pic">'+img(f.p)+(s?'<span class="cc">'+s+'</span>':'')+'</div><div class="t"><b><span class="two" dir="auto">'+esc(f.n)+'</span></b><span class="cut">'+esc(f.eps?(f.eps.length===1?'פרק אחד':f.eps.length+' פרקים'):[f.y,f.m?f.m+' דק׳':''].filter(Boolean).join(' · '))+'</span></div>'+(p?'<div class="bar" dir="ltr"><i style="width:'+p*100+'%"></i></div>':''),{ok:function(){filmPage(f)},say:'פרטים וצפייה'})}
+// what to go on with: a finished episode leads to the next one, and what is finished drops out
+function goOn(f){if(!f.eps){var p=pos[f.id];return p&&p[0]>30&&part(f)<.95?f:null}
+  for(var i=0;i<f.eps.length;i++)if(f.eps[i].id===lastEp[f.id])return part(f.eps[i])<.95?f.eps[i]:f.eps[i+1]||null;return null}
+function contCard(f){var e=goOn(f)||f,p=part(e),q=pos[e.id],m=q&&q[1]?Math.max(1,Math.round((q[1]-q[0])/60)):0;
+  return el('card cont','<div class="pic">'+img(e.yt?'https://i.ytimg.com/vi/'+e.yt+'/hqdefault.jpg':f.p)+'<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="left">'+(p?'נשארו '+m+' דק׳':f.eps?'הפרק הבא':'')+'</span>'+(p?'<div class="bar" dir="ltr"><i style="width:'+p*100+'%"></i></div>':'')+'</div><div class="t"><b><span class="cut" dir="auto">'+esc(f.n)+'</span></b><span class="cut" dir="auto">'+esc(f.eps?e.n:f.y||'')+'</span></div>',
+   {ok:function(){start({t:'film',x:f,ep:f.eps?e:undefined});toPlay()},say:'המשך צפייה'})}
 PAGES.film=function(){loadFilms();return {draw:function(b){head(b,'סרטים וסדרות');if(!films){head(b,'טוען את הרשימה…','p');return}
-  var L=filmL(),st=function(f){return f.eps?lastEp[f.id]:pos[f.id]&&part(f)<.95},when=function(f){var p=pos[(epOf(f)||f).id];return p?p[2]:0};
-  row(b,'ממשיכים לצפות',L.filter(st).sort(function(x,y){return when(y)-when(x)}).slice(0,20),filmCard);
+  var L=filmL(),when=function(f){var p=pos[(epOf(f)||f).id];return p?p[2]:0};
+  row(b,'המשך צפייה',L.filter(goOn).sort(function(x,y){return when(y)-when(x)}).slice(0,20),contCard);
   row(b,'★ שמורים',L.filter(function(f){return saved.indexOf(f.id)>=0}),filmCard);
   var more=function(t,S){row(b,t,S,filmCard,{max:20,more:function(){push({draw:function(b){head(b,t);grid(b,S,filmCard,3)}})}})};
-  more('סדרות',L.filter(function(f){return f.k==='series'}));more('חדשים',L.filter(function(f){return f.k==='film'}));
+  var best=function(S){return S.slice().sort(function(x,y){return (y.h||0)-(x.h||0)||(y.a||0)-(x.a||0)})};
+  if(L.some(function(f){return f.h}))more('מומלצים',best(L).slice(0,60));
+  more('סדרות',best(L).filter(function(f){return f.k==='series'}));more('חדשים',L.filter(function(f){return f.k==='film'}));
   more('בעברית',L.filter(function(f){var s=subs(f);return s==='דובר עברית'||s==='כתוביות בעברית'}));
   var n={};L.forEach(function(f){(f.g||[]).forEach(function(g){n[g]=(n[g]||0)+1})});
-  Object.keys(n).sort(function(x,y){return n[y]-n[x]}).slice(0,12).forEach(function(g){more(esc(g),L.filter(function(f){return (f.g||[]).indexOf(g)>=0}))})}}};
+  Object.keys(n).sort(function(x,y){return n[y]-n[x]}).slice(0,12).forEach(function(g){more(esc(g),best(L).filter(function(f){return (f.g||[]).indexOf(g)>=0}))})}}};
 function filmPage(f){push({draw:function(b){var u=epOf(f)||f,p=part(u),on=saved.indexOf(f.id)>=0,h=document.createElement('div');h.className='hero';
-  h.innerHTML='<div class="pic">'+img(f.p)+'</div><div><h1 style="padding:0" dir="auto">'+esc(f.n)+'</h1><p>'+esc([f.y,f.m?f.m+' דק׳':'',f.eps?f.eps.length+' פרקים':'',(f.g||[]).join(', '),f.c].filter(Boolean).join(' · '))+'</p><p>'+esc(subs(f))+'</p><p>'+esc((f.d||'').slice(0,240))+'</p></div>';b.appendChild(h);
+  h.innerHTML='<div class="pic">'+img(f.p)+'</div><div><h1 style="padding:0" dir="auto">'+esc(f.n)+'</h1><p>'+esc([f.y,f.m?f.m+' דק׳':'',f.eps?(f.eps.length===1?'פרק אחד':f.eps.length+' פרקים'):'',(f.g||[]).join(', '),f.c].filter(Boolean).join(' · '))+'</p><p>'+esc(subs(f))+'</p><p>'+esc((f.d||'').slice(0,240))+'</p></div>';b.appendChild(h);
   var play=function(e,fresh){if(fresh)delete pos[(e||f).id];start({t:'film',x:f,ep:e});toPlay()},B=[el('btn',p>.01&&p<.95?'▶ המשך צפייה'+(f.eps?' · '+esc(u.n.slice(0,28)):''):f.eps?'▶ '+esc(u.n.slice(0,34)):'▶ צפייה',{ok:function(){play(f.eps?u:null)}})];
   if(p>.01)B.push(el('btn','מההתחלה',{ok:function(){play(f.eps?u:null,true)}}));
   B.push(el('btn',on?'★ שמור':'☆ שמירה',{ok:function(){var i=saved.indexOf(f.id);if(i<0)saved.unshift(f.id);else saved.splice(i,1);put('mv.saved',saved);redraw()}}));
