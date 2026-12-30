@@ -15,6 +15,8 @@ jobs:
         with: { ref: box-smooth, path: site/radio }
       # a test must never be counted as a new user
       - run: grep -rl media-center-alerts site/radio --include=*.js --include=*.html | xargs sed -i 's#https://media-center-alerts.ravigdor1.workers.dev#https://counting-is-off.invalid#g'
+      # no offline cache: it would bring the published version instead of the tested one
+      - run: sed -i "s/'serviceWorker' in navigator/false/" site/radio/box/box.js && ! grep -q "'serviceWorker' in navigator" site/radio/box/box.js
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4

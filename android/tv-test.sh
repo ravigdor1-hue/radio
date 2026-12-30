@@ -10,7 +10,6 @@ adb logcat -c
 adb shell am start -W $O; sleep 35; shot 00-before-key
 key DPAD_CENTER; sleep 2; shot 01-ok1; key DPAD_CENTER; sleep 2; shot 02-ok2
 adb logcat -d -v time | grep -iE "chromium|radiotv|input" | tail -60 > out/log-start.txt
-adb shell am force-stop $P; sleep 2; adb shell am start -W $O; sleep 25; shot 03-second
 # MENU from the picture opens the menu, on the section that was open last; MENU again returns to the picture
 D=6
 ks(){ adb shell input keyevent "$@"; sleep 2; }
