@@ -23,7 +23,7 @@ st(){ adb shell dumpsys audio > /tmp/a; M=$(grep -iE 'mode *[=:] *MODE_|mMode' /
 ring(){ adb emu gsm call 5551234 >/dev/null; sleep 5; }
 answer(){ adb emu gsm accept 5551234 >/dev/null; sleep 4; }
 hang(){ adb emu gsm cancel 5551234 >/dev/null; sleep 6; }
-go(){ adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell am start -a android.intent.action.VIEW -d https://ravigdor1-hue.github.io/radio/$1 $P >/dev/null; sleep ${2:-16}; }
+go(){ adb logcat -c; adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell am start -a android.intent.action.VIEW -d https://ravigdor1-hue.github.io/radio/$1 $P >/dev/null; for i in $(seq 40); do sleep 2; adb logcat -d | grep -o 'PLAYSTATE [01]' | tail -1 | grep -q 1 && break; done; sleep 4; }
 for i in $(seq 30); do adb shell dumpsys connectivity | grep -q "Active default network: [0-9]" && break; sleep 2; done
 adb logcat -c
 {
@@ -36,9 +36,9 @@ home) go tv/ 20; st before 1; ring; answer; adb shell input keyevent HOME; sleep
   ring; st "ringing, app in the background" 0; answer; st talking 0; hang; st after 1; adb shell am start $P/.MainActivity >/dev/null; sleep 5; st "back in the app" 1; shot 2;;
 away) go "" 20; adb shell input keyevent HOME; sleep 4; st "radio in the background" 1; ring; st ringing 0; answer; st talking 0; hang; st after 1
   adb shell cmd media_session dispatch pause; sleep 3; st "paused by the user" 0; ring; st ringing 0; hang; st "stays paused" 0;;
-closed) go tv/ 20; adb shell input keyevent HOME; sleep 3; T=$(adb shell am stack list | grep $P | grep -oE 'taskId=[0-9]+' | head -1 | cut -d= -f2); echo "task $T"; adb shell am stack remove $T; sleep 10; st closed 1 phone; ring; st ringing 0 phone; answer; st talking 0 phone; hang; st after 1 phone;;
+closed) go tv/ 20; adb shell input keyevent HOME; sleep 8; T=$(adb shell am stack list | grep $P | grep -oE 'taskId=[0-9]+' | head -1 | cut -d= -f2); echo "task $T"; adb shell am stack remove $T; sleep 10; st closed 1 phone; grep u/pid:$U/ /tmp/a | cut -c1-250; ring; st ringing 0 phone; answer; st talking 0 phone; hang; st after 1 phone;;
 esac
-adb shell run-as $P cat shared_prefs/bg.xml
+adb shell run-as $P cat shared_prefs/bg.xml | sed 's/&#10;/\n/g'
 } 2>&1 | tee out/log.txt
 adb logcat -d | grep -v PLAYSTATE | grep -iE "CONSOLE|FATAL|AndroidRuntime.*(Exception|at io)" | grep -v Permissions-Policy | tail -40 >> out/log.txt
 kill $SRV; true
