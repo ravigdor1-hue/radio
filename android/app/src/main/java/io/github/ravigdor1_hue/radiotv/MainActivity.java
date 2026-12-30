@@ -480,10 +480,10 @@ public class MainActivity extends Activity {
             if (hide) {
                 c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
                 c.hide(WindowInsets.Type.statusBars());
-                if (hideNav) c.hide(WindowInsets.Type.navigationBars()); else c.show(WindowInsets.Type.navigationBars());
+                if (hideNav && pageFull) c.hide(WindowInsets.Type.navigationBars()); else c.show(WindowInsets.Type.navigationBars());
             } else c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(!hide ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | (hideNav ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0));
+            getWindow().getDecorView().setSystemUiVisibility(!hide ? 0 : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | (hideNav && pageFull ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0));
         }
         if (Build.VERSION.SDK_INT >= 30) {  // the picture also uses the strip beside the camera hole; only the buttons, while they show, keep their place
             wide = hide;
