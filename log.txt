@@ -1,0 +1,21 @@
+task 8
+closed: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+  AudioPlaybackConfiguration piid:127 deviceId:2 type:android.media.AudioTrack u/pid:10192/3833 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0xA00 tags= bundle=null sessionId:129 mutedState:none  FormatInfo{i
+ringing: playing=0 want=0 OK [- Requested mode = MODE_RINGTONE;- Actual mode = MODE_RINGTONE; - Mode: MODE_RINGTONE;]
+talking: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+after: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="log">30.12 06:59:58  ⏸ האפליקציה ברקע, הדף ממשיך לנגן
+30.12 07:00:03  האפליקציה נסגרה, ממשיך בנגן של הטלפון
+30.12 07:00:03  ▶ ממשיך ברקע: test
+30.12 07:00:05  🎵 מתנגן ברקע
+30.12 07:00:14  שיחת טלפון: השהיה
+30.12 07:00:26  השיחה נגמרה: ממשיך לנגן</string>
+</map>
+12-30 06:59:46.765  3833  3833 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:04.366  3833  3833 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:12.005  3833  3833 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
+12-30 07:00:15.949  3833  3833 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:16.365  3833  3833 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=904543' from origin 'https://ravigdor1-hue.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CORS disabled.", source: https://ravigdor1-hue.github.io/radio/tv/ (0)
+12-30 07:00:25.246  3833  3833 I chromium: [INFO:CONSOLE(505)] "Mixed Content: The page at 'https://ravigdor1-hue.github.io/radio/tv/' was loaded over HTTPS, but requested an insecure resource 'http://213.91.179.28:8000/play/a0bw'. This content should also be served over HTTPS.", source: https://ravigdor1-hue.github.io/radio/tv/ (505)
