@@ -603,3 +603,9 @@ function start(){
  if(!new URLSearchParams(location.search).has('wake'))send()} // an alarm that opened the app is not a use
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+/* A TV box that was moved to the phone's screens by its remote: the way back to the TV screen, first in the settings (box/ sets box.left). */
+(function(){var A=window.RadioTVApp;function go(){var h=document.querySelector('.setsh .seth');if(!h)return;var b=document.createElement('button');b.type='button';b.className='setbox';b.textContent='📺 חזרה למסך הטלוויזיה';
+ b.style.cssText='display:block;width:100%;min-height:52px;margin:8px 0;border:0;border-radius:14px;background:#e8232c;color:#fff;font:inherit;font-weight:700;cursor:pointer';
+ b.onclick=function(){try{localStorage.removeItem('box.left')}catch(e){}A.setTvMode(true)};h.parentNode.insertBefore(b,h.nextSibling)}
+var on=false;try{on=localStorage.getItem('box.left')==='1'}catch(e){}if(!A||!A.setTvMode||!on)return;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();

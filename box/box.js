@@ -452,7 +452,7 @@ PAGES.set=function(){return {still:true,draw:function(b){head(b,'הגדרות');
    ['איך משתמשים בשלט','','הצגה',function(){how()}],
    ['ספירת משתמשים','סופרת כמה משתמשים יש, במספר בלבד. לא נשמרים פרטים עליכם או על המכשיר',noStat?'כבוי':'פועל',function(){try{localStorage.setItem('stat.off',noStat?'0':'1')}catch(e){}}]];
   O.push(['מידע לתמיכה','דגם המכשיר ומצב התמונה, לצילום אם משהו לא עובד','הצגה',info]);
-  if(APP&&APP.setTvMode)O.push(['מעבר לתצוגה של הטלפון','מתאים למסך מגע או לעכבר','מעבר',function(){APP.setTvMode(false)}]);
+  if(APP&&APP.setTvMode)O.push(['מעבר לתצוגה של הטלפון','מתאים למסך מגע או לעכבר','מעבר',function(){dlg('<h1>לעבור לתצוגה של הטלפון?</h1><p style="max-width:56rem;font-size:2.1rem">היא מתאימה למגע ולעכבר, ולא נוחה עם שלט. לחזרה: ⚙️ ואז "חזרה למסך הטלוויזיה".</p>',[['להישאר כאן'],['מעבר',function(){try{localStorage.setItem('box.left','1')}catch(e){}APP.setTvMode(false)}]])}]);
   row(b,'',O,function(o){return el('opt','<div>'+o[0]+(o[1]?'<small>'+o[1]+'</small>':'')+'</div><em>'+o[2]+'</em>',{ok:function(){o[3]();if(mode==='home')redraw()},say:'שינוי'})},{cls:'opts'});
   head(b,(ver?'אפליקציה '+ver+' · ':'')+'המסכים, הערוצים והסרטים מתעדכנים לבד.','p')}}};
 var sleepSel=0;
