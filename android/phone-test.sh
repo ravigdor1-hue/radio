@@ -4,6 +4,8 @@ cp android/t.mp4 $S/t.mp4
 sed -i 's#<head>#<head><script>try{localStorage.setItem("app.lang","he")}catch(e){}</script>#' $S/tv/index.html $S/movies/index.html
 sed -i 's#^  startDefault();#  fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";play({url:u,name:"test",he:"test",logo:"",cats:[],cc:""})});#' $S/tv/index.html
 sed -i 's#^load();#load();setTimeout(()=>{fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";const it=all.find(x=>x.v);it.v=u;open(it)})},4000);#' $S/movies/index.html
+# a test is not a user: never reach the live user count or the feedback address
+sed -i 's#media-center-alerts.ravigdor1.workers.dev#count.invalid#g' $S/theme.js $S/box/box.js; ! grep -rq media-center-alerts $S --include=*.js --include=*.html || { echo 'the live count is still reachable'; exit 1; }
 nohup python3 -m http.server 8000 -d site >/dev/null 2>&1 </dev/null & SRV=$!
 shot(){ adb exec-out screencap -p > out/$1.png; }
 turn(){ adb shell cmd window user-rotation lock $1; sleep 4; }
