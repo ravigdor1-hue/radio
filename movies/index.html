@@ -58,6 +58,17 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .cc.he{background:#0b7a43;border-color:#0b7a43}.cc.yes{background:#1c5fc4;border-color:#1c5fc4}.cc.no{color:#d5d8df}.cc.no::before{opacity:.65;background:linear-gradient(to top right,transparent 44%,currentColor 44% 56%,transparent 56%)}.cc.say::before,.cc.mute::before{display:none}
 #wc{margin:8px 0 0}#wc .cc{position:static;font-size:14px;padding:6px 10px}#wc small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
 html.bigt .cc{font-size:calc(12px*var(--c3))}
+.cont{margin:2px 0 14px}.cont h2{margin:0 0 8px;font-size:19px;font-weight:700}
+.contl{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-16px;padding:2px 16px 4px;scroll-padding-inline:16px}.contl::-webkit-scrollbar{display:none}
+.big{position:relative;flex:none;width:min(74vw,320px);scroll-snap-align:start;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.big .go{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.big .pic{aspect-ratio:16/9;display:grid}.big .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#000a)}
+.big .pl{position:absolute;z-index:1;top:50%;left:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#000a;border:2px solid #fffc;color:#fff;display:grid;place-items:center}.big .pl svg{width:26px;height:26px;margin-left:3px}
+.big .left{position:absolute;z-index:1;bottom:12px;inset-inline-start:12px;color:#fff;font:600 13px/1 Rubik,system-ui,Arial,sans-serif;text-shadow:0 1px 3px #000}
+.big .pic i{z-index:2;height:5px;border-radius:3px 0 0 3px}.big .pic u{position:absolute;z-index:1;left:0;right:0;bottom:0;height:5px;background:#fff4}
+.big .tx{padding:10px 12px 12px}.big .tx b,.big .tx .mt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.big .tx b{font-size:17px}.big .tx .mt{font-size:14px}
+.big .rm{position:absolute;z-index:3;top:6px;inset-inline-end:6px;width:40px;height:40px;border:0;border-radius:50%;background:#000a;color:#fff;font-size:17px;line-height:1;padding:0;cursor:pointer}
+html.bigt .big{width:min(86vw,420px)}
 .tx{padding:8px 10px 10px;display:block}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.25}
 .tx .mt{font-size:13px;display:block}
 .more{display:flex;margin:16px auto}
@@ -94,6 +105,7 @@ body.apppip{overflow:hidden}body.apppip .screen{position:fixed!important;top:0;r
 </section>
 <input id="q" type="search" placeholder="חיפוש סרט או סדרה" aria-label="חיפוש סרט או סדרה">
 <div class="tabs" id="tabs"></div>
+<section class="cont" id="cont" hidden><h2>המשך צפייה</h2><div class="contl" id="contl"></div></section>
 <div class="chips" id="subs" role="group" aria-label="סינון לפי כתוביות"></div>
 <div class="chips" id="chips"></div>
 <p class="info" id="info"></p>
@@ -148,6 +160,20 @@ const part=id=>pos[id]&&pos[id][1]?pos[id][0]/pos[id][1]:0;
 function lastOf(it){return it.eps?(it.eps.find(e=>e.id===last[it.id])||null):it}
 function started(it){return it.eps?!!last[it.id]:!!pos[it.id]}
 function stampOf(it){const p=pos[(lastOf(it)||it).id];return p?p[2]:0}
+// What to go on with: [title, episode or film]. A finished episode leads to the next one; what is finished drops out.
+function goOn(it){
+  if(!it.eps){const p=pos[it.id];return p&&p[0]>30&&part(it.id)<.95?it:null}
+  const i=it.eps.findIndex(e=>e.id===last[it.id]);if(i<0)return null;
+  return part(it.eps[i].id)<.95?it.eps[i]:it.eps[i+1]||null}
+function cont(){
+  const show=!$('q').value.trim()&&!['go','saved','old'].includes(tab);
+  const L=show?all.filter(it=>(!['film','series'].includes(tab)||it.k===tab)&&!(cur&&cur.id===it.id)).map(it=>[it,goOn(it)]).filter(x=>x[1]).sort((a,b)=>stampOf(b[0])-stampOf(a[0])).slice(0,15):[];
+  $('cont').hidden=!L.length;
+  $('contl').innerHTML=L.map(([it,e])=>{const f=part(e.id),p=pos[e.id],m=p&&p[1]?Math.max(1,Math.round((p[1]-p[0])/60)):0;
+    return `<div class="big"><button class="go" data-id="${esc(it.id)}" data-e="${esc(e.id)}"><span class="pic">🎬${it.p||e.yt?`<img src="${esc(e.yt?`https://i.ytimg.com/vi/${e.yt}/hqdefault.jpg`:it.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span class="pl" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="left">${f?`נשארו ${m} דק׳`:it.eps?'הפרק הבא':''}</span><u></u>${f?`<i style="width:${Math.round(f*100)}%"></i>`:''}</span><span class="tx"><b translate="no">${esc(it.n)}</b><span class="mt" translate="no">${esc(it.eps?e.n:[it.y,(it.g||[])[0]].filter(Boolean).join(' · '))}&nbsp;</span></span></button><button class="rm" data-rm="${esc(it.id)}" aria-label="הסרה מהמשך צפייה">✕</button></div>`}).join('')}
+$('contl').onclick=e=>{const r=e.target.closest('[data-rm]'),g=e.target.closest('[data-e]');
+  if(r){const it=all.find(x=>x.id===r.dataset.rm);if(!it)return;if(it.eps){delete last[it.id];store.set('last',last)}else{delete pos[it.id];store.set('pos',pos)}draw();return}
+  if(g){const it=all.find(x=>x.id===g.dataset.id);if(it)open(it,it.eps?it.eps.find(x=>x.id===g.dataset.e):undefined)}};
 function pick(){
   const w=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let L=all;
@@ -162,7 +188,7 @@ function card(it){const e=lastOf(it),f=e?part(e.id):0,mt=[it.k==='series'?'סד�
   return `<button class="card${cur&&cur.id===it.id?' on':''}" data-id="${esc(it.id)}"><span class="pic">🎬${it.p?`<img src="${esc(it.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${Date.now()-(it.a||0)*1e3<7*DAY?'<em>חדש</em>':''}${ccTag(it)}${f?`<i style="width:${Math.round(f*100)}%"></i>`:''}</span><span class="tx"><b translate="no">${esc(it.n)}</b><span class="mt">${esc(mt)}</span></span></button>`}
 function draw(){
   $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${n}</button>`).join('');
-  let L=pick().filter(ccOk);const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
+  cont();let L=pick().filter(ccOk);const gs={};L.forEach(it=>(it.g||[]).forEach(g=>gs[g]=(gs[g]||0)+1));
   const G=Object.keys(gs).sort((a,b)=>gs[b]-gs[a]).slice(0,14);if(genre&&!gs[genre])genre='';
   $('subs').innerHTML='<b>כתוביות:</b>'+CCF.map(([k,n])=>`<button class="chip${ccf===k?' on':''}" data-c="${k}" aria-pressed="${ccf===k}">${n}</button>`).join('');
   $('chips').hidden=G.length<2;$('chips').innerHTML=['',...G].map(g=>`<button class="chip${genre===g?' on':''}" data-g="${esc(g)}">${g?esc(g):'הכול'}</button>`).join('');
