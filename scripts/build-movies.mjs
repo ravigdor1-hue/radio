@@ -22,7 +22,7 @@ const KEEP_FILMS = 1500, RECHECK = 14 * DAY;
 const old = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : { items: [] };
 const before = JSON.stringify([old.items, old.wait]); // now: the items themselves are changed below
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()), used = old.q?.d === today ? old.q.n : 0;
-const first = !old.items.length;
+const first = !old.items.length, listsRead = old.lists || {}; // whole film lists: once a week
 
 async function get(url, opt = {}, tries = 3) {
   for (let i = 1; ; i++) {
@@ -53,7 +53,7 @@ const genres = s => GENRES.filter(([, re]) => re.test(s)).map(g => g[0]);
 
 // ---- YouTube ----
 const seg = t => t.split(/\s*[|│]\s*/).map(tidy).filter(Boolean);
-const beforeFull = t => { const s = seg(t), i = s.findIndex(x => /full movie/i.test(x)); return i > 0 ? s[i - 1] : i === 0 ? s[0].replace(/[\s-]*full movie.*/i, '') : ''; };
+const beforeFull = t => { const s = seg(t), i = s.findIndex(x => /full movie/i.test(x)); return i > 1 && /^part \d/i.test(s[i - 1]) ? s[i - 2] + ' · ' + s[i - 1] : i > 0 ? s[i - 1] : i === 0 ? s[0].replace(/[\s-]*full movie.*/i, '') : ''; };
 const central = (t, d) => { // these channels state the film's name and licence in the description
   if (!/licen[sc]ed? (from|by)/i.test(d) || !/movie|film|mini-?series/i.test(t)) return null;
   const s = seg(t), n = ((d.match(/^(?:Movie|Title):\s*(.+)$/mi) || [])[1] || (s.length > 2 && !/\b(movie|full)\b/i.test(s[1]) ? s[1] : '')).replace(/\s*-?\s*full mini-?series.*/i, '');
@@ -137,7 +137,7 @@ const SERIES = [
 ];
 // season and episode of a title, as one number for sorting: 2.3 is 200003. 2A and 2B are parts of a season.
 function place(t) {
-  const m = t.match(/\bSeason\s*(\d+)([A-Z]?),?\s*Episode\s*(\d+)/i) || t.match(/\bS(\d+)()\s*Ep?\s*(\d+)/i);
+  const m = t.match(/\bSeason\s*(\d+)([A-Z]?),?\s*Episode\s*(\d+)/i) || t.match(/\bS(\d+)()\s*Ep?\s*(\d+)/i) || t.match(/\bSeason\s*(\d+)()\s*-\s*Ep\.\s*(\d+)/i);
   return m ? { q: m[1] * 100000 + (m[2] ? (m[2].toUpperCase().charCodeAt(0) - 64) * 1000 : 0) + +m[3], n: `עונה ${+m[1]}${m[2].toUpperCase()} · פרק ${+m[3]}` } : null;
 }
 async function handmade() {
@@ -251,7 +251,7 @@ async function youtube() {
     const own = await feed('channel_id', c.id).catch(e => (warn.push(c.name + ': ' + e.message), []));
     if (c.film) {
       for (const v of own) addFilm(v, c);
-      if (first || new Date().getUTCDay() === 0 || ![...films.values()].some(f => f.c === c.name)) await pool(c.lists || [], 3, async l => { for (const v of await feed('playlist_id', l).catch(e => (warn.push(e.message), []))) addFilm(v, c); });
+      if (c.lists && !(NOW - (listsRead[c.id] || 0) < 6.5 * DAY)) { listsRead[c.id] = NOW; await pool(c.lists, 3, async l => { for (const v of await feed('playlist_id', l).catch(e => (warn.push(e.message), []))) addFilm(v, c); }); }
     }
     await pool(c.series || [], 3, async ([l, name, genre, start]) => { // start: known to be listed here from its first episode
       const L = await feed('playlist_id', l).catch(e => (warn.push(name + ': ' + e.message), []));
@@ -412,7 +412,10 @@ const hidden = series.filter(s => !s.ok), shown = series.filter(s => s.ok);
 series.forEach(s => delete s.ok);
 const yt = [...films.values()].filter(f => f.yt).sort((a, b) => b.a - a.a), seen = new Set();
 const uniq = yt.filter(f => { const k = f.n.toLowerCase() + (f.y || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, KEEP_FILMS);
-const ia = [...films.values()].filter(f => !f.yt);
+// The same film from YouTube and from the archive: only YouTube's is shown, and the archive's waits in case that one disappears
+const onYt = new Map(uniq.map(f => [flat(f.n), f.y]));
+const old1 = [...films.values()].filter(f => !f.yt), dup = f => { const k = flat(f.o || f.n); return onYt.has(k) && (!onYt.get(k) || !f.y || Math.abs(onYt.get(k) - f.y) <= 1); };
+const ia = old1.filter(f => !dup(f)); hidden.push(...old1.filter(dup));
 // How well known (h, 0-100), so that the pages can show the best known first: Wikipedia languages for the old films, views for YouTube.
 // Something that can't be followed here in Hebrew or English counts for half, and so does a silent film.
 // Each further title of the same source loses a little, so that one channel doesn't fill the top.
@@ -429,14 +432,15 @@ function known(it) {
   const L = [...uniq, ...shown, ...ia].map(it => [it, known(it)]).sort((a, b) => b[1] - a[1]), n = {};
   for (const [it, h] of L) { if (it.top) { it.h = it.top; continue; } const k = it.c, i = n[k] = (n[k] || 0) + 1; it.h = Math.round(Math.max(0, h - Math.min(i - 1, 40) * (k === 'Internet Archive' ? .5 : 1.2)) * 10) / 10; }
 }
+for (const f of ia) f.n = f.n.replace(/ \((19|20)\d\d\)$/, '');
 for (const f of uniq) if (f.he) { f.o = f.n; f.n = f.he; }
 const items = [...uniq, ...shown, ...ia].sort((a, b) => b.a - a.a || (a.id < b.id ? -1 : 1));
 warn.forEach(w => console.warn('!', w));
-console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.map(s => s.n), episodes: shown.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
+console.log({ youtube: uniq.length, series: shown.length, waiting: hidden.filter(s => s.eps).map(s => s.n), episodes: shown.reduce((n, s) => n + s.eps.length, 0), archive: ia.length });
 // YouTube's feeds are sometimes down for hours. Then the list stays as it is and the next run tries again;
 // the run fails (and GitHub sends a mail) only when nothing has been read from YouTube for three days.
 const down = feedsOk < feedsBad, yt0 = old.yt || old.t || NOW;
 if (down) console.log(`::warning::YouTube refused ${feedsBad} of ${feedsOk + feedsBad} feeds, last good read ${new Date(yt0 * 1000).toISOString()}`);
 if (uniq.length < 40 || series.length < 5 || ia.length < 80) { console.error('thin data, keeping the old list'); process.exit(1); }
-if (!down || JSON.stringify([items, hidden]) !== before) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden, q: { d: today, n: used + units } }) + '\n');
+if (!down || JSON.stringify([items, hidden]) !== before) writeFileSync(output, JSON.stringify({ t: NOW, yt: down ? yt0 : NOW, items, wait: hidden, lists: listsRead, q: { d: today, n: used + units } }) + '\n');
 if (down && NOW - yt0 > 3 * DAY) process.exit(1);
