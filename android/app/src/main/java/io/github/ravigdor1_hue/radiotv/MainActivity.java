@@ -594,6 +594,7 @@ public class MainActivity extends Activity {
     /** A call began or ended: the page (theme.js, appHold) pauses what plays, and goes on with it afterwards, on screen or in the background. */
     private void callChanged(boolean on) {
         callH.removeCallbacksAndMessages(null);
+        BgPlay.log(this, on ? "📞 שיחה התחילה" : "📞 השיחה נגמרה");
         if (!on) { callOver(); return; }
         String it = !bgNow.isEmpty() ? bgNow : android.os.SystemClock.elapsedRealtime() - lastAt < 3000 ? lastItem : "";
         if (callItem == null) callItem = it;
