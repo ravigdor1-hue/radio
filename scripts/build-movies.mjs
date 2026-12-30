@@ -154,7 +154,7 @@ async function handmade() {
         // one title without its number, between episodes 2 and 4, is episode 3
         else if (!p && P[i - 1] && P[i + 1] && P[i + 1].q - P[i - 1].q === 2 && !NOTEP.test(v.t)) p = { q: P[i - 1].q + 1, n: P[i - 1].n.replace(/\d+$/, x => +x + 1) };
         else if (p && c.ch !== CASE) { // the episode's own name, where the title has one (Dark Case writes teasers that tell too much)
-          const w = seg(v.t).filter(x => !place(x) && !/full episode|demand drama/i.test(x) && ![c.n, c.o, 'Mr Bean'].includes(x)).map(x => tidy(x.replace(/\(feat\..*$/i, '')));
+          const w = seg(v.t).filter(x => !place(x) && !/full episode|demand drama|^official /i.test(x) && ![c.n, c.o, 'Mr Bean'].includes(x)).map(x => tidy(x.replace(/\(feat\..*$/i, '')));
           const after = (v.t.match(/Season\s*\d+,\s*Episode\s*\d+\s*-\s*([^|(]+?)\s*(?:-\s*\(|$)/i) || [])[1];
           if (after || (w[0] && !/^(thriller|crime drama|mystery)\b/i.test(w[0]))) p.n += ' · ' + tidy(after || w[0]);
         }
@@ -211,7 +211,7 @@ async function rss(kind, id) {
   const L = out.filter(v => !v.short); L.whole = out.length < 15; return L;
 }
 const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-const about = d => { const p = d.split(/\n\s*\n/).map(s => s.trim()).find(s => s.length > 80 && !/https?:|subscribe|licen[sc]ed|\n.*\n/i.test(s)); return p ? p.slice(0, 400) : ''; };
+const about = d => { const p = d.split(/\n\s*\n/).map(s => s.trim()).find(s => s.length > 80 && !/https?:|subscribe|licen[sc]ed|\n.*\n/i.test(s)); return p ? p.length > 240 ? p.slice(0, 240).replace(/\s+\S*$/, '') + '…' : p : ''; };
 const nice = n => { n = tidy(n.replace(/^(.+), (the|an?)$/i, '$2 $1').replace(/^(the|an?) /, m => m[0].toUpperCase() + m.slice(1)).replace(/\((?:HD|4K|full hd)[^)]*\)|\bfull movie\b/ig, '')); return n === n.toUpperCase() && /[A-Z]/.test(n) ? n.toLowerCase().replace(/(^|[\s(-])[a-z]/g, c => c.toUpperCase()) : n; };
 
 let feedsOk = 0, feedsBad = 0;
@@ -239,7 +239,7 @@ function addEp(c, name, genre, v, label) {
   shows.set(id, s);
 }
 const NOTEP = /פספוסים|מאחורי הקלעים|טריילר|קדימון|trailer|teaser|marathon|compilation/i;
-const kanParts = t => { const s = seg(t.replace(/^.*סדרה[^|]*חדשה\s*(?:\p{Extended_Pictographic}|\uFE0F|[-–:|])+/u, '')); return s.length > 1 && /^פרק\s*\d+/.test(s[1]) ? [s[0], s.slice(1).join(' · ')] : null; };
+const kanParts = t => { const s = seg(t.replace(/^.*סדרה[^|]*חדשה\s*(?:\p{Extended_Pictographic}|\uFE0F|[-–:|])+/u, '')); if (s[0]) s[0] = tidy(s[0].replace(/^עונה חדשה[\s:!-]*/, '')); return s.length > 1 && s[0] && /^פרק\s*\d+/.test(s[1]) ? [s[0], s.slice(1).join(' · ')] : null; };
 function epLabel(c, name, t) {
   const s = seg(t), base = name.replace(/ · עונה \d+$/, '').toLowerCase().replace(/\W|_/g, '');
   if (c.kan) return s.slice(1).join(' · ') || s[0];
@@ -350,6 +350,7 @@ async function subtitles() {
 // Films from YouTube: is it a known one? The same English name and length (to 4 minutes) in Wikidata, and the channel's own
 // text names its year, or one of its actors or its director: many films share a name.
 // Gives how many Wikipedia languages know it (wk) and its Hebrew name (he). Asked once in two months.
+const SURE = { mI0ZVO2_avI: 1997, viLkNYspn3k: 1993, B_JEoOYbEgQ: 1997 }; // checked by hand: Cube, Leprechaun, Wishmaster
 const text = new Map(); // title and description of every video, as this run read them
 async function fame() {
   const L = [...films.values()].filter(f => f.yt && f.m && text.has(f.yt) && !(NOW - (f.wt || 0) < 60 * DAY)), q = s => JSON.stringify(s) + '@en';
@@ -362,7 +363,7 @@ async function fame() {
     const rows = (await r.json()).results.bindings;
     for (const f of part) {
       const T = text.get(f.yt), t = ' ' + T.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
-      const sure = b => (b.y && new RegExp('\\b' + b.y.value + '\\b').test(T)) || (b.who?.value || '').split('|').some(c => c.includes(' ') && t.includes(c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+      const sure = b => +b.y?.value === SURE[f.yt] || (b.y && new RegExp('\\b' + b.y.value + '\\b').test(T)) || (b.who?.value || '').split('|').some(c => c.includes(' ') && t.includes(c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
       const m = rows.filter(b => sure(b) && flat(b.l.value) === flat(f.n) && Math.abs(b.d.value - f.m) <= 4 && (!f.y || !b.y || Math.abs(b.y.value - f.y) <= 1)).sort((a, b) => b.s.value - a.s.value)[0];
       f.wt = NOW; if (!m) continue;
       f.wk = +m.s.value; hit++; if (!f.y && m.y) f.y = +m.y.value;
