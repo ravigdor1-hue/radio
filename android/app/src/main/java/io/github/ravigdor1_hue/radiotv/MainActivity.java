@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         @Override public void onReceive(android.content.Context c, Intent i) {
             String a = i.getStringExtra("a");
             if (a == null || web == null) return;
-            web.evaluateJavascript("window.appPipAct&&appPipAct('" + a.replaceAll("[^a-z]", "") + "')", null);
+            web.evaluateJavascript("window.appTouch&&appTouch();window.appPipAct&&appPipAct('" + a.replaceAll("[^a-z]", "") + "')", null);
             // sound only: close the window and let the sound go on in the background
             if ("audio".equals(a)) {
                 // right away: the app's player takes the sound, and the window goes away
@@ -72,6 +72,11 @@ public class MainActivity extends Activity {
     };
     /** Sound only in the background: what the page plays now, whether the app is on screen, whether a floating window was open. */
     private volatile String bgNow = "";
+    /** What played a moment ago, and what was paused for the phone call that goes on now (null = nothing). */
+    private volatile String lastItem = "", callItem = null;
+    private volatile long lastAt = 0;
+    private CallWatch calls;
+    private final android.os.Handler callH = new android.os.Handler(android.os.Looper.getMainLooper());
     private volatile boolean shown = false;
     private boolean wasPip = false;
     private final android.os.Handler bgIdle = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -126,14 +131,16 @@ public class MainActivity extends Activity {
             json = json == null ? "" : json;
             // "paused" comes only from the background, to show the right button in the media notification
             boolean paused = json.contains("\"paused\":true");
+            String was = bgNow;
             bgNow = paused ? "" : json;
+            if (bgNow.isEmpty() && !was.isEmpty()) { lastItem = was; lastAt = android.os.SystemClock.elapsedRealtime(); }
             if (!shown) { if (!json.isEmpty()) BgPlay.keepUpdate(json, paused); return; }
             bgIdle.removeCallbacksAndMessages(null);
             if (!bgNow.isEmpty()) {
                 // the page plays by itself again while the app is open: the background player waits (Android lets it start only now)
                 if (BgPlay.playing) BgPlay.take(MainActivity.this);
                 BgPlay.ready(MainActivity.this, bgNow);
-            } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown) BgPlay.idle(MainActivity.this); }, 4000);
+            } else bgIdle.postDelayed(() -> { if (bgNow.isEmpty() && shown && callItem == null) BgPlay.idle(MainActivity.this); }, 4000);
         }
         /** This version has more buttons in the media notification: the page may report also while paused in the background. */
         @JavascriptInterface public boolean bgCmds() { return true; }
@@ -320,9 +327,10 @@ public class MainActivity extends Activity {
         else if (saved != null) web.restoreState(saved);
         else if (data == null && BgPlay.peek() != null) web.loadUrl(BgPlay.peek().contains("\"kind\":\"tv\"") ? START + "tv/" : START);  // reopened while the sound plays in the background: open its page, which takes it back
         else web.loadUrl(data != null && "ravigdor1-hue.github.io".equals(data.getHost()) ? data.toString() : START);
-        BgPlay.onPageCmd = c -> runOnUiThread(() -> { try { if (web == null) return; if ("toggle".equals(c)) web.evaluateJavascript("window.appMediaToggle&&appMediaToggle()", null); else { String[] a = c.split(":"); web.evaluateJavascript("window.appMediaCmd&&appMediaCmd('" + a[0].replaceAll("[^a-z]", "") + "'" + (a.length > 1 ? "," + Long.parseLong(a[1]) / 1000.0 : "") + ")", null); } } catch (Throwable ignored) {} });
+        BgPlay.onPageCmd = c -> runOnUiThread(() -> { try { if (web == null) return; if ("toggle".equals(c)) web.evaluateJavascript("window.appTouch&&appTouch();window.appMediaToggle&&appMediaToggle()", null); else { String[] a = c.split(":"); web.evaluateJavascript(("pause".equals(c) || "play".equals(c) ? "" : "window.appTouch&&appTouch();") + "window.appMediaCmd&&appMediaCmd('" + a[0].replaceAll("[^a-z]", "") + "'" + (a.length > 1 ? "," + Long.parseLong(a[1]) / 1000.0 : "") + ")", null); } } catch (Throwable ignored) {} });
         BgPlay.onStopPage = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
         BgPlay.onTook = () -> runOnUiThread(() -> { try { if (web != null) web.evaluateJavascript("window.appBgOut&&appBgOut()", null); } catch (Throwable ignored) {} });
+        if (!tv) calls = new CallWatch(this, this::callChanged);
         updatePipParams();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT), RECEIVER_NOT_EXPORTED);
         else registerReceiver(pipRx, new android.content.IntentFilter(PIP_ACT));
@@ -550,6 +558,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         shown = true;
+        if (calls != null) calls.check();
         if (tv && web != null) web.evaluateJavascript("window.boxShow&&boxShow()", null);
         if (BgPlay.keeping) BgPlay.unkeep();
         if (BgPlay.peek() != null && web != null) web.evaluateJavascript("window.appBgIn&&appBgIn()", null);
@@ -565,6 +574,8 @@ public class MainActivity extends Activity {
         wasPip = false;
         if (BgPlay.playing) return;  // already playing in the background (🎧 in the floating window)
         String it = bgNow;
+        // the call's screen covers the app: stay awake with what was paused, to go on when the call ends
+        if (it.isEmpty() && callItem != null && !callItem.isEmpty()) { BgPlay.keep(this, callItem, true); return; }
         if (it == null || it.isEmpty()) { BgPlay.idle(this); return; }
         // the page goes on playing (also with the screen off and locked); the service keeps the app alive and awake,
         // and the phone's own player takes over only if the app gets closed
@@ -573,8 +584,28 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         try { unregisterReceiver(pipRx); } catch (Exception ignored) {}
+        if (calls != null) { calls.close(); calls = null; }
+        callH.removeCallbacksAndMessages(null);
         if (!isChangingConfigurations()) BgPlay.fromKeep(this);  // closed with the back button / from recent apps
         super.onDestroy();
+    }
+
+    // ---- Phone calls ----
+    /** A call began or ended: the page (theme.js, appHold) pauses what plays, and goes on with it afterwards, on screen or in the background. */
+    private void callChanged(boolean on) {
+        callH.removeCallbacksAndMessages(null);
+        if (!on) { callOver(); return; }
+        String it = !bgNow.isEmpty() ? bgNow : android.os.SystemClock.elapsedRealtime() - lastAt < 3000 ? lastItem : "";
+        if (callItem == null) callItem = it;
+        web.evaluateJavascript("!!(window.appHold&&appHold(true))", r -> { if ("true".equals(r)) BgPlay.keepCall(true); else callItem = null; });
+    }
+    private void callOver() {
+        if (BgPlay.recHeld()) { callH.postDelayed(this::callOver, 700); return; }  // the microphone is still open
+        web.evaluateJavascript("!!(window.appHold&&appHold(false))", r -> {
+            callItem = null;
+            if ("true".equals(r)) BgPlay.keepCall(false);
+            else if (shown && bgNow.isEmpty()) BgPlay.idle(this);
+        });
     }
 
     // ---- TV boxes ----

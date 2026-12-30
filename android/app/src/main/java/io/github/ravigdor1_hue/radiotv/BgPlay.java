@@ -51,8 +51,11 @@ public class BgPlay extends Service {
     private android.os.PowerManager.WakeLock wl;
     private android.net.wifi.WifiManager.WifiLock wifi;
 
-    static void keep(Context c, String json) {
+    static void keep(Context c, String json) { keep(c, json, false); }
+    /** inCall: the page was paused for a phone call and goes on after it. */
+    static void keep(Context c, String json, boolean inCall) {
         if (!keeping) keepPaused = false;  // the page plays now; a pause from an earlier time in the background is over
+        if (inCall) keepPaused = true;
         cur = json; keeping = true;
         BgPlay i = inst;
         log(c, "⏸ האפליקציה ברקע, הדף ממשיך לנגן");
@@ -67,6 +70,15 @@ public class BgPlay extends Service {
         BgPlay i = inst;
         if (i != null) i.h.post(() -> { if (keeping) i.readyUpdate(); });
     }
+    /** A phone call began or ended while the page plays in the background; the page itself is paused by the window (MainActivity). */
+    static void keepCall(boolean on) {
+        if (!keeping || playing || keepPaused == on) return;
+        keepPaused = on;
+        BgPlay i = inst;
+        if (i != null) { log(i, on ? "שיחת טלפון: השהיה" : "השיחה נגמרה: ממשיך לנגן"); i.h.post(i::readyUpdate); }
+    }
+    /** Another app records and we paused for it: the end of a call must not start the sound meanwhile. */
+    static boolean recHeld() { BgPlay i = inst; return i != null && i.recPaused; }
     /** Back in the app: the page plays as usual. */
     static void unkeep() { keeping = false; keepPaused = false; BgPlay i = inst; if (i != null) i.h.post(i::readyUpdate); }
     /** The app itself is going away (closed from recent apps, or the window was removed): the phone's player goes on. */
@@ -255,7 +267,7 @@ public class BgPlay extends Service {
         return START_NOT_STICKY;
     }
 
-    @Override public void onCreate() { super.onCreate(); inst = this; recWatch(true); }
+    @Override public void onCreate() { super.onCreate(); inst = this; recWatch(true); calls = new CallWatch(this, this::callChanged); }
 
     // Another app records (WhatsApp voice message, keyboard dictation): pause while it records, then go on if we paused it.
     private android.media.AudioManager.AudioRecordingCallback recCb;
@@ -271,11 +283,32 @@ public class BgPlay extends Service {
             am.registerAudioRecordingCallback(recCb, new Handler(Looper.getMainLooper()));
         } catch (Throwable ignored) {}
     }
+    // A phone call after the app was closed, when the phone's own player plays: pause it, then go on if we paused it.
+    private CallWatch calls;
+    private boolean callPaused = false, recOn = false;
+    private long lostAt = 0;
+    private void callChanged(boolean on) {
+        if (on) {
+            // the call may have taken the sound for good a moment earlier: then the player is already paused, though nobody asked
+            boolean was = xp != null && (xp.getPlayWhenReady() || android.os.SystemClock.elapsedRealtime() - lostAt < 3000);
+            if (playing && !callPaused && !recPaused && was) { callPaused = true; xp.pause(); log(this, "שיחת טלפון: השהיה"); }
+        } else if (callPaused) {
+            callPaused = false;
+            if (recOn) recPaused = true;  // the microphone is still open: goes on when it closes
+            else if (playing && xp != null) { resume(); log(this, "השיחה נגמרה: ממשיך לנגן"); }
+        } else if (recPaused && !recOn) recChanged(false);
+    }
+    private void resume() {
+        if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play();
+    }
     private void recChanged(boolean rec) {
+        recOn = rec;
         if (rec && !recPaused) {
+            if (callPaused) return;
             if (keeping && !keepPaused) { keepPaused = true; recPaused = true; pageCmd("pause"); readyUpdate(); log(this, "הקלטה באפליקציה אחרת: השהיה"); }
             else if (playing && xp != null && xp.isPlaying()) { recPaused = true; xp.pause(); log(this, "הקלטה באפליקציה אחרת: השהיה"); }
         } else if (!rec && recPaused) {
+            if (calls != null && calls.on) return;  // a WhatsApp call also records: goes on when the call ends
             recPaused = false;
             if (keeping && keepPaused) { keepPaused = false; pageCmd("play"); readyUpdate(); }
             else if (playing && xp != null) xp.play();
@@ -363,8 +396,8 @@ public class BgPlay extends Service {
     private void session() {
         ms = new MediaSession(this, "radiotv-bg");
         ms.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { if (keeping) { if (keepPaused) { keepPaused = false; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
-            @Override public void onPause() { if (keeping) { if (!keepPaused) { keepPaused = true; pageCmd("toggle"); readyUpdate(); } return; } if (xp != null) xp.pause(); }
+            @Override public void onPlay() { if (keeping) { if (keepPaused) { keepPaused = false; pageCmd("toggle"); readyUpdate(); } return; } callPaused = recPaused = false; if (xp != null) { if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl(); else xp.play(); } else playUrl(); }
+            @Override public void onPause() { if (keeping) { if (!keepPaused) { keepPaused = true; pageCmd("toggle"); readyUpdate(); } return; } callPaused = recPaused = false; if (xp != null) xp.pause(); }
             @Override public void onSkipToNext() { cmd("next"); }
             @Override public void onSkipToPrevious() { cmd("prev"); }
             @Override public void onSeekTo(long pos) { if (keeping) pageCmd("seek:" + pos); }
@@ -377,6 +410,7 @@ public class BgPlay extends Service {
     }
 
     private void toggle() {
+        callPaused = recPaused = false;  // the user decides from here on
         if (xp == null) { playUrl(); return; }
         if (xp.isPlaying() || xp.getPlayWhenReady()) xp.pause();
         else if (xp.getPlaybackState() == Player.STATE_IDLE || xp.getPlaybackState() == Player.STATE_ENDED) playUrl();
@@ -419,13 +453,14 @@ public class BgPlay extends Service {
                     if (st == Player.STATE_ENDED) retry();
                     update();
                 }
+                @Override public void onPlayWhenReadyChanged(boolean w, int why) { if (!w && why == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) lostAt = android.os.SystemClock.elapsedRealtime(); }
                 @Override public void onIsPlayingChanged(boolean playing) { if (xp == p) update(); }
                 @Override public void onPlayerError(PlaybackException e) { log(BgPlay.this, "שגיאה: " + e.getErrorCodeName()); if (xp == p) retry(); }
             });
             // silent until it really plays; the page goes on meanwhile
             if (!handed) p.setVolume(0f);
             p.setMediaItem(MediaItem.fromUri(Uri.parse(url)));
-            p.setPlayWhenReady(true);
+            p.setPlayWhenReady(!callPaused);
             p.prepare();
             xp = p;
             update();
@@ -493,6 +528,7 @@ public class BgPlay extends Service {
 
     @Override public void onDestroy() {
         recWatch(false);
+        if (calls != null) { calls.close(); calls = null; }
         if (inst == this) inst = null;
         playing = false; keeping = false;
         locks(false);
