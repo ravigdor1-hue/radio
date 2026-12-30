@@ -8,13 +8,12 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 O="-a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n $P/.MainActivity"
 adb logcat -c
 adb shell am start -W $O; sleep 14
-key DPAD_CENTER; sleep 1; key BACK; sleep 1; key BACK; sleep 1; key DPAD_DOWN DPAD_DOWN; sleep 4; key DPAD_LEFT DPAD_CENTER; sleep 2; shot 05-film
-key DPAD_CENTER; sleep 16; shot 06-watch; key DPAD_CENTER; sleep 1; shot 07-pause; key DPAD_CENTER; sleep 1
-key BACK; sleep 1; key BACK; sleep 1; key BACK; sleep 1; key DPAD_DOWN; sleep 4; key DPAD_LEFT DPAD_CENTER; sleep 16; shot 08-song
-key KEYCODE_1 KEYCODE_1; sleep 9; shot 09-number; players tv > out/players.txt
-key HOME; sleep 3; players "after home" >> out/players.txt
-adb shell am start -W $O; sleep 8; shot 10-return
-# the phone's own films page, to compare
-adb shell am start -W -a android.intent.action.VIEW -d https://ravigdor1-hue.github.io/radio/movies/ $P; sleep 8; shot 11-phone-films
+key DPAD_CENTER; sleep 5; shot 01-start
+info(){ key BACK; sleep 2; key BACK; sleep 1; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 2; key DPAD_LEFT; key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 2; shot $1; key BACK; }
+n=0
+for ch in 11 12 13 15 9; do for d in $(echo $ch | grep -o .); do key KEYCODE_$d; done; sleep 45; shot 1$n-ch$ch; info 1$n-info; key BACK BACK; n=$((n+1)); done
+key KEYCODE_1 KEYCODE_1; sleep 8; key DPAD_CENTER; sleep 3; shot 20-list; key DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 2; shot 21-list; key BACK; sleep 1
+key BACK; sleep 4; shot 22-menu; key DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_LEFT; sleep 2; shot 23-menu
+key BACK; key DPAD_DOWN DPAD_DOWN; sleep 4; shot 24-films; adb shell dumpsys meminfo | grep -iE "radiotv|sandboxed" > out/mem.txt
 adb logcat -d | grep -iE "CONSOLE|FATAL|AndroidRuntime.*(Exception|at io)" | grep -v Permissions-Policy | tail -60 > out/log.txt
 kill $SRV
