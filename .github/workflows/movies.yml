@@ -32,7 +32,7 @@ jobs:
         env:
           YT_KEY: ${{ secrets.YT_KEY }}
           SUBS: ${{ inputs.subs }}
-        run: node scripts/build-movies.mjs movies.json
+        run: node scripts/probe.mjs warnerbrosentertainment,WarnerBrosClassics,ParamountVault,ParamountMovies,MovieSphere,MoviesphereByLionsgate,LionsgateMovies,ShoutStudios,ShoutFactory,SonyPictures,MGM,TheFilmDetective,moviedome,VMovies,KinoLorber,TromaMovies,GrjngoWesternMovies,HorrorCentral,SFCentral,FilmRiseAction,FilmRiseHorror,FilmRiseFamily,FilmRiseTrueCrime,FilmRiseTelevision,MaverickMovies,GravitasMovies,SamuelGoldwynFilms,AsianCrush,MidnightPulp,TerrorFilms,Tubi,PlutoTV,DUST,MrBean,Heartland,HeartlandOfficial,MidsomerMurders,UnsolvedMysteries,Wiseguy,21JumpStreet,Broadchurch,Taskmaster,HellsKitchen,KitchenNightmares,TheDeadZone,TheSaint,CarolBurnett,ITVStudios,BritBox,AcornTV,BBCStudios,Lionsgate,StudiocanalUK,Artflix,CineverseChannel,Popcornflix,ScreenMediaFilms,Crackle,Reshet13,keshet12,mako,kankids,KANDigital,HOTisrael,yesisrael,TimelessTelevision,Retrospective,BanijayCrime,BanijayComedy,AllThingsCrime,RealStoriesDocs,StephenKing,Highlander,HighlanderTV
 
       - name: Commit movies.json if it changed
         run: |
