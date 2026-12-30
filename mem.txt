@@ -1,0 +1,3 @@
+        TOTAL   133817    88008    14028       28   133817    66137    50026     6100
+            Graphics:        0                              0
+           TOTAL PSS:   133817            TOTAL RSS:   264072      TOTAL SWAP (KB):       28

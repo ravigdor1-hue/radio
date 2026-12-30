@@ -1,0 +1,60 @@
+12-30 05:41:32.480 I/chromium( 2462): [2462:2462:INFO:debug_endpoint_manager_grpc_client.cc(365)] gRPC client channel state changed to GRPC_CHANNEL_TRANSIENT_FAILURE
+12-30 05:41:35.163 I/InputReader(  469): Reconfiguring input devices, changes=KEYBOARD_LAYOUTS | 
+12-30 05:41:35.507 W/chromium( 2462): [2462:2462:WARNING:debug_endpoint_manager_grpc_client.cc(393)] Giving up queueing debug endpoint manager gRPC client RPC requests, discarding 4 RPC calls.
+12-30 05:41:36.765 W/BroadcastQueue(  469): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.ravigdor1_hue.radiotv flg=0x4000010 (has extras) } to com.google.android.tv/com.android.tv.receiver.PackageIntentsReceiver
+12-30 05:41:47.472 I/chatty  ( 1014): uid=10064(com.google.android.inputmethod.latin) identical 2 lines
+12-30 05:41:50.411 D/AndroidRuntime( 4488): Calling main entry com.android.commands.input.Input
+12-30 05:41:50.682 I/GoogleInputMethodService( 1014): GoogleInputMethodService.onFinishInput():3466 
+12-30 05:41:50.683 I/GoogleInputMethodService( 1014): GoogleInputMethodService.onStartInput():2045 
+12-30 05:41:51.157 I/chromium( 2462): [2462:2462:INFO:debug_endpoint_manager_grpc_client.cc(365)] gRPC client channel state changed to GRPC_CHANNEL_TRANSIENT_FAILURE
+12-30 05:41:57.494 W/dex2oat32( 4909): /apex/com.android.art/bin/dex2oat32 --zip-fd=7 --zip-location=service-statsd.jar --input-vdex-fd=-1 --output-vdex-fd=9 --oat-fd=8 --oat-location=/data/dalvik-cache/x86/apex@com.android.os.statsd@javalib@service-statsd.jar@classes.dex --instruction-set=x86 --instruction-set-variant=x86 --instruction-set-features=default --runtime-arg -Xbootclasspath:/apex/com.android.art/javalib/core-oj.jar:/apex/com.android.art/javalib/core-libart.jar:/apex/com.android.art/javalib/core-icu4j.jar:/apex/com.android.art/javalib/okhttp.jar:/apex/com.android.art/javalib/bouncycastle.jar:/apex/com.android.art/javalib/apache-xml.jar:/system/framework/framework.jar:/system/framework/ext.jar:/system/framework/telephony-common.jar:/system/framework/voip-common.jar:/system/framework/ims-common.jar:/system/framework/framework-atb-backward-compatibility.jar --runtime-arg -Xms64m --runtime-arg -Xmx512m --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --swap-fd=10 --classpath-dir=/apex/com.android.os.statsd/javalib --class-loader-context=PCL[];PCL[/system/framework/com.android.location.provider.jar:/system/framework/services.jar:/system/framework/ethernet-service.jar:/apex/com.android.permission/javalib/service-permission.jar:/apex/com.android.wifi/javalib/service-wifi.jar:/apex/com.android.ipsec/javalib/android.net.ipsec.ike.jar] --generate-mini-debug-info --compact-dex-level=none --compilation-reason=boot
+12-30 05:41:57.494 I/dex2oat32( 4909): /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --classpath-dir=/apex/com.android.os.statsd/javalib --class-loader-context=PCL[];PCL[/system/framework/com.android.location.provider.jar:/system/framework/services.jar:/system/framework/ethernet-service.jar:/apex/com.android.permission/javalib/service-permission.jar:/apex/com.android.wifi/javalib/service-wifi.jar:/apex/com.android.ipsec/javalib/android.net.ipsec.ike.jar] --generate-mini-debug-info --compact-dex-level=none --compilation-reason=boot
+12-30 05:41:57.880 I/PackageDexOptimizer(  469): Running dexopt (dexoptNeeded=1) on: /data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg==/base.apk pkg=io.github.ravigdor1_hue.radiotv isa=x86 dexoptFlags=boot_complete,debuggable,public,enable_hidden_api_checks targetFilter=verify oatDir=/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg==/oat classLoaderContext=PCL[]{}
+12-30 05:41:57.881 V/installd(  378): DexInv: --- BEGIN '/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg==/base.apk' ---
+12-30 05:41:58.778 W/dex2oat32( 4952): /apex/com.android.art/bin/dex2oat32 --zip-fd=7 --zip-location=base.apk --input-vdex-fd=-1 --output-vdex-fd=9 --oat-fd=8 --oat-location=/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg==/oat/x86/base.odex --instruction-set=x86 --instruction-set-variant=x86 --instruction-set-features=default --runtime-arg -Xbootclasspath:/apex/com.android.art/javalib/core-oj.jar:/apex/com.android.art/javalib/core-libart.jar:/apex/com.android.art/javalib/core-icu4j.jar:/apex/com.android.art/javalib/okhttp.jar:/apex/com.android.art/javalib/bouncycastle.jar:/apex/com.android.art/javalib/apache-xml.jar:/system/framework/framework.jar:/system/framework/ext.jar:/system/framework/telephony-common.jar:/system/framework/voip-common.jar:/system/framework/ims-common.jar:/system/framework/framework-atb-backward-compatibility.jar --runtime-arg -Xms64m --runtime-arg -Xmx512m --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --swap-fd=10 --debuggable --classpath-dir=/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg== --class-loader-context=PCL[]{} --generate-mini-debug-info --compact-dex-level=none --runtime-arg -Xtarget-sdk-version:34 --runtime-arg -Xhidden-api-policy:enabled --compilation-reason=boot
+12-30 05:41:58.778 I/dex2oat32( 4952): /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --debuggable --classpath-dir=/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg== --class-loader-context=PCL[]{} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=boot
+12-30 05:41:59.023 D/AndroidRuntime( 4941): Calling main entry com.android.commands.input.Input
+12-30 05:42:00.938 I/chromium( 2462): [2462:2525:INFO:structure_info_from_trusted_devices.cc(311)] Getting trusted devices from HDS, num_in_flight_requests = 1
+12-30 05:42:00.948 W/chromium( 2462): [2462:2462:WARNING:client_auth_signer.cc(168)] No private key, hence empty signature.
+12-30 05:42:00.948 I/chromium( 2462): [2462:2462:INFO:application_identification_settings.cc(1437)] CreateJwt completed; running all done signing callbacks.
+12-30 05:42:00.948 I/chromium( 2462): [2462:2462:INFO:application_identification_settings.cc(1442)] Missing signature, return empty JWT
+12-30 05:42:00.948 E/chromium( 2462): [2462:2462:ERROR:ccs_transport_https.cc(1198)] CreateAndSignJwtAsync() returned invalid JWT. Not attaching to headers.
+12-30 05:42:00.948 E/chromium( 2462): [2462:2462:ERROR:cast_auth_headers.cc(169)] Unable to update signature header
+12-30 05:42:00.948 I/chromium( 2462): [2462:2462:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out
+12-30 05:42:00.995 E/chromium( 2462): [2462:2462:ERROR:ccs_transport_https.cc(1846)] Received response code 401 for message_id = bfe9d75f-7229-46eb-8c31-6a13c09c9c8c - 
+12-30 05:42:00.995 I/chromium( 2462): [2462:2462:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-30 05:42:00.995 E/chromium( 2462): [2462:2525:ERROR:structure_info_from_trusted_devices.cc(379)] Failed to get trusted devices from HDS.
+12-30 05:42:05.593 I/chromium( 2462): [2462:2462:INFO:metrics_stat_logger.cc(55)] Metrics stat for the past 60 secs : total=30
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] AppReady=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] AppStarted=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Auth.Error.CertMissing=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.CRL.DownloadSuccess=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.DCS.DownloadSuccess=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Discovery.Mdns.ResponderStarted=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Discovery.Mdns.ResponderStopped=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Discovery.Mdns.SocketCreated=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Discovery.Mdns.SocketDestroyed=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Network.LocalIpFragment=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Network.Up=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Platform.OutputResolution=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.System.Timezone.ChangeSuccessful=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cast.Usonia.CommonTime.BecomeSource=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Connection.Connect.In=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Ipc.System.In.Internal=5
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Ipc.System.Out.Internal=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Receiver.DeviceStatus.Out=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Receiver.DeviceStatus.Out.Broadcast=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] CastV2.Transport.Accept=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out.Error=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cloud.Transport.Https.Register.Out=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Cloud.Transport.Https.Register.Out.Error=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Dial.SsdpDeviceDesc.Linux=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Dial.SsdpDeviceDesc.Linux.200=1
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Gcm.Register.Out=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Gcm.Register.Success=2
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Setup.eureka_info.Local=4
+12-30 05:42:05.593 I/chromium( 2462): [metrics_stat_logger] Setup.eureka_info.Local.200=4
+12-30 05:42:06.616 W/dex2oat32( 4952): Verification of boolean io.github.ravigdor1_hue.radiotv.BgPlay.readItem() took 155.017ms (928.93 bytecodes/s) (2256B approximate peak alloc)
+12-30 05:42:07.137 V/installd(  378): DexInv: --- END '/data/app/~~YG_zLLqczNpJq1WbJTPMFQ==/io.github.ravigdor1_hue.radiotv-ttf5GHGNequ0iEEKHzynKg==/base.apk' (success) ---
+12-30 05:42:07.523 I/BackgroundDexOptService(  469): Pinning optimized code {android, io.github.ravigdor1_hue.radiotv}
