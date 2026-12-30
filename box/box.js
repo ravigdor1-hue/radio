@@ -108,24 +108,29 @@ function start(c){ // c = cur-like
   else playFile();
   osd()}
 /* smooth before sharp: maxH = the tallest picture this box gets. 0 = no limit */
-var pic=get('box.pic','auto'),auto=get('box.cap',null),stalls=[],stallN=0;
+var pic=get('box.pic','auto'),auto=get('box.cap2',null),stalls=[],stallN=0;
 if(auto&&Date.now()-auto[1]>6048e5)auto=null; // tried again after a week
 function maxH(){return pic==='auto'?auto?auto[0]:0:+pic}
 function limit(){var m=Math.min(maxH()||1e4,Math.max(480,innerHeight*(window.devicePixelRatio||1)*1.1)),L=hls&&hls.levels||[],c=-1;if(!hls)return;if(L.length>1){c=0;L.forEach(function(l,i){if(!l.height||l.height<=m)c=Math.max(c,i)});if(c===L.length-1)c=-1}hls.autoLevelCapping=c}
-function lower(h){if(pic!=='auto'||h>=(maxH()||1e4))return;auto=[Math.max(h,360),Date.now()];put('box.cap',auto);limit()}
-// a picture that stops again and again: one size down
-function stalled(){var t=Date.now(),L=hls&&hls.levels||[],i=hls?hls.currentLevel:-1;stallN++;stalls=stalls.filter(function(x){return t-x<12e4}).concat(t);
-  if(stalls.length>=3&&L[i]&&i>0&&L[i-1].height&&L[i-1].height<L[i].height){stalls=[];lower(L[i-1].height)}}
+function lower(h){if(pic!=='auto'||h>=(maxH()||1e4))return;auto=[h,Date.now()];put('box.cap2',auto);limit()}
+// one size down, but never by itself below about 480 lines: on a TV that is a blur
+function down(){var L=hls&&hls.levels||[],i=hls?hls.currentLevel:-1;if(i>0&&L[i]&&L[i-1].height>=480&&L[i-1].height<L[i].height)lower(L[i-1].height)}
+// a picture that stops again and again
+function stalled(){var t=Date.now();stallN++;stalls=stalls.filter(function(x){return t-x<12e4}).concat(t);if(stalls.length>=3){stalls=[];down()}}
+// the box can't draw this size in time: over a quarter of the frames lost, twice in a row. Not counted while a menu covers the picture or right after the start
+var playAt=0,q0=null,lost=0;
+setInterval(function(){var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality();
+  if(!q||mode!=='play'||!cur||cur.t!=='tv'||state!=='play'||away||Date.now()-playAt<8000){q0=null;lost=0;return}
+  if(q0){var n=q.totalVideoFrames-q0[0],d=q.droppedVideoFrames-q0[1];if(n>50&&d>n/4){if(++lost>=2){lost=0;down()}}else lost=0}
+  q0=[q.totalVideoFrames,q.droppedVideoFrames]},5000);
 function go(m){setState('load');var id=run,p=m.play();if(p&&p.catch)p.catch(function(e){if(id!==run||!e||e.name!=='NotAllowedError')return;
   // a browser that wants a touch before it lets sound out (the Android app doesn't)
   m.muted=true;m.play().catch(function(){});toast('הדפדפן התחיל בלי קול. לחצו על מקש כלשהו.')})}
 function hlsOn(u,m,bad){var H=window.Hls,id=run;
   if(H&&H.isSupported()&&!/\.(mp4|webm|mp3|aac)(\?|$)/i.test(u)){
-    hls=new H({maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:3e7,backBufferLength:20,capLevelOnFPSDrop:true,abrBandWidthUpFactor:.6,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});var h=hls,med1=0;
+    hls=new H({maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:3e7,backBufferLength:20,abrBandWidthUpFactor:.6,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2});var h=hls,med1=0;
     h.on(H.Events.ERROR,function(e,d){if(!d.fatal||id!==run)return;if(d.type===H.ErrorTypes.MEDIA_ERROR&&med1++<2){h.recoverMediaError();return}bad()});
     h.on(H.Events.MANIFEST_PARSED,function(){if(id===run)limit()});
-    // the box can't draw this picture size in time: hls.js goes one size down, and the next channels start from there
-    h.on(H.Events.FPS_DROP_LEVEL_CAPPING,function(e,d){var l=h.levels[d.level];if(l&&l.height)lower(l.height)});
     h.loadSource(u);h.attachMedia(m)}
   else m.src=u;
   go(m)}
@@ -149,7 +154,7 @@ function tryRadio(){var s=cur.x,id;wipe();id=run;setState('load');drawAud('מת�
 function retryRadio(id){if(wasLive&&tries<20||!tries&&navigator.onLine===false){tries++;drawAud('השידור נקטע. מתחבר מחדש…');reT=setTimeout(function(){if(id===run){si=0;tryRadio()}},Math.min(30,2*tries)*1000)}
   else{setState('bad');drawAud('התחנה לא זמינה כרגע. לחצו ▲ או ▼ לתחנה אחרת')}}
 [v,a].forEach(function(m){
-  m.addEventListener('playing',function(){if(!cur||m!==med())return;clearTimeout(wdT);clearTimeout(waT);msg('');setState('play');if(!live())return;
+  m.addEventListener('playing',function(){if(!cur||m!==med())return;clearTimeout(wdT);clearTimeout(waT);msg('');if(state!=='play')playAt=Date.now();setState('play');if(!live())return;
     wasLive=true;if(cur.t==='tv')mark(cur.x,true);else drawAud();var id=run;setTimeout(function(){if(id===run)tries=0},20000)});
   m.addEventListener('pause',function(){if(cur&&m===med()&&m.getAttribute('src')!==null||cur&&m===med()&&hls)if(!m.ended){setState('pause');keepPos()}});
   m.addEventListener('waiting',function(){if(!cur||m!==med())return;if(!live()){setState('load');return}
