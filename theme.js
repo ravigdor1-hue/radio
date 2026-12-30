@@ -254,7 +254,7 @@ window.appHlsCfg=function(base){base=base||{};if(!window.appHQ())return base;var
 window.appHlsBest=function(h,H){if(!window.appHQ()||!h||!H)return;h.on(H.Events.MANIFEST_PARSED,function(){try{var L=h.levels||[],b=0;for(var i=0;i<L.length;i++)if((L[i].bitrate||0)>(L[b].bitrate||0))b=i;h.nextLevel=b;
   var at=h.audioTracks||[];if(at.length>1){var bi=0;for(var j=0;j<at.length;j++)if((at[j].bitrate||0)>(at[bi].bitrate||0))bi=j;h.audioTrack=bi}}catch(e){}})};
 // With every new VERSION add its line to news.json: what is new, in plain Hebrew, for the update window.
-var VERSION='2.11';
+var VERSION='2.13';
 var SRC=(document.currentScript&&document.currentScript.src)||'theme.js';
 var KEYS=[['רווח','ניגון או עצירה'],['M','השתקה'],['F','מסך מלא'],['↑ ↓','בטלוויזיה: ערוץ קודם או הבא. ברדיו ובנגן: עוצמת הקול'],['← →','10 שניות אחורה או קדימה'],['11 … 15','בטלוויזיה: מקלידים את מספר הערוץ'],['N  P','בנגן: השיר הבא או הקודם'],['G  R','בטלוויזיה: לוח שידורים, הקלטה']].concat(window.appWin?[['Ctrl+1 2 3','רדיו, טלוויזיה, נגן'],['Ctrl + −','הגדלה או הקטנה של התצוגה'],['F11','החלון על כל המסך']]:[]);
 // one place to decide whether a key press is for the page: not while typing, not in an open window, not with Ctrl/Alt
@@ -603,3 +603,9 @@ function start(){
  if(!new URLSearchParams(location.search).has('wake'))send()} // an alarm that opened the app is not a use
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+/* A TV box that was moved to the phone's screens by its remote: the way back to the TV screen, first in the settings (box/ sets box.left). */
+(function(){var A=window.RadioTVApp;function go(){var h=document.querySelector('.setsh .seth');if(!h)return;var b=document.createElement('button');b.type='button';b.className='setbox';b.textContent='📺 חזרה למסך הטלוויזיה';
+ b.style.cssText='display:block;width:100%;min-height:52px;margin:8px 0;border:0;border-radius:14px;background:#e8232c;color:#fff;font:inherit;font-weight:700;cursor:pointer';
+ b.onclick=function(){try{localStorage.removeItem('box.left')}catch(e){}A.setTvMode(true)};h.parentNode.insertBefore(b,h.nextSibling)}
+var on=false;try{on=localStorage.getItem('box.left')==='1'}catch(e){}if(!A||!A.setTvMode||!on)return;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
