@@ -1,0 +1,17 @@
+before: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+ringing: playing=0 want=0 OK [- Requested mode = MODE_RINGTONE;- Actual mode = MODE_RINGTONE; - Mode: MODE_RINGTONE;]
+talking: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+after: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+ringing again: playing=0 want=0 OK [- Requested mode = MODE_RINGTONE;- Actual mode = MODE_RINGTONE; - Mode: MODE_RINGTONE;]
+not answered: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+dialled: playing=0 want=0 OK [- Requested mode = MODE_IN_CALL;- Actual mode = MODE_IN_CALL; - Mode: MODE_IN_CALL;]
+after dialling: playing=1 want=1 OK [- Requested mode = MODE_NORMAL;- Actual mode = MODE_NORMAL; mAudioModeOwner: AudioModeInfo: mMode=MODE_NORMAL, mPid=0, m]
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="log">30.12 06:59:49  📞 שיחה התחילה
+30.12 06:59:59  📞 השיחה נגמרה
+30.12 07:00:05  📞 שיחה התחילה
+30.12 07:00:12  📞 השיחה נגמרה
+30.12 07:00:19  📞 שיחה התחילה
+30.12 07:00:29  📞 השיחה נגמרה</string>
+</map>
