@@ -2,9 +2,11 @@
 mkdir -p out; P=io.github.ravigdor1_hue.radiotv; S=site/radio
 cp android/t.mp4 $S/t.mp4
 sed -i 's#<head>#<head><script>try{localStorage.setItem("app.lang","he")}catch(e){}</script>#' $S/tv/index.html $S/index.html $S/movies/index.html
-sed -i 's#^  startDefault();#  play({url:"http://10.0.2.2:8000/radio/t.mp4",name:"test",he:"test",logo:"",cats:[],cc:""});#' $S/tv/index.html
-sed -i 's#^if(window.appBgIn)appBgIn();#tune({id:"x",name:"radiotest",urls:["http://10.0.2.2:8000/radio/t.mp4"]});#' $S/index.html
-sed -i 's#^load();#load();setTimeout(()=>{const it=all.find(x=>x.v);it.v="http://10.0.2.2:8000/radio/t.mp4";open(it)},4000);#' $S/movies/index.html
+sed -i 's#^  startDefault();#  fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";play({url:u,name:"test",he:"test",logo:"",cats:[],cc:""})});#' $S/tv/index.html
+# the phone's own player (app closed) gets a plain address
+sed -i 's#one=c=>({url:srcUrl(c),#one=c=>({url:"http://10.0.2.2:8000/radio/t.mp4",#' $S/tv/index.html; grep -c 'one=c=>({url:"http' $S/tv/index.html
+sed -i 's#^if(window.appBgIn)appBgIn();#fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";tune({id:"x",name:"radiotest",urls:[u]})});#' $S/index.html
+sed -i 's#^load();#load();setTimeout(()=>{fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";const it=all.find(x=>x.v);it.v=u;open(it)})},4000);#' $S/movies/index.html
 # a test is not a user: never reach the live user count or the feedback address
 sed -i 's#media-center-alerts.ravigdor1.workers.dev#count.invalid#g' $S/theme.js $S/box/box.js; ! grep -rq "media-center-alerts[.]" $S --include=*.js --include=*.html || { echo 'the live count is still reachable'; exit 1; }
 grep -rl 'serviceWorker[.]register(' $S --include=*.js --include=*.html | xargs sed -i 's#navigator[.]serviceWorker[.]register(#(()=>Promise.reject())(#g'; ! grep -rq 'serviceWorker[.]register(' $S --include=*.js --include=*.html || { echo 'the offline worker is still on'; exit 1; }
@@ -14,7 +16,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 U=$(adb shell dumpsys package $P | grep -m1 -oE '(userId|appId)=[0-9]*' | cut -d= -f2)
 shot(){ adb exec-out screencap -p > out/$1.png; }
 # what the phone says: the app's sound players that run now, and the phone's sound mode
-st(){ adb shell dumpsys audio > /tmp/a; N=$(grep "u/pid:$U/" /tmp/a | grep -c 'state:started'); M=$(grep -oE '(mMode|[mM]ode owner|- mode[^=:]*) ?[=:] ?[A-Z_a-z0-9() ]+' /tmp/a | head -1); echo "$1: playing=$N want=$2 $([ $([ $N -gt 0 ] && echo 1 || echo 0) = $2 ] && echo OK || echo WRONG) [$M]"; }
+st(){ adb shell dumpsys audio > /tmp/a; N=$(grep "u/pid:$U/" /tmp/a | grep -c 'state:started'); M=$(grep -oE 'mode \((requested|actual|internal)[^)]*\) *= *[A-Z_a-z0-9]+' /tmp/a | sort -u | tr '\n' ' '); echo "$1: playing=$N want=$2 $([ $([ $N -gt 0 ] && echo 1 || echo 0) = $2 ] && echo OK || echo WRONG) [$M]"; }
 ring(){ adb emu gsm call 5551234 >/dev/null; sleep 5; }
 answer(){ adb emu gsm accept 5551234 >/dev/null; sleep 4; }
 hang(){ adb emu gsm cancel 5551234 >/dev/null; sleep 6; }
