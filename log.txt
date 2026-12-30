@@ -1,0 +1,97 @@
+== page /tv/
+before: playing=1 want=1 OK [mode (internal) = NORMAL ]
+ringing: playing=1 want=0 WRONG [mode (internal) = NORMAL ]
+talking: playing=1 want=0 WRONG [mode (internal) = NORMAL ]
+after: playing=1 want=1 OK [mode (internal) = NORMAL ]
+ringing again: playing=1 want=0 WRONG [mode (internal) = NORMAL ]
+not answered: playing=1 want=1 OK [mode (internal) = NORMAL ]
+== page /
+before: playing=1 want=1 OK [mode (internal) = NORMAL ]
+ringing: playing=1 want=0 WRONG [mode (internal) = NORMAL ]
+talking: playing=0 want=0 OK [mode (internal) = NORMAL ]
+after: playing=1 want=1 OK [mode (internal) = NORMAL ]
+ringing again: playing=1 want=0 WRONG [mode (internal) = NORMAL ]
+not answered: playing=1 want=1 OK [mode (internal) = NORMAL ]
+== page /movies/
+error: closed
+before: playing=0 want=1 WRONG []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+ringing: playing=0 want=0 OK []
+error: device 'emulator-5554' not found
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+talking: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+after: playing=0 want=1 WRONG []
+error: device 'emulator-5554' not found
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+ringing again: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+not answered: playing=0 want=1 WRONG []
+== tv, home button during the call
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+error: could not connect to TCP port 5554: Connection refused
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+home in the call: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+after, app in the background: playing=0 want=1 WRONG []
+== then a call while in the background
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+ringing: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+talking: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+after: playing=0 want=1 WRONG []
+== outgoing
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+dialled: playing=0 want=0 OK []
+error: device 'emulator-5554' not found
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+after: playing=0 want=1 WRONG []
+== app closed, the phone's own player
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+closed: playing=0 want=1 WRONG []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+ringing: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+talking: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+after: playing=0 want=1 WRONG []
+== paused by the user before the call
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+paused: playing=0 want=0 OK []
+error: could not connect to TCP port 5554: Connection refused
+error: could not connect to TCP port 5554: Connection refused
+adb: device 'emulator-5554' not found
+after the call: playing=0 want=0 OK []
+adb: device 'emulator-5554' not found
