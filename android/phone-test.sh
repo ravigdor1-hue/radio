@@ -6,6 +6,8 @@ sed -i 's#^  startDefault();#  fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{
 sed -i 's#^load();#load();setTimeout(()=>{fetch("/radio/t.mp4").then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:"video/mp4"}))+"\#.mp4";const it=all.find(x=>x.v);it.v=u;open(it)})},4000);#' $S/movies/index.html
 # a test is not a user: never reach the live user count or the feedback address
 sed -i 's#media-center-alerts.ravigdor1.workers.dev#count.invalid#g' $S/theme.js $S/box/box.js; ! grep -rq "media-center-alerts[.]" $S --include=*.js --include=*.html || { echo 'the live count is still reachable'; exit 1; }
+# the offline worker fetches the published site past our local copy, with the real count address: keep it from ever being installed
+grep -rl 'serviceWorker[.]register(' $S --include=*.js --include=*.html | xargs sed -i 's#navigator[.]serviceWorker[.]register(#(()=>Promise.reject())(#g'; ! grep -rq 'serviceWorker[.]register(' $S --include=*.js --include=*.html || { echo 'the offline worker is still on'; exit 1; }
 nohup python3 -m http.server 8000 -d site >/dev/null 2>&1 </dev/null & SRV=$!
 shot(){ adb exec-out screencap -p > out/$1.png; }
 turn(){ adb shell cmd window user-rotation lock $1; sleep 4; }
