@@ -434,7 +434,9 @@ public class BgPlay extends Service {
                     .setWakeMode(C.WAKE_MODE_NETWORK)
                     .setHandleAudioBecomingNoisy(true)
                     .build();
-            p.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
+            androidx.media3.common.AudioAttributes aa = new androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
+            // Until the page has stopped, don't ask the phone for the sound: the page would take it back, and this player would stop.
+            p.setAudioAttributes(aa, handed);
             // sound only: don't download or decode the picture of TV channels
             p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
             p.addListener(new Player.Listener() {
@@ -446,14 +448,14 @@ public class BgPlay extends Service {
                             handed = true;
                             log(BgPlay.this, "🎵 מתנגן ברקע");
                             Runnable r = onTook; if (r != null) try { r.run(); } catch (Throwable ignored) {}
-                            h.postDelayed(() -> { if (xp == p) p.setVolume(1f); }, 350);
+                            h.postDelayed(() -> { if (xp == p) { p.setVolume(1f); p.setAudioAttributes(aa, true); } }, 350);
                         }
                     }
                     // a live stream that "ends" or drops: connect again
                     if (st == Player.STATE_ENDED) retry();
                     update();
                 }
-                @Override public void onPlayWhenReadyChanged(boolean w, int why) { if (!w && why == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) lostAt = android.os.SystemClock.elapsedRealtime(); }
+                @Override public void onPlayWhenReadyChanged(boolean w, int why) { if (!w && why == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) { lostAt = android.os.SystemClock.elapsedRealtime(); log(BgPlay.this, "אפליקציה אחרת לקחה את השמע"); } }
                 @Override public void onIsPlayingChanged(boolean playing) { if (xp == p) update(); }
                 @Override public void onPlayerError(PlaybackException e) { log(BgPlay.this, "שגיאה: " + e.getErrorCodeName()); if (xp == p) retry(); }
             });

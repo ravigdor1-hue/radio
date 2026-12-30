@@ -16,7 +16,6 @@ class CallWatch {
     private static final long END_MS = 1500, POLL_MS = 1000;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final AudioManager am;
-    private final Context c;
     private final Consumer<Boolean> cb;
     private AudioManager.OnModeChangedListener l;
     boolean on = false;
@@ -24,7 +23,6 @@ class CallWatch {
     private final Runnable poll = new Runnable() { @Override public void run() { check(); h.postDelayed(this, POLL_MS); } };
 
     CallWatch(Context c, Consumer<Boolean> cb) {
-        this.c = c.getApplicationContext();
         am = (AudioManager) c.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
         this.cb = cb;
         on = busy();  // already in a call when we start: not a new one
@@ -32,8 +30,7 @@ class CallWatch {
         if (l == null) h.postDelayed(poll, POLL_MS);
     }
     private boolean busy() { try { return am.getMode() > AudioManager.MODE_NORMAL; } catch (Throwable e) { return false; } }
-    private void tell() { BgPlay.log(c, on ? "📞 שיחה התחילה (" + am.getMode() + ")" : "📞 השיחה נגמרה");
-         try { cb.accept(on); } catch (Throwable ignored) {} }
+    private void tell() { try { cb.accept(on); } catch (Throwable ignored) {} }
     /** Also called when the app comes back to the screen, in case the phone had frozen it when the call ended. */
     void check() {
         if (busy()) { h.removeCallbacks(end); if (!on) { on = true; tell(); } }
